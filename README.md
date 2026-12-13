@@ -2,6 +2,9 @@
 
 Website + CMS for Globeli Indonesia.
 
+- **Building with Claude Code?** Start with [CLAUDE.md](CLAUDE.md).
+- **Infra IDs, status, open tasks, roadmap:** [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
+
 | Layer | Service | Notes |
 |---|---|---|
 | Frontend + backend | **Vercel** (project `globeli-platform`) | Next.js 16 App Router, Server Actions, functions in `hnd1` (Tokyo) |
