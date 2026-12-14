@@ -25,7 +25,7 @@ export function LoginForm({ next }: { next: string }) {
           required
           defaultValue={state.email}
           className="input"
-          placeholder="nama@globeli.id"
+          placeholder="nama@borderlink.id"
         />
       </div>
 

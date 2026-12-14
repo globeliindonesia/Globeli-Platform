@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { signOut } from "@/app/actions/auth";
 import { Sidebar } from "@/components/admin/sidebar";
 
 export const metadata: Metadata = {
-  title: { default: "Dashboard", template: "%s · Globeli CMS" },
+  title: { default: "Dashboard", template: "%s · b'OrderLink CMS" },
   robots: { index: false, follow: false },
 };
 
@@ -14,13 +15,20 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const name = profile.full_name || profile.email || "User";
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen bg-silver-50">
       <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-200 bg-white p-4 md:flex">
-        <Link href="/admin" className="mb-6 flex items-center gap-2 px-2">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-600 text-sm font-bold text-white">
-            G
+        <Link href="/admin" className="mb-8 block px-2">
+          <Image
+            src="/brand/logo-header.png"
+            alt="b'OrderLink"
+            width={1200}
+            height={218}
+            priority
+            className="h-8 w-auto"
+          />
+          <span className="mt-2 block text-[10px] font-semibold uppercase tracking-[0.3em] text-silver-500">
+            CMS
           </span>
-          <span className="font-semibold text-slate-900">Globeli CMS</span>
         </Link>
         <Sidebar role={profile.role} />
       </aside>

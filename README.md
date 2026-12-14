@@ -1,6 +1,6 @@
-# Globeli Platform
+# Borderlink Platform
 
-Website + CMS for Globeli Indonesia.
+Website + CMS for **Borderlink** (b'OrderLink, "Shop Beyond Borders"): cross-border shopping between Indonesia and Taiwan / Singapore.
 
 - **Building with Claude Code?** Start with [CLAUDE.md](CLAUDE.md).
 - **Infra IDs, status, open tasks, roadmap:** [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md).
@@ -16,9 +16,10 @@ Website + CMS for Globeli Indonesia.
 ```
 src/
   app/
-    page.tsx              Public homepage (placeholder)
+    (site)/               Public website: homepage, titip-beli form, katalog, terms
     (auth)/login/         CMS login (email + password)
     admin/                CMS, protected: admin & editor only
+      requests/           Titip Beli requests from the website
       users/              Manage CMS users and roles (admin only)
       content/ products/ media/ settings/   Upcoming modules
     no-access/            Shown to signed-in users with the viewer role

@@ -7,9 +7,14 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
   const profile = await requireStaff();
   const { error } = await searchParams;
 
+  const supabase = await createClient();
+  const { count: newRequests } = await supabase
+    .from("shopping_requests")
+    .select("id", { count: "exact", head: true })
+    .eq("status", "new");
+
   let userCount: number | null = null;
   if (profile.role === "admin") {
-    const supabase = await createClient();
     const { count } = await supabase
       .from("profiles")
       .select("id", { count: "exact", head: true });
@@ -33,11 +38,15 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
           Halo, {profile.full_name || profile.email}
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Kelola konten Globeli Platform dari sini.
+          Kelola b&apos;OrderLink dari sini: permintaan titip beli, katalog, dan pengguna.
         </p>
       </div>
 
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <Link href="/admin/requests?status=new" className="rounded-xl border border-brand-200 bg-brand-50 p-5 transition hover:border-brand-300">
+          <p className="text-sm text-brand-700">Permintaan baru</p>
+          <p className="mt-1 text-2xl font-semibold text-ink-900">{newRequests ?? 0}</p>
+        </Link>
         <Stat label="Role kamu" value={profile.role} />
         {userCount !== null && <Stat label="Pengguna CMS" value={String(userCount)} />}
         <Stat

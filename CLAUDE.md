@@ -1,4 +1,4 @@
-# Globeli Platform: instructions for Claude Code
+# Borderlink Platform: instructions for Claude Code
 
 Read this file fully before changing code. Current infrastructure, IDs, status and roadmap
 are in [docs/PROJECT_STATUS.md](docs/PROJECT_STATUS.md). Keep both files up to date when
@@ -8,9 +8,18 @@ you change architecture, schema or conventions.
 
 ## What this is
 
-Website + CMS for **Globeli Indonesia**. Today the repo contains the **CMS foundation**
-(auth, roles, admin shell, user management). Content modules (products, content, media,
-settings) are placeholders and are the next thing to build.
+Website + CMS for **Borderlink** (brand written **b'OrderLink**, tagline "Shop Beyond Borders").
+The company was previously called Globeli; infra names (GitHub repo, Vercel project, Supabase
+project) still say Globeli and that is fine. Never show "Globeli" in the UI.
+
+Borderlink is a cross-border shopping service for Indonesians, starting with the routes
+**Taiwan ⇄ Indonesia** and **Singapore ⇄ Indonesia** (more countries later, see
+`public.countries`). Two services:
+1. **Katalog**: curated products with a final all-in price (markup + shipping included).
+2. **Titip Beli** (personal shopper): customer submits a request form, staff sends an all-in
+   quote, customer pays 100% upfront, staff buys and ships via **forwarder** (regular) or
+   **handcarry** (premium), handover by **delivery** or **meetup**.
+Full business context: docs/PROJECT_STATUS.md section 0.
 
 The owner communicates in a mix of Bahasa Indonesia and English and prefers structured,
 practical, straightforward answers. **All UI text is in Bahasa Indonesia.** Code, comments,
@@ -25,7 +34,7 @@ commit messages and docs are in English.
 | Backend | Server Components + **Server Actions** (no separate API server). Route Handlers only for webhooks / external callers |
 | Database / auth / storage | **Supabase** (Postgres 17, Supabase Auth, Supabase Storage) via `@supabase/ssr` |
 | Hosting | **Vercel**, functions pinned to `hnd1` (Tokyo) in `vercel.json`, same region as Supabase |
-| Fonts | `geist` npm package (self-hosted). Do not switch to `next/font/google` |
+| Fonts | **Plus Jakarta Sans** via `@fontsource-variable/plus-jakarta-sans` (UI), `geist` mono for codes. Self-hosted npm packages; do not switch to `next/font/google` |
 
 ### Next.js 16 gotchas (your training data is probably older)
 
@@ -44,9 +53,14 @@ commit messages and docs are in English.
 src/
   proxy.ts                    Refreshes Supabase session; /admin → /login if signed out; /login → /admin if signed in
   app/
-    layout.tsx                Root layout (lang="id", Geist fonts)
-    globals.css               Tailwind v4 theme: brand colours + .input / .btn-primary / .btn-secondary
-    page.tsx                  Public homepage (placeholder)
+    layout.tsx                Root layout (lang="id", fonts, metadata, metadataBase)
+    globals.css               Tailwind v4 theme: brand/ink/silver palette + component classes
+    icon.png, apple-icon.png  Favicon / app icon (Next.js file convention)
+    (site)/                   Public website with header + footer (layout.tsx)
+      page.tsx                Homepage: hero, services, shipping, how it works, routes, FAQ, CTA
+      titip-beli/             Request form: page, request-form (client), actions (public Server Action), terkirim/ (confirmation)
+      katalog/                Catalogue (coming soon until the products module exists)
+      syarat-ketentuan/       Terms (review with the owner before launch)
     (auth)/login/             Login page, form (client), signIn Server Action
     actions/auth.ts           signOut Server Action
     no-access/                Page for signed-in users with role "viewer"
@@ -54,7 +68,9 @@ src/
       layout.tsx              Admin shell: requireStaff(), sidebar, header, sign-out
       page.tsx                Dashboard
       users/                  User list + role change (admin only): page, role-form (client), actions
+      requests/               Titip Beli requests: list, filter by status, update status + internal notes
       content/ products/ media/ settings/   Placeholder pages (ComingSoon component)
+  components/site/            Public site: header, footer, icons (inline SVG), ui (Eyebrow, SectionHeading), boarding-pass, flight-path
   components/admin/
     nav.ts                    Single source of truth for admin menu: label, icon, roles, ready flag
     sidebar.tsx               Client sidebar (active state via usePathname)
@@ -64,7 +80,11 @@ src/
     supabase/server.ts        createClient() for server code (cookies)
     supabase/client.ts        createClient() for client components
     supabase/env.ts           Env var guard with a helpful error
-  types/database.ts           Supabase generated types + AppRole, Profile, APP_ROLES
+    site.ts                   Brand name, tagline, contact details (WhatsApp/email/Instagram: null until known)
+    countries.ts              getCountries(), getActiveRoutes(), hub codes; static fallback if DB is unreachable
+    requests.ts               Request status labels and badge styles
+  types/database.ts           Supabase generated types + helper types/constants at the bottom
+public/brand/                 Logos (transparent PNG): logo-full(-white), logo-header(-white, no tagline), logo-wordmark(-white), icon
 supabase/migrations/          Every SQL change applied to Supabase, in order
 docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 ```
@@ -128,9 +148,15 @@ Table conventions: `id uuid primary key default gen_random_uuid()`, `created_at`
 
 ## UI conventions
 
-- Tailwind utilities + the 3 component classes in `globals.css` (`.input`, `.btn-primary`,
-  `.btn-secondary`). Brand colours are `brand-50 … brand-700` (placeholder teal-green;
-  replace with the real Globeli palette when available).
+- Design language: **white + silver** surfaces, **charcoal ink** text, **orange** accents from
+  the logo gradient (#FF9D01 → #FF7401 → #FE4B01). Premium/clean: generous whitespace, large
+  rounded cards (rounded-[24-28px]), spaced-caps eyebrow labels with rules (echo of the logo
+  tagline), boarding-pass and flight-path motifs. No fake stats or testimonials.
+- Tokens in `globals.css`: `brand-50…700`, `ink-700…900`, `silver-50…600`.
+  Component classes: `.input`, `.label`, `.hint`, `.btn-primary` (charcoal), `.btn-accent`
+  (orange gradient), `.btn-secondary`, `.text-gradient-brand`, `.surface-silver`,
+  `.border-silver-sheen`, `.dot-grid`.
+- White text on plain orange fails contrast for small text: use charcoal or bold/large text.
 - Server Components by default; `"use client"` only for interactive parts (forms, menus).
 - Indonesian copy, friendly and short ("Simpan", "Keluar", "Segera hadir").
 - Dates: `toLocaleDateString("id-ID", …)`. Money: format per currency (IDR / TWD) with `Intl.NumberFormat`.

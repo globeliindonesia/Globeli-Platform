@@ -1,34 +1,117 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Plus Jakarta Sans Variable", var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
-/* Brand colour (placeholder teal-green). Change these to the Globeli brand palette. */
+/*
+ * Borderlink (b'OrderLink) brand palette, taken from the logo.
+ * brand   = logo orange gradient (#FF9D01 → #FF7401 → #FE4B01)
+ * ink     = logo charcoal
+ * silver  = cool neutral surfaces (white + silver theme)
+ */
 @theme {
-  --color-brand-50: #ecfdf5;
-  --color-brand-100: #d1fae5;
-  --color-brand-300: #6ee7b7;
-  --color-brand-500: #10b981;
-  --color-brand-600: #059669;
-  --color-brand-700: #047857;
+  --color-brand-50: #fff7ed;
+  --color-brand-100: #ffedd5;
+  --color-brand-200: #fed7aa;
+  --color-brand-300: #ffb267;
+  --color-brand-400: #ff9d01;
+  --color-brand-500: #ff7401;
+  --color-brand-600: #f05a00;
+  --color-brand-700: #c24100;
+
+  --color-ink-700: #3a3a3d;
+  --color-ink-800: #262626;
+  --color-ink-900: #161617;
+
+  --color-silver-50: #fafafb;
+  --color-silver-100: #f4f5f7;
+  --color-silver-200: #e9ebef;
+  --color-silver-300: #d8dbe1;
+  --color-silver-400: #b6bbc4;
+  --color-silver-500: #8a909a;
+  --color-silver-600: #646a74;
+
+  --animate-float: float 7s ease-in-out infinite;
+  --animate-dash: dash 1.6s linear infinite;
+  --animate-marquee: marquee 40s linear infinite;
+
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  @keyframes dash {
+    to { stroke-dashoffset: -24; }
+  }
+  @keyframes marquee {
+    to { transform: translateX(-50%); }
+  }
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background: #ffffff;
-  color: #0f172a;
-  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  color: var(--color-ink-800);
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+}
+
+::selection {
+  background: var(--color-brand-200);
+  color: var(--color-ink-900);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
 
 @layer components {
+  /* Forms */
   .input {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-500 focus:ring-2 focus:ring-brand-100 disabled:bg-slate-50 disabled:text-slate-500;
+    @apply w-full rounded-xl border border-silver-300 bg-white px-4 py-2.5 text-sm text-ink-800 outline-none transition placeholder:text-silver-500 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 disabled:bg-silver-100 disabled:text-silver-500;
   }
+  .label {
+    @apply mb-1.5 block text-sm font-semibold text-ink-800;
+  }
+  .hint {
+    @apply mt-1.5 text-xs text-silver-600;
+  }
+
+  /* Buttons */
   .btn-primary {
-    @apply inline-flex items-center justify-center rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-700 disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink-900 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_-12px_rgba(22,22,23,0.6)] transition hover:bg-ink-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-200 disabled:opacity-60;
+  }
+  .btn-accent {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-400 via-brand-500 to-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_30px_-12px_rgba(240,90,0,0.7)] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-200 disabled:opacity-60;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-silver-300 bg-white px-4 py-2 text-sm font-semibold text-ink-800 transition hover:border-silver-400 hover:bg-silver-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-silver-200 disabled:opacity-60;
+  }
+
+  /* Brand details */
+  .text-gradient-brand {
+    @apply bg-gradient-to-r from-brand-400 via-brand-500 to-brand-600 bg-clip-text text-transparent;
+  }
+  .surface-silver {
+    background:
+      linear-gradient(140deg, #ffffff 0%, #f3f4f6 38%, #fbfbfc 62%, #eceef1 100%);
+  }
+  .border-silver-sheen {
+    border: 1px solid transparent;
+    background:
+      linear-gradient(#fff, #fff) padding-box,
+      linear-gradient(135deg, #ffffff, #cfd3da 35%, #ffffff 55%, #c3c8d0) border-box;
+  }
+  .dot-grid {
+    background-image: radial-gradient(rgba(38, 38, 38, 0.09) 1px, transparent 1px);
+    background-size: 22px 22px;
   }
 }

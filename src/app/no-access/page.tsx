@@ -10,7 +10,7 @@ export default function NoAccessPage() {
         <h1 className="text-xl font-semibold text-slate-900">Belum ada akses</h1>
         <p className="mt-2 text-sm text-slate-500">
           Akunmu sudah terdaftar, tapi belum diberi role untuk mengelola CMS.
-          Minta admin Globeli mengubah role-mu menjadi editor atau admin.
+          Minta admin Borderlink mengubah role-mu menjadi editor atau admin.
         </p>
         <form action={signOut} className="mt-6">
           <button type="submit" className="btn-secondary">

@@ -1,6 +1,40 @@
-# Globeli Platform: project status and handoff
+# Borderlink Platform: project status and handoff
 
-_Last updated: 2026-12-13. Update this file whenever infrastructure, schema or status changes._
+_Last updated: 2026-12-14. Update this file whenever infrastructure, schema or status changes._
+
+## 0. Business concept (from the owner)
+
+- **Company:** Borderlink (formerly Globeli). **Brand:** b'OrderLink, tagline "Shop Beyond Borders".
+  Logo: orange gradient + charcoal; files in `public/brand/`.
+- **Domain:** wanted `borderlink.co` or `borderlink.id`. As of 2026-12-14 `borderlink.co` and
+  `borderlink.com` are taken; `borderlink.id` cannot be checked via Vercel (check at an Indonesian
+  registrar). Available via Vercel: `borderlink.shop`, `borderlink.asia`, `borderlinkid.com`.
+- **What:** cross-border shopping for Indonesians, both directions:
+  - abroad → Indonesia: people in Indonesia buying from shops/sites abroad;
+  - Indonesia → abroad: Indonesian diaspora (PMI migrant workers, students, etc.) buying Indonesian goods.
+- **Routes:** start with **Taiwan ⇄ Indonesia** and **Singapore ⇄ Indonesia**. Later: Japan,
+  South Korea, Hong Kong, Saudi Arabia, China, Australia, New Zealand, US, UK, Canada, Malaysia,
+  Thailand. Stored in `public.countries` (`is_active` opens a route).
+- **Service 1, Katalog:** products the owner finds and sells directly. Price is final: markup +
+  shipping to Indonesia already included.
+- **Service 2, Titip Beli:** customer fills a form (identity, items, link or specific description,
+  country, shipping method, delivery or meetup). Staff checks, sends an **all-in quote** (item +
+  fee + shipping), customer accepts and **pays 100% upfront**, staff buys and ships.
+- **Shipping:** regular via **forwarder**, or **handcarry** by the owner as a **premium** service
+  (depends on the owner's travel schedule).
+- **Handover:** delivered to the customer's address, or **meetup**.
+
+### Business rules still to confirm with the owner
+1. Item out of stock / price rises after payment: refund or substitute? (Site currently says:
+   we offer a substitute or refund.)
+2. Actual weight higher than estimated: who pays?
+3. Import duty / taxes: included in the all-in price or billed separately?
+4. Quote validity (24h? 48h?).
+5. Payment method: manual bank transfer first, or a payment gateway (QRIS / VA)? Do diaspora pay in IDR or TWD/SGD?
+6. Fee model for Titip Beli (percentage, flat, or per request).
+7. Meetup cities.
+8. Customs rules for handcarry goods that are resold (personal-goods exemption may not apply): get advice.
+9. Contact details for the site: WhatsApp number, email, Instagram (set in `src/lib/site.ts`).
 
 ## 1. Accounts and services
 
@@ -58,9 +92,11 @@ and paste the publishable key from Supabase → Project Settings → API Keys.
 
 ## 3. Database (current schema)
 
-Migration file: `supabase/migrations/20261213040000_cms_profiles_and_roles.sql`
-(applied to Supabase as two migrations: `cms_profiles_and_roles` and `move_role_helper_to_private_schema`;
-the file in the repo is the combined final state).
+Migration files:
+- `supabase/migrations/20261213040000_cms_profiles_and_roles.sql`
+  (applied to Supabase as two migrations: `cms_profiles_and_roles` and `move_role_helper_to_private_schema`;
+  the file in the repo is the combined final state).
+- `supabase/migrations/20261214043000_countries_and_shopping_requests.sql` (applied as `countries_and_shopping_requests`).
 
 | Object | Details |
 |---|---|
@@ -69,6 +105,14 @@ the file in the repo is the combined final state).
 | `public.set_updated_at()` | Reusable trigger function for `updated_at` |
 | `private.current_user_role()` | Security definer; returns the caller's role. Used inside RLS policies. `private` schema is not exposed via the API |
 | `public.handle_new_user()` + trigger `on_auth_user_created` | Creates a profile on sign-up. **First user ever → admin**, everyone after → viewer |
+| `public.countries` | `code` (ISO-2, PK), `name` (Indonesian), `currency`, `is_active`, `sort_order`. Seeded with ID, TW, SG active + 12 upcoming inactive. Anyone can read; admins insert/update |
+| `public.request_status` (enum) | `new`, `quoted`, `accepted`, `paid`, `purchased`, `in_transit`, `arrived`, `completed`, `cancelled`, `rejected` |
+| `public.shipping_method` / `public.handover_method` (enums) | `forwarder`, `handcarry` / `delivery`, `meetup` |
+| `public.shopping_requests` | Titip Beli form: `code` (`BL-XXXXXX`), `status`, contact fields, `origin_country`/`destination_country` (one must be `ID`), `items` jsonb array (name, url, description, quantity, budget), shipping/handover + address or meetup location, `notes`, `agreed_terms`; staff fields `quoted_total_idr`, `quote_valid_until`, `staff_notes` |
+
+RLS on `shopping_requests`: anon/authenticated may **insert only** a fresh row (`status = 'new'`,
+staff fields null) and cannot read anything back; staff (admin/editor) read and update; admins delete.
+Verified on 2026-12-14 by inserting as `anon` in a rolled-back transaction.
 
 RLS policies on `profiles`:
 - Users can read their own profile
@@ -77,10 +121,23 @@ RLS policies on `profiles`:
 
 Current data: **0 users** (as of 2026-12-13 12:27 Taipei).
 
+Spam protection on the form is a honeypot field only. Add rate limiting or a captcha if spam appears.
+
 Known advisor warning (not ours): `public.rls_auto_enable()` is a Supabase-created helper that is
 executable by `anon`/`authenticated`. Left untouched; review in Supabase → Advisors if it matters.
 
-## 4. What is built (v0.1, commit `c5f6681` + docs)
+## 4. What is built
+
+### v0.2 (branch `claude/borderlink-website`): Borderlink website
+- [x] Rebrand to b'OrderLink: logos, favicon/app icon, palette (white/silver + charcoal + orange), Plus Jakarta Sans
+- [x] Public homepage: hero, promises, services (Katalog / Titip Beli), shipping (forwarder / handcarry premium),
+      how it works, routes (from `countries`), audience, FAQ, CTA, footer
+- [x] `/titip-beli` form → `shopping_requests`, confirmation page with request code
+- [x] `/katalog` (coming soon), `/syarat-ketentuan` (draft terms, review before launch)
+- [x] CMS `/admin/requests`: list, status filter, status + internal notes update; dashboard shows new requests
+- [ ] Products module (catalogue), quotes UI, payment, customer tracking page
+
+### v0.1 (commit `c5f6681` + docs)
 
 - [x] Next.js 16 app scaffolded, Tailwind v4, TypeScript strict, ESLint
 - [x] Supabase SSR auth: `src/proxy.ts` refreshes the session and guards `/admin` and `/login`
@@ -107,14 +164,17 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 
 ## 6. Decisions still open (ask the owner before building)
 
-- What Globeli Platform is for (B2B marketplace? product catalogue for shops? distribution/orders?), and who the users are.
-- Which CMS module comes first: **Products** or **Content**.
-- Product fields (name, description, price in IDR and/or TWD, category, brand, origin region, images, stock, halal status, …).
-- Languages of the public website (Indonesian only, or also English / Traditional Chinese).
-- Brand colours, logo, custom domain.
+- Business rules listed in section 0.
+- Catalogue: ready stock in Indonesia or pre-order? Also Indonesian products for diaspora?
+- Product fields (name, description, all-in price in IDR, category, origin country, images, stock, …).
+- Customer accounts vs. tracking by request code + WhatsApp.
+- Languages of the public website (Indonesian only, or also English).
+- Custom domain (see section 0).
 
 ## 7. Suggested roadmap
 
+0. **Quotes for Titip Beli**: staff enters the all-in price and validity in `/admin/requests`;
+   customer sees it on a page by request code and accepts; then payment confirmation.
 1. **Products module**: `categories`, `products`, `product_images` tables + Storage bucket `products`;
    admin list / create / edit / delete with image upload; draft / published status.
 2. **Content module**: `pages` (slug, title, body, status, SEO fields), `banners`.
