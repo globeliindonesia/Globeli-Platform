@@ -153,8 +153,9 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   users (staff, created by hand) only a `profiles` row (`viewer` until promoted in CMS → Pengguna; no automatic
   admin) and OAuth users (Google / Facebook shoppers) only a `customers` row. A user with a profile can never
   insert a `customers` row (RLS). On the website use `getAccountKind()` / `getCustomerId()` from
-  `src/lib/customer.ts` (never `getUserId()` in shopper flows): a staff session gets "Buka CMS" in the header,
-  and `/masuk` offers the CMS or sign-out instead of shopper pages. A shopper opening `/admin` lands on `/login`.
+  `src/lib/customer.ts` (never `getUserId()` in shopper flows). **The public site never links to or mentions the
+  CMS**: a staff session is shown like a signed-out visitor; the CMS is reached only via its own URL (`/login`).
+  Google/Facebook sign-in with a staff email is signed out with an error. A shopper opening `/admin` lands on `/login`.
 - `private.current_user_role()` (security definer, in the non-exposed `private` schema)
   is what RLS policies use to check the caller's role.
 

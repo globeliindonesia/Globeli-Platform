@@ -6,7 +6,7 @@ import { IconCheck } from "@/components/site/icons";
 import { Eyebrow } from "@/components/site/ui";
 import { getAccountKind, safeNextPath } from "@/lib/customer";
 import { SITE } from "@/lib/site";
-import { signInWithProvider, signOutCustomer } from "./actions";
+import { signInWithProvider } from "./actions";
 
 export const metadata: Metadata = {
   title: "Masuk",
@@ -17,14 +17,14 @@ const ERRORS: Record<string, string> = {
   provider: "Metode masuk tidak dikenal.",
   start: "Belum bisa membuka halaman masuk. Silakan coba lagi.",
   callback: "Proses masuk tidak selesai. Silakan coba lagi.",
+  staff: "Email ini dipakai untuk akun internal. Silakan masuk dengan akun Google atau Facebook lain.",
 };
 
 export default async function SignInPage({ searchParams }: PageProps<"/masuk">) {
   const { next: nextParam, error } = await searchParams;
   const next = safeNextPath(nextParam);
-  const kind = await getAccountKind();
-  if (kind === "customer") redirect(next);
-  if (kind === "staff") return <StaffSession />;
+  // Only a shopper session skips this page; a CMS session is ignored here (separate login at /login).
+  if ((await getAccountKind()) === "customer") redirect(next);
   const message = typeof error === "string" ? ERRORS[error] : undefined;
 
   return (
@@ -121,28 +121,3 @@ function GoogleLogo() {
   );
 }
 
-/** A CMS staff session is open: shopper accounts are separate, so offer the CMS or signing out. */
-function StaffSession() {
-  return (
-    <div className="surface-silver">
-      <div className="mx-auto max-w-lg px-5 py-20 sm:py-28">
-        <div data-reveal className="card-float rounded-[32px] p-8 text-center sm:p-10">
-          <Eyebrow>Akun staf</Eyebrow>
-          <h1 className="mt-5 text-2xl font-bold text-ink-900">Anda sedang masuk sebagai staf CMS.</h1>
-          <p className="mt-3 text-sm leading-relaxed text-silver-600">
-            Akun staf hanya untuk mengelola website. Untuk belanja, keluar dulu lalu masuk dengan akun pembeli (Google atau
-            Facebook), atau pesan sebagai tamu.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link href="/admin" className="btn-primary">
-              Buka CMS
-            </Link>
-            <form action={signOutCustomer}>
-              <button className="btn-secondary">Keluar dari akun staf</button>
-            </form>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}

@@ -15,9 +15,12 @@ export async function GET(request: NextRequest) {
       // First sign-in: complete the profile before anything else.
       const { data: claims } = await supabase.auth.getClaims();
       const userId = claims?.claims?.sub;
-      // A CMS staff account that also used Google/Facebook stays a staff account.
+      // Staff accounts cannot be used as shopper accounts: sign out and ask for another account.
       const { data: staff } = userId ? await supabase.from("profiles").select("id").eq("id", userId).maybeSingle() : { data: null };
-      if (staff) return NextResponse.redirect(new URL("/admin", origin));
+      if (staff) {
+        await supabase.auth.signOut();
+        return NextResponse.redirect(new URL(`/masuk?error=staff&next=${encodeURIComponent(next)}`, origin));
+      }
       const { data: customer } = userId
         ? await supabase.from("customers").select("profile_completed_at").eq("id", userId).maybeSingle()
         : { data: null };
