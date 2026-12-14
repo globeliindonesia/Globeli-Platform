@@ -51,7 +51,7 @@ export function SettingsForm({ settings }: { settings: SiteSettings }) {
         </div>
       </Card>
 
-      <Card title="Sosial media" subtitle="Kosongkan yang belum dipakai: ikonnya otomatis disembunyikan.">
+      <Card title="Sosial media" subtitle="Ikon TikTok, Instagram, Facebook, Threads, dan YouTube selalu tampil di footer. Yang belum diisi tampil redup dan belum bisa diklik.">
         <div className="grid gap-5 sm:grid-cols-2">
           {SOCIAL_FIELDS.map(({ name, label, icon: Icon, placeholder }) => (
             <Field key={name} label={label} icon={<Icon className="h-4 w-4" />} error={err[name]}>

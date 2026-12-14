@@ -21,7 +21,6 @@ export function SocialLinks({
   tone?: "dark" | "light";
   className?: string;
 }) {
-  if (links.length === 0) return null;
   const base =
     tone === "dark"
       ? "border-white/15 bg-white/[0.06] text-white/80 hover:border-transparent hover:text-white"
@@ -30,6 +29,20 @@ export function SocialLinks({
     <ul className={`flex flex-wrap gap-2.5 ${className}`}>
       {links.map(({ key, label, href }) => {
         const Icon = ICONS[key];
+        if (!href) {
+          // Not filled in the CMS yet: show the icon, not clickable.
+          return (
+            <li key={key}>
+              <span
+                aria-label={`${label} (segera)`}
+                title={`${label} (segera)`}
+                className={`flex h-11 w-11 items-center justify-center rounded-full border opacity-40 ${base}`}
+              >
+                <Icon className="h-[18px] w-[18px]" />
+              </span>
+            </li>
+          );
+        }
         const external = !href.startsWith("mailto:");
         return (
           <li key={key}>

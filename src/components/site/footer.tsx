@@ -23,7 +23,8 @@ export async function SiteFooter() {
               {SITE.company} membantu orang Indonesia belanja lintas negara, dari {formatList(SITE.routes)} ke
               Indonesia, dan dari Indonesia untuk diaspora di luar negeri.
             </p>
-            <SocialLinks links={links} className="mt-7" />
+            <p className="mt-8 text-[11px] font-semibold uppercase tracking-[0.3em] text-white/40">Hubungi kami</p>
+            <SocialLinks links={links} className="mt-4" />
           </div>
 
           <div data-reveal style={{ "--reveal-delay": "100ms" } as React.CSSProperties}>

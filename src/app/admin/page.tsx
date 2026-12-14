@@ -14,13 +14,14 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
   const { error } = await searchParams;
 
   const supabase = await createClient();
-  const [{ count: newRequests }, { count: openRequests }, { count: customerCount }] = await Promise.all([
+  const [{ count: newRequests }, { count: openRequests }, { count: customerCount }, { count: newInquiries }] = await Promise.all([
     supabase.from("shopping_requests").select("id", { count: "exact", head: true }).eq("status", "new"),
     supabase
       .from("shopping_requests")
       .select("id", { count: "exact", head: true })
       .not("status", "in", "(completed,cancelled,rejected)"),
     supabase.from("customers").select("id", { count: "exact", head: true }),
+    supabase.from("inquiries").select("id", { count: "exact", head: true }).eq("status", "new"),
   ]);
 
   const modules = NAV_ITEMS.filter((item) => item.href !== "/admin" && item.roles.includes(profile.role));
@@ -44,7 +45,7 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
         description="Kelola b'OrderLink dari sini: permintaan titip beli, katalog, pengguna, dan pengaturan."
       />
 
-      <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <div data-reveal="tilt">
           <Tilt max={6} className="h-full rounded-[26px]">
             <Link
@@ -63,7 +64,8 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
           </Tilt>
         </div>
         <Stat label="Sedang diproses" value={String(openRequests ?? 0)} hint="Belum selesai, batal, atau ditolak" style={delay(100)} />
-        <Stat label="Akun pelanggan" value={String(customerCount ?? 0)} hint="Masuk lewat Google / Facebook" style={delay(200)} />
+        <Stat label="Pertanyaan baru" value={String(newInquiries ?? 0)} hint="Belum dibalas, di Pesan masuk" style={delay(200)} />
+        <Stat label="Akun pelanggan" value={String(customerCount ?? 0)} hint="Masuk lewat Google / Facebook" style={delay(300)} />
       </section>
 
       <section className="space-y-4">

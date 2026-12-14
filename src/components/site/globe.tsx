@@ -5,18 +5,19 @@ import { LAND_DOTS } from "./land-dots";
 
 type Place = { code: string; lat: number; lon: number };
 
-const HOME: Place = { code: "CGK", lat: -6.13, lon: 106.65 };
+/** Country markers sit near each country's centre: routes serve the whole country. */
+const HOME: Place = { code: "IDN", lat: -2.5, lon: 117.5 };
 
-/** Hub coordinates of the open routes, keyed by airport code. */
+/** Open-route countries, keyed by ISO alpha-3 code. */
 const HUBS: Record<string, Place> = {
-  SIN: { code: "SIN", lat: 1.36, lon: 103.99 },
-  TPE: { code: "TPE", lat: 25.08, lon: 121.23 },
-  SYD: { code: "SYD", lat: -33.94, lon: 151.18 },
-  NRT: { code: "NRT", lat: 35.77, lon: 140.39 },
-  ICN: { code: "ICN", lat: 37.46, lon: 126.44 },
-  HKG: { code: "HKG", lat: 22.31, lon: 113.91 },
-  KUL: { code: "KUL", lat: 2.74, lon: 101.7 },
-  BKK: { code: "BKK", lat: 13.69, lon: 100.75 },
+  SGP: { code: "SGP", lat: 1.35, lon: 103.82 },
+  TWN: { code: "TWN", lat: 23.7, lon: 121.0 },
+  AUS: { code: "AUS", lat: -25.3, lon: 133.8 },
+  JPN: { code: "JPN", lat: 36.2, lon: 138.3 },
+  KOR: { code: "KOR", lat: 36.5, lon: 127.9 },
+  HKG: { code: "HKG", lat: 22.32, lon: 114.17 },
+  MYS: { code: "MYS", lat: 4.2, lon: 102.0 },
+  THA: { code: "THA", lat: 15.9, lon: 100.9 },
 };
 
 const D2R = Math.PI / 180;
@@ -62,7 +63,7 @@ function arcPoints(a: Place, b: Place, steps = 64): [number, number, number][] {
 
 /**
  * Dotted 3D globe drawn on a canvas: land dots, open routes as glowing arcs to
- * Jakarta with a travelling light, gentle auto-rotation, drag to rotate and a
+ * Indonesia with a travelling light, gentle auto-rotation, drag to rotate and a
  * pointer parallax. Pauses when off-screen; static when reduced motion is on.
  */
 export function Globe({ hubs, className = "" }: { hubs: string[]; className?: string }) {

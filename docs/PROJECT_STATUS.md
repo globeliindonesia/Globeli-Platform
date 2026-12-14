@@ -18,7 +18,7 @@ _Last updated: 2026-12-14. Update this file whenever infrastructure, schema or s
 - **Service 1, Katalog:** products the owner finds and sells directly. Price is final: markup +
   shipping to Indonesia already included.
 - **Service 2, Titip Beli:** customer fills a form (identity, items, link or specific description,
-  country, shipping method, delivery or meetup). Staff checks, sends an **all-in quote** (item +
+  country, shipping method, delivery or meetup). Staff contacts the customer to **discuss the items** (WhatsApp, email or chat), then sends an **all-in quote** (item +
   fee + shipping), customer accepts and **pays 100% upfront**, staff buys and ships.
 - **Shipping:** regular via **ekspedisi** (shipping company; DB value `forwarder`, never shown as
   "forwarder" in the UI), or **handcarry** by the owner as a **premium** service (depends on the
@@ -107,6 +107,7 @@ Migration files:
 - `supabase/migrations/20261214120000_customer_profile_details_and_avatars.sql` (applied as `customer_profile_details_and_avatars`): birth date/place, address line 2, district, province on `customers`; public Storage bucket `avatars` (2 MB, webp/jpeg/png) with per-user folder policies.
 - `supabase/migrations/20261214150000_customer_onboarding_phones_addresses_otp.sql` (applied as `customer_onboarding_phones_addresses_otp`): moved phone/address off `customers` (table was empty) into `customer_phones` (max 2) and `customer_addresses` (max 5); `customers.bio`, `email_verified_at`, `profile_completed_at`; server-only `verification_codes`; guard triggers so only the service role sets verified timestamps.
 - `supabase/migrations/20261214180000_guest_orders_chat_email_change.sql` (applied as `guest_orders_chat_email_change`): `site_settings.threads_url`; `shopping_requests.photo_folder`; private bucket `request-photos` (3 MB, insert-only path policy for anon/authenticated, read for staff + owner); `request_messages` (chat, realtime); email lock after onboarding + `email_change_requests` + `review_email_change()`; verified phones only deletable via server; `claim_guest_requests()`.
+- `supabase/migrations/20261214210000_inquiries_and_discussing_status.sql` (applied as `inquiries_and_discussing_status`): `request_status` value `discussing`; `inquiries` (website widget questions, flood guard trigger) and `inquiry_replies`.
 
 | Object | Details |
 |---|---|
@@ -165,6 +166,8 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 - [x] CMS request detail with photos + chat reply (emails the customer); "Menunggu balasan" badge in the list
 - [x] Account phone management (add/verify/primary/delete with OTP), email change via admin approval (CMS → Pelanggan)
 - [x] Guest history linked to an account via verified primary phone (`claim_guest_requests`)
+- [x] Customer-service widget "Tanya kami" (name + WhatsApp/email + question) → CMS → Pesan masuk (reply by email/WhatsApp, notes, status)
+- [x] Five-step flow with a discussion step before the quote (status "Sedang didiskusikan")
 - [ ] Products module (catalogue): must reuse the Titip Beli guest/account flow (guest fills the full form,
       account picks saved address/phone)
 - [ ] Quotes UI, payment

@@ -45,12 +45,13 @@ export default async function TitipBeliPage({ searchParams }: PageProps<"/titip-
             Barang apa yang <span className="text-gradient-brand">Anda cari?</span>
           </h1>
           <p className="mt-5 text-lg leading-relaxed text-silver-600">
-            Isi form ini. Kami cek barangnya, lalu mengirim penawaran harga all-in lewat WhatsApp.
-            Gratis, dan tidak mengikat.
+            Isi form ini. Tim kami menghubungi Anda untuk membahas barangnya, lalu mengirim penawaran harga
+            all-in. Gratis, dan tidak mengikat.
           </p>
           <ol className="mt-10 space-y-5">
             {[
               ["Kirim permintaan", "Sekarang, lewat form ini."],
+              ["Diskusi dengan tim kami", "Kami hubungi Anda untuk membahas detail barang pesanan."],
               ["Terima penawaran all-in", "Harga barang, jasa, dan ongkir dalam satu angka."],
               ["Setuju, lalu bayar penuh", "Baru setelah itu kami belikan."],
               ["Barang sampai", "Diantar ke rumah. Ketemuan langsung khusus Handcarry."],

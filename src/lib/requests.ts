@@ -3,6 +3,7 @@ import type { RequestStatus } from "@/types/database";
 /** Indonesian labels for request statuses, in workflow order. */
 export const REQUEST_STATUS_LABELS: Record<RequestStatus, string> = {
   new: "Baru",
+  discussing: "Sedang didiskusikan",
   quoted: "Penawaran dikirim",
   accepted: "Disetujui",
   paid: "Lunas",
@@ -18,6 +19,7 @@ export const REQUEST_STATUSES = Object.keys(REQUEST_STATUS_LABELS) as RequestSta
 
 export const STATUS_STYLES: Record<RequestStatus, string> = {
   new: "bg-brand-100 text-brand-700",
+  discussing: "bg-violet-100 text-violet-800",
   quoted: "bg-amber-100 text-amber-800",
   accepted: "bg-sky-100 text-sky-800",
   paid: "bg-emerald-100 text-emerald-800",

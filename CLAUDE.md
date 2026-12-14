@@ -84,12 +84,15 @@ src/
       requests/               Titip Beli requests: list (filter, "Menunggu balasan" badge) → [code]/ detail: items + photos,
                               contact, status form, chat (sendStaffMessage, emails the customer once per reply round)
       customers/              Customer accounts (phones, addresses) + approve/reject email changes (admin)
+      inbox/                  "Pesan masuk": questions from the site widget; [id]/ = contact, reply by email (Resend) or
+                              WhatsApp (opens wa.me, logged), internal notes, status
       settings/               Contact email, WhatsApp and social links (site_settings), admin only
       content/ products/ media/   Placeholder pages (ComingSoon component)
   components/motion.tsx       MotionRoot (Lenis smooth scroll, scroll reveal, progress bar), Tilt (3D), Parallax
   components/site/            Public site: header, footer, icons (inline SVG), ui (Eyebrow, SectionHeading), boarding-pass,
                               globe (canvas 3D globe) + land-dots (generated data), social-links,
-                              phone-field (country code select + number), address-fields (country tabs + per-country fields)
+                              phone-field (country code select + number), address-fields (country tabs + per-country fields),
+                              support-widget (floating "Tanya kami" form → app/actions/support.ts sendInquiry → inquiries)
   components/request-chat.tsx Realtime chat (customer + staff), components/request-items.tsx (items + photo thumbnails)
   components/admin/
     nav.ts                    Single source of truth for admin menu: label, icon, roles, ready flag
@@ -108,7 +111,7 @@ src/
     supabase/admin.ts         Service-role client (server-only). ONLY for OTP, setting verified_at, deleting a verified phone
     email.ts                  Server-only sendEmail() via Resend (never throws), emailLayout(), escapeHtml()
     request-photos.ts         photoUrls(): 1-hour signed URLs for item photos with the caller's session (RLS)
-    countries.ts              getCountries(), getActiveRoutes(), hub codes; static fallback if DB is unreachable
+    countries.ts              getCountries(), getActiveRoutes(), iso3() country codes for visuals (whole countries, never cities); static fallback if DB is unreachable
     requests.ts               Request status labels and badge styles
   types/database.ts           Supabase generated types + helper types/constants at the bottom
 public/brand/                 Logos (transparent PNG): logo-full(-white), logo-wordmark(-white), logo-wordmark-header (no tagline, navbar), icon (footer, favicon)
@@ -138,6 +141,10 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 - Item photos: private bucket `request-photos`, anon/authenticated may only INSERT paths matching
   `<uuid>/<n>-<n>-<rand>.(webp|jpg|png)`; staff and the request owner read via signed URLs.
 - Chat: `request_messages` (RLS: owner + staff), in publication `supabase_realtime`.
+- Customer service: `inquiries` (anon/authenticated insert only, max 5 per contact per hour via trigger; staff read/update)
+  and `inquiry_replies` (staff only). Request flow has 5 steps: kirim → diskusi (status `discussing`) → penawaran → bayar → sampai.
+- Routes serve **whole countries**: visuals use ISO alpha-3 codes (`iso3()`: SGP, TWN, AUS, IDN), never airports or cities.
+- Footer always shows email, TikTok, Instagram, Facebook, Threads, YouTube icons (dimmed until set in CMS → Pengaturan).
 - Roles live in `public.profiles.role` (enum `app_role`): `admin`, `editor`, `viewer`.
   - `admin`: everything, incl. `/admin/users` and `/admin/settings`
   - `editor`: content, products, media

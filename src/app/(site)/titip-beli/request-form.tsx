@@ -481,7 +481,7 @@ export function RequestForm({ countries, account }: { countries: CountryOption[]
 
         <ul className="mb-6 space-y-2.5 text-sm text-white/80">
           {[
-            "Tim b'OrderLink akan menghubungi Anda paling lama 1 hari kerja.",
+            "Tim b'OrderLink akan menghubungi Anda paling lama 1 hari kerja untuk membahas barang pesanan Anda, lalu mengirim penawaran.",
             guest
               ? "Kami menghubungi lewat WhatsApp atau email yang Anda isi di form ini."
               : "Kami menghubungi lewat WhatsApp, email, atau chat di halaman akun Anda.",

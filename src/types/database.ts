@@ -304,6 +304,83 @@ export type Database = {
           },
         ];
       };
+      inquiries: {
+        Row: {
+          contact: string;
+          contact_channel: "email" | "whatsapp";
+          created_at: string;
+          full_name: string;
+          id: string;
+          message: string;
+          page_path: string | null;
+          staff_notes: string | null;
+          status: "new" | "in_progress" | "closed";
+          updated_at: string;
+          user_id: string | null;
+        };
+        Insert: {
+          contact: string;
+          contact_channel: "email" | "whatsapp";
+          created_at?: string;
+          full_name: string;
+          id?: string;
+          message: string;
+          page_path?: string | null;
+          staff_notes?: string | null;
+          status?: "new" | "in_progress" | "closed";
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Update: {
+          contact?: string;
+          contact_channel?: "email" | "whatsapp";
+          created_at?: string;
+          full_name?: string;
+          id?: string;
+          message?: string;
+          page_path?: string | null;
+          staff_notes?: string | null;
+          status?: "new" | "in_progress" | "closed";
+          updated_at?: string;
+          user_id?: string | null;
+        };
+        Relationships: [];
+      };
+      inquiry_replies: {
+        Row: {
+          body: string;
+          channel: "email" | "whatsapp" | "note";
+          created_at: string;
+          id: string;
+          inquiry_id: string;
+          staff_id: string | null;
+        };
+        Insert: {
+          body: string;
+          channel: "email" | "whatsapp" | "note";
+          created_at?: string;
+          id?: string;
+          inquiry_id: string;
+          staff_id?: string | null;
+        };
+        Update: {
+          body?: string;
+          channel?: "email" | "whatsapp" | "note";
+          created_at?: string;
+          id?: string;
+          inquiry_id?: string;
+          staff_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "inquiry_replies_inquiry_id_fkey";
+            columns: ["inquiry_id"];
+            isOneToOne: false;
+            referencedRelation: "inquiries";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       email_change_requests: {
         Row: {
           created_at: string;
@@ -453,6 +530,7 @@ export type Database = {
       handover_method: "delivery" | "meetup";
       request_status:
         | "new"
+        | "discussing"
         | "quoted"
         | "accepted"
         | "paid"
@@ -477,6 +555,8 @@ export type Customer = PublicSchema["Tables"]["customers"]["Row"];
 export type CustomerPhone = PublicSchema["Tables"]["customer_phones"]["Row"];
 export type CustomerAddress = PublicSchema["Tables"]["customer_addresses"]["Row"];
 export type RequestMessage = PublicSchema["Tables"]["request_messages"]["Row"];
+export type Inquiry = PublicSchema["Tables"]["inquiries"]["Row"];
+export type InquiryReply = PublicSchema["Tables"]["inquiry_replies"]["Row"];
 export type EmailChangeRequest = PublicSchema["Tables"]["email_change_requests"]["Row"];
 export type SiteSettings = PublicSchema["Tables"]["site_settings"]["Row"];
 export type ShoppingRequest = PublicSchema["Tables"]["shopping_requests"]["Row"];

@@ -40,16 +40,15 @@ export const getSiteSettings = cache(async (): Promise<SiteSettings> => {
   }
 });
 
-export type ContactLink = { key: SocialKey | "email" | "whatsapp"; label: string; href: string };
+export type ContactLink = { key: SocialKey | "email" | "whatsapp"; label: string; href: string | null };
 
-/** Only the links that are filled in, in a fixed order. */
+/**
+ * Footer contact icons in a fixed order: email + every social network are always listed
+ * (href null until the link is filled in CMS > Pengaturan); WhatsApp only when set.
+ */
 export function contactLinks(s: SiteSettings): ContactLink[] {
-  const links: ContactLink[] = [];
+  const links: ContactLink[] = [{ key: "email", label: "Email", href: s.contact_email ? `mailto:${s.contact_email}` : null }];
+  for (const key of SOCIAL_KEYS) links.push({ key, label: SOCIAL_META[key].label, href: s[key] || null });
   if (s.whatsapp) links.push({ key: "whatsapp", label: "WhatsApp", href: `https://wa.me/${s.whatsapp}` });
-  if (s.contact_email) links.push({ key: "email", label: "Email", href: `mailto:${s.contact_email}` });
-  for (const key of SOCIAL_KEYS) {
-    const href = s[key];
-    if (href) links.push({ key, label: SOCIAL_META[key].label, href });
-  }
   return links;
 }

@@ -262,10 +262,10 @@ async function notify(r: {
         to: r.email,
         subject: `Permintaan ${r.code} kami terima`,
         replyTo: settings.contact_email ?? undefined,
-        text: `Halo ${r.fullName},\n\nTerima kasih, permintaan titip beli Anda (${r.code}, ${r.route}) sudah kami terima:\n${list.map((l) => `- ${l}`).join("\n")}\n\nTim ${SITE.brand} akan menghubungi Anda lewat ${contact} paling lama 1 hari kerja dengan penawaran harga all-in.\n\nSalam,\nTim ${SITE.brand}`,
+        text: `Halo ${r.fullName},\n\nTerima kasih, permintaan titip beli Anda (${r.code}, ${r.route}) sudah kami terima:\n${list.map((l) => `- ${l}`).join("\n")}\n\nTim ${SITE.brand} akan menghubungi Anda lewat ${contact} paling lama 1 hari kerja untuk berdiskusi tentang barang pesanan Anda. Setelah detailnya jelas, kami kirim penawaran harga all-in.\n\nSalam,\nTim ${SITE.brand}`,
         html: emailLayout(
           `Permintaan ${escapeHtml(r.code)} kami terima`,
-          `<p>Halo ${escapeHtml(r.fullName)},</p><p>Terima kasih, permintaan titip beli Anda (<b>${escapeHtml(r.route)}</b>) sudah kami terima:</p>${listHtml}<p>Tim ${SITE.brand} akan menghubungi Anda lewat ${contact} <b>paling lama 1 hari kerja</b> dengan penawaran harga all-in.</p><p style="margin-top:24px">Salam,<br>Tim ${SITE.brand}</p>`,
+          `<p>Halo ${escapeHtml(r.fullName)},</p><p>Terima kasih, permintaan titip beli Anda (<b>${escapeHtml(r.route)}</b>) sudah kami terima:</p>${listHtml}<p>Tim ${SITE.brand} akan menghubungi Anda lewat ${contact} <b>paling lama 1 hari kerja</b> untuk berdiskusi tentang barang pesanan Anda. Setelah detailnya jelas, kami kirim penawaran harga all-in.</p><p style="margin-top:24px">Salam,<br>Tim ${SITE.brand}</p>`,
         ),
       }),
     );

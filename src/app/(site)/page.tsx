@@ -8,6 +8,7 @@ import {
   IconArrowRight,
   IconBag,
   IconBox,
+  IconChat,
   IconCheck,
   IconGlobe,
   IconHome,
@@ -23,7 +24,7 @@ import {
   IconWallet,
 } from "@/components/site/icons";
 import { CountryCode, Eyebrow, SectionHeading } from "@/components/site/ui";
-import { COUNTRY_HUBS, HOME_COUNTRY, getActiveRoutes, getUpcomingCountries } from "@/lib/countries";
+import { HOME_COUNTRY, getActiveRoutes, getUpcomingCountries, iso3 } from "@/lib/countries";
 import { getSiteSettings } from "@/lib/settings";
 import { SITE, formatList, whatsappLink } from "@/lib/site";
 import type { Country } from "@/types/database";
@@ -66,8 +67,8 @@ function Words({ text, offset = 0, className }: { text: string; offset?: number;
 }
 
 function Hero({ routes, routeNames }: { routes: Country[]; routeNames: string }) {
-  const id = COUNTRY_HUBS[HOME_COUNTRY];
-  const hubs = routes.map((r) => COUNTRY_HUBS[r.code]?.hub).filter(Boolean) as string[];
+  const home = iso3(HOME_COUNTRY);
+  const hubs = routes.map((r) => iso3(r.code));
   const chipSpots = [
     "lg:absolute lg:-left-6 lg:top-[14%] depth-3",
     "lg:absolute lg:-right-4 lg:top-[44%] depth-2",
@@ -140,11 +141,10 @@ function Hero({ routes, routeNames }: { routes: Country[]; routeNames: string })
 
           <ul className="mx-auto mt-4 grid max-w-md gap-3 lg:mt-0 lg:block lg:max-w-none">
             {routes.map((r, i) => {
-              const hub = COUNTRY_HUBS[r.code] ?? { hub: r.code, city: r.name };
               return (
                 <li key={r.code} className={`${chipSpots[i % 3]} z-10`}>
                   <div className="animate-float" style={{ animationDelay: `${-i * 2.2}s` }}>
-                    <RouteChip from={hub.hub} to={id.hub} country={r.name} />
+                    <RouteChip from={iso3(r.code)} to={home} country={r.name} />
                   </div>
                 </li>
               );
@@ -168,7 +168,7 @@ function RouteChip({ from, to, country }: { from: string; to: string; country: s
       </div>
       <div className="border-l border-dashed border-silver-300 pl-4 text-xs leading-tight">
         <p className="font-semibold text-ink-800">{country} ⇄ Indonesia</p>
-        <p className="text-silver-500">Dua arah</p>
+        <p className="text-silver-500">Seluruh negeri, dua arah</p>
       </div>
     </div>
   );
@@ -422,8 +422,9 @@ function Handover({ options }: { options: { icon: typeof IconHome; title: string
 
 function HowItWorks() {
   const steps = [
-    { icon: IconLink, title: "Ajukan permintaan", text: "Isi form: barang yang dicari, link toko jika ada, negara asal, dan cara terima." },
-    { icon: IconReceipt, title: "Terima penawaran all-in", text: "Kami cek ketersediaan, lalu kirim satu harga final: barang, jasa, dan ongkir." },
+    { icon: IconLink, title: "Kirim permintaan", text: "Isi form: barang yang dicari, foto, link toko jika ada, negara asal, dan cara terima." },
+    { icon: IconChat, title: "Diskusi dengan tim kami", text: "Tim kami menghubungi Anda lewat WhatsApp, email, atau chat untuk membahas detail barang pesanan." },
+    { icon: IconReceipt, title: "Terima penawaran all-in", text: "Setelah detail jelas, kami kirim satu harga final: barang, jasa, dan ongkir." },
     { icon: IconWallet, title: "Bayar di awal", text: "Setuju dengan penawaran? Lakukan pembayaran penuh, lalu kami belikan barangnya." },
     { icon: IconBox, title: "Barang sampai", text: "Diantar ke alamat Anda. Untuk Handcarry, bisa juga ketemuan langsung." },
   ];
@@ -432,11 +433,11 @@ function HowItWorks() {
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
         <SectionHeading
           eyebrow="Cara Kerja"
-          title="Empat langkah, tanpa ribet."
+          title="Lima langkah, tanpa ribet."
           description="Kami yang mengurus pembelian, pengiriman, dan komunikasinya. Anda cukup memilih barang."
         />
 
-        <ol className="relative mt-16 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        <ol className="relative mt-16 grid gap-5 md:grid-cols-2 lg:grid-cols-5">
           <span
             aria-hidden
             data-reveal="left"
@@ -445,7 +446,7 @@ function HowItWorks() {
           {steps.map(({ icon: Icon, title, text }, i) => (
             <li key={title} data-reveal style={delay(i * 120)}>
               <Tilt max={6} className="h-full rounded-[24px]">
-                <div className="card-float h-full rounded-[24px] p-7">
+                <div className="card-float h-full rounded-[24px] p-6">
                   <div className="flex items-center justify-between">
                     <span className="bg-brand-gradient lift-lg relative flex h-12 w-12 items-center justify-center rounded-full text-white shadow-[0_14px_28px_-12px_rgba(240,90,0,0.75)] ring-8 ring-white">
                       <Icon className="h-5 w-5" />
@@ -482,7 +483,7 @@ function Routes({
   upcoming: { code: string; name: string }[];
   askLink: string | null;
 }) {
-  const id = COUNTRY_HUBS[HOME_COUNTRY];
+  const home = iso3(HOME_COUNTRY);
   return (
     <section id="rute" className="scroll-mt-20 bg-white py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
@@ -493,12 +494,11 @@ function Routes({
               Mulai dari <span className="text-gradient-brand">{formatList(routes.map((r) => r.name))}.</span>
             </>
           }
-          description="Setiap rute berjalan dua arah: belanja dari luar negeri ke Indonesia, atau kirim produk Indonesia untuk diaspora."
+          description="Setiap rute mencakup seluruh negeri, bukan hanya satu kota, dan berjalan dua arah: belanja dari luar negeri ke Indonesia, atau kirim produk Indonesia untuk diaspora."
         />
 
         <div className="mt-16 grid gap-6 lg:grid-cols-3">
           {routes.map((r, i) => {
-            const hub = COUNTRY_HUBS[r.code] ?? { hub: r.code, city: r.name };
             return (
               <div key={r.code} data-reveal="tilt" style={delay(i * 130)}>
                 <Tilt max={5} className="h-full rounded-[28px]">
@@ -517,8 +517,8 @@ function Routes({
                         <BoardingPass
                           notchClass="bg-[#f3f4f6]"
                           label={`Belanja dari ${r.name}`}
-                          from={{ code: hub.hub, city: hub.city }}
-                          to={{ code: id.hub, city: "Indonesia" }}
+                          from={{ code: iso3(r.code), city: r.name }}
+                          to={{ code: home, city: "Indonesia" }}
                           detail={`Barang dari toko di ${r.name}, dikirim ke seluruh Indonesia.`}
                         />
                       </div>
@@ -526,8 +526,8 @@ function Routes({
                         <BoardingPass
                           notchClass="bg-[#f3f4f6]"
                           label={`Untuk diaspora di ${r.name}`}
-                          from={{ code: id.hub, city: "Indonesia" }}
-                          to={{ code: hub.hub, city: hub.city }}
+                          from={{ code: home, city: "Indonesia" }}
+                          to={{ code: iso3(r.code), city: r.name }}
                           detail={`Produk Indonesia untuk Anda yang tinggal di ${r.name}.`}
                         />
                       </div>
@@ -573,13 +573,12 @@ function UpcomingBoard({ upcoming, askLink }: { upcoming: { code: string; name: 
           <div className="flex items-center justify-between border-b border-dashed border-silver-300 pb-4 text-[10px] font-semibold uppercase tracking-[0.3em] text-silver-500">
             <span className="flex items-center gap-2">
               <IconSwap className="h-3.5 w-3.5 text-brand-600" />
-              Ke &amp; dari {COUNTRY_HUBS[HOME_COUNTRY].hub}
+              Ke &amp; dari {iso3(HOME_COUNTRY)}
             </span>
             <span>Status</span>
           </div>
           <ul className="grid gap-x-8 sm:grid-cols-2">
             {upcoming.map((c, i) => {
-              const hub = COUNTRY_HUBS[c.code] ?? { hub: c.code, city: c.name };
               return (
                 <li
                   key={c.code}
@@ -587,10 +586,9 @@ function UpcomingBoard({ upcoming, askLink }: { upcoming: { code: string; name: 
                   style={delay(80 + i * 45)}
                   className="flex items-center gap-4 border-b border-silver-100 py-3.5"
                 >
-                  <span className="w-12 font-mono text-lg font-bold tracking-wider text-ink-900">{hub.hub}</span>
+                  <span className="w-12 font-mono text-lg font-bold tracking-wider text-ink-900">{iso3(c.code)}</span>
                   <span className="min-w-0 flex-1 leading-tight">
                     <span className="block truncate text-sm font-semibold text-ink-900">{c.name}</span>
-                    <span className="block truncate text-xs text-silver-500">{hub.city}</span>
                   </span>
                   <span className="flex items-center gap-1.5 rounded-full bg-silver-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.15em] text-silver-600">
                     <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />

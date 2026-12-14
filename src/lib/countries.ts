@@ -5,24 +5,28 @@ import type { Country } from "@/types/database";
 
 export const HOME_COUNTRY = "ID";
 
-/** Airport-style codes and main city per country, for the route visuals. */
-export const COUNTRY_HUBS: Record<string, { hub: string; city: string }> = {
-  ID: { hub: "CGK", city: "Jakarta" },
-  SG: { hub: "SIN", city: "Singapura" },
-  TW: { hub: "TPE", city: "Taipei" },
-  JP: { hub: "NRT", city: "Tokyo" },
-  KR: { hub: "ICN", city: "Seoul" },
-  HK: { hub: "HKG", city: "Hong Kong" },
-  MY: { hub: "KUL", city: "Kuala Lumpur" },
-  TH: { hub: "BKK", city: "Bangkok" },
-  CN: { hub: "PVG", city: "Shanghai" },
-  SA: { hub: "JED", city: "Jeddah" },
-  AU: { hub: "SYD", city: "Sydney" },
-  NZ: { hub: "AKL", city: "Auckland" },
-  US: { hub: "LAX", city: "Los Angeles" },
-  GB: { hub: "LHR", city: "London" },
-  CA: { hub: "YVR", city: "Vancouver" },
+/**
+ * ISO 3166 alpha-3 codes for the route visuals. Borderlink serves whole countries
+ * (not one city), so visuals show the country code, never an airport or a city.
+ */
+export const COUNTRY_ISO3: Record<string, string> = {
+  ID: "IDN",
+  SG: "SGP",
+  TW: "TWN",
+  AU: "AUS",
+  JP: "JPN",
+  KR: "KOR",
+  HK: "HKG",
+  MY: "MYS",
+  TH: "THA",
+  CN: "CHN",
+  SA: "SAU",
+  NZ: "NZL",
+  US: "USA",
+  GB: "GBR",
+  CA: "CAN",
 };
+export const iso3 = (code: string) => COUNTRY_ISO3[code] ?? code;
 
 /** Used only if the database cannot be reached, so the public site still renders. */
 const FALLBACK_COUNTRIES: Country[] = [

@@ -27,7 +27,8 @@ export default async function RequestSentPage({ searchParams }: PageProps<"/titi
         </h1>
         <p className="mt-4 text-lg leading-relaxed text-silver-600">
           Terima kasih. Tim {SITE.brand} akan menghubungi Anda <b className="text-ink-900">paling lama 1 hari kerja</b> lewat{" "}
-          {account ? "WhatsApp, email, atau chat di akun Anda" : "WhatsApp atau email yang Anda isi"} dengan penawaran harga all-in.
+          {account ? "WhatsApp, email, atau chat di akun Anda" : "WhatsApp atau email yang Anda isi"} untuk berdiskusi tentang
+          barang pesanan Anda. Setelah detailnya jelas, kami kirim penawaran harga all-in.
         </p>
         <p className="mt-2 text-sm text-silver-500">Konfirmasi pengajuan juga kami kirim ke email Anda.</p>
 
