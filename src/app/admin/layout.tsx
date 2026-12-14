@@ -19,12 +19,12 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       <aside className="hidden w-60 shrink-0 flex-col border-r border-slate-200 bg-white p-4 md:flex">
         <Link href="/admin" className="mb-8 block px-2">
           <Image
-            src="/brand/logo-header.png"
+            src="/brand/logo-wordmark-header.png"
             alt="b'OrderLink"
             width={1200}
-            height={218}
+            height={193}
             priority
-            className="h-8 w-auto"
+            className="h-6 w-auto"
           />
           <span className="mt-2 block text-[10px] font-semibold uppercase tracking-[0.3em] text-silver-500">
             CMS

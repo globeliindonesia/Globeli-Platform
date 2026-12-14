@@ -17,11 +17,11 @@ export function SiteFooter() {
         <div className="grid gap-12 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>
             <Image
-              src="/brand/logo-full-white.png"
+              src="/brand/icon.png"
               alt={SITE.brand}
-              width={1200}
-              height={218}
-              className="h-12 w-auto"
+              width={512}
+              height={512}
+              className="h-20 w-20"
             />
             <p className="mt-6 max-w-sm text-sm leading-relaxed text-white/60">
               {SITE.company} membantu orang Indonesia belanja lintas negara, dari

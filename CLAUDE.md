@@ -84,7 +84,7 @@ src/
     countries.ts              getCountries(), getActiveRoutes(), hub codes; static fallback if DB is unreachable
     requests.ts               Request status labels and badge styles
   types/database.ts           Supabase generated types + helper types/constants at the bottom
-public/brand/                 Logos (transparent PNG): logo-full(-white), logo-header(-white, no tagline), logo-wordmark(-white), icon
+public/brand/                 Logos (transparent PNG): logo-full(-white), logo-wordmark(-white), logo-wordmark-header (no tagline, navbar), icon (footer, favicon)
 supabase/migrations/          Every SQL change applied to Supabase, in order
 docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 ```

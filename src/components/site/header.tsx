@@ -17,12 +17,12 @@ export function SiteHeader() {
       <div className="mx-auto flex h-[72px] max-w-7xl items-center justify-between gap-6 px-5 sm:px-8">
         <Link href="/" aria-label={`${SITE.brand} beranda`} className="shrink-0">
           <Image
-            src="/brand/logo-header.png"
+            src="/brand/logo-wordmark-header.png"
             alt={SITE.brand}
             width={1200}
-            height={218}
+            height={193}
             priority
-            className="h-9 w-auto sm:h-10"
+            className="h-7 w-auto sm:h-8"
           />
         </Link>
 
