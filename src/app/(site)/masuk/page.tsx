@@ -34,13 +34,13 @@ export default async function SignInPage({ searchParams }: PageProps<"/masuk">) 
             <div className="bg-brand-gradient relative overflow-hidden rounded-[32px] p-8 pb-24 text-white shadow-[0_50px_90px_-40px_rgba(240,90,0,0.75)] sm:p-12 sm:pb-28">
               <span
                 aria-hidden
-                className="pointer-events-none absolute -bottom-6 -right-4 select-none text-[6rem] font-extrabold leading-none text-transparent [-webkit-text-stroke:1.5px_rgba(255,255,255,0.28)]"
+                className="pointer-events-none absolute -bottom-6 -right-4 select-none text-[6rem] font-bold leading-none text-transparent [-webkit-text-stroke:1.5px_rgba(255,255,255,0.28)]"
               >
                 b&apos;O
               </span>
               <div className="lift-md">
                 <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-white/85">{SITE.tagline}</p>
-                <h2 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl">
+                <h2 className="mt-5 text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
                   Satu akun untuk semua belanja lintas negara.
                 </h2>
               </div>
@@ -64,7 +64,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/masuk">) 
 
         <div data-reveal="right" className="card-float mx-auto w-full max-w-md rounded-[32px] p-8 sm:p-10">
           <Eyebrow align="left">Akun</Eyebrow>
-          <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-ink-900">Masuk atau daftar</h1>
+          <h1 className="mt-5 text-3xl font-bold tracking-tight text-ink-900">Masuk atau daftar</h1>
           <p className="mt-2 text-silver-600">Cukup satu klik. Akun dibuat otomatis saat pertama kali masuk.</p>
 
           {message && (

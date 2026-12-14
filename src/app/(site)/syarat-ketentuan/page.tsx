@@ -57,7 +57,7 @@ export default function TermsPage() {
     <div className="bg-white">
       <div className="mx-auto max-w-3xl px-5 py-16 sm:px-8 sm:py-24">
         <Eyebrow align="left">Ketentuan Layanan</Eyebrow>
-        <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-ink-900 sm:text-5xl">Syarat &amp; Ketentuan</h1>
+        <h1 className="mt-5 text-4xl font-bold tracking-tight text-ink-900 sm:text-5xl">Syarat &amp; Ketentuan</h1>
         <p className="mt-4 text-silver-600">Berlaku untuk seluruh layanan {SITE.company}.</p>
         <div className="mt-12 space-y-10">
           {SECTIONS.map((s) => (

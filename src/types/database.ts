@@ -45,70 +45,144 @@ export type Database = {
         };
         Relationships: [];
       };
-      customers: {
+      customer_addresses: {
         Row: {
+          address: string;
           address_line2: string | null;
-          birth_date: string | null;
-          birth_place: string | null;
-          district: string | null;
-          province: string | null;
-          address: string | null;
-          avatar_url: string | null;
           city: string | null;
-          country_code: string | null;
+          country_code: string;
           created_at: string;
-          email: string | null;
-          full_name: string | null;
+          customer_id: string;
+          district: string | null;
           id: string;
-          phone: string | null;
-          postal_code: string | null;
+          is_default: boolean;
+          label: string;
+          postal_code: string;
+          province: string | null;
+          recipient_name: string;
           updated_at: string;
         };
         Insert: {
+          address: string;
           address_line2?: string | null;
-          birth_date?: string | null;
-          birth_place?: string | null;
-          district?: string | null;
-          province?: string | null;
-          address?: string | null;
-          avatar_url?: string | null;
           city?: string | null;
-          country_code?: string | null;
+          country_code: string;
           created_at?: string;
-          email?: string | null;
-          full_name?: string | null;
-          id: string;
-          phone?: string | null;
-          postal_code?: string | null;
+          customer_id: string;
+          district?: string | null;
+          id?: string;
+          is_default?: boolean;
+          label: string;
+          postal_code: string;
+          province?: string | null;
+          recipient_name: string;
           updated_at?: string;
         };
         Update: {
+          address?: string;
           address_line2?: string | null;
-          birth_date?: string | null;
-          birth_place?: string | null;
-          district?: string | null;
-          province?: string | null;
-          address?: string | null;
-          avatar_url?: string | null;
           city?: string | null;
-          country_code?: string | null;
+          country_code?: string;
           created_at?: string;
-          email?: string | null;
-          full_name?: string | null;
+          customer_id?: string;
+          district?: string | null;
           id?: string;
-          phone?: string | null;
-          postal_code?: string | null;
+          is_default?: boolean;
+          label?: string;
+          postal_code?: string;
+          province?: string | null;
+          recipient_name?: string;
           updated_at?: string;
         };
         Relationships: [
           {
-            foreignKeyName: "customers_country_code_fkey";
-            columns: ["country_code"];
+            foreignKeyName: "customer_addresses_customer_id_fkey";
+            columns: ["customer_id"];
             isOneToOne: false;
-            referencedRelation: "countries";
-            referencedColumns: ["code"];
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
           },
         ];
+      };
+      customer_phones: {
+        Row: {
+          created_at: string;
+          customer_id: string;
+          id: string;
+          is_primary: boolean;
+          phone: string;
+          updated_at: string;
+          verified_at: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          customer_id: string;
+          id?: string;
+          is_primary?: boolean;
+          phone: string;
+          updated_at?: string;
+          verified_at?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          customer_id?: string;
+          id?: string;
+          is_primary?: boolean;
+          phone?: string;
+          updated_at?: string;
+          verified_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customer_phones_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      customers: {
+        Row: {
+          avatar_url: string | null;
+          bio: string | null;
+          birth_date: string | null;
+          birth_place: string | null;
+          created_at: string;
+          email: string | null;
+          email_verified_at: string | null;
+          full_name: string | null;
+          id: string;
+          profile_completed_at: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          avatar_url?: string | null;
+          bio?: string | null;
+          birth_date?: string | null;
+          birth_place?: string | null;
+          created_at?: string;
+          email?: string | null;
+          email_verified_at?: string | null;
+          full_name?: string | null;
+          id: string;
+          profile_completed_at?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          avatar_url?: string | null;
+          bio?: string | null;
+          birth_date?: string | null;
+          birth_place?: string | null;
+          created_at?: string;
+          email?: string | null;
+          email_verified_at?: string | null;
+          full_name?: string | null;
+          id?: string;
+          profile_completed_at?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [];
       };
       profiles: {
         Row: {
@@ -263,6 +337,42 @@ export type Database = {
         };
         Relationships: [];
       };
+      verification_codes: {
+        Row: {
+          attempts: number;
+          channel: string;
+          code_hash: string | null;
+          consumed_at: string | null;
+          created_at: string;
+          expires_at: string;
+          id: string;
+          target: string;
+          user_id: string;
+        };
+        Insert: {
+          attempts?: number;
+          channel: string;
+          code_hash?: string | null;
+          consumed_at?: string | null;
+          created_at?: string;
+          expires_at: string;
+          id?: string;
+          target: string;
+          user_id: string;
+        };
+        Update: {
+          attempts?: number;
+          channel?: string;
+          code_hash?: string | null;
+          consumed_at?: string | null;
+          created_at?: string;
+          expires_at?: string;
+          id?: string;
+          target?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
     };
     Views: { [_ in never]: never };
     Functions: { [_ in never]: never };
@@ -292,6 +402,8 @@ export type AppRole = PublicSchema["Enums"]["app_role"];
 export type Profile = PublicSchema["Tables"]["profiles"]["Row"];
 export type Country = PublicSchema["Tables"]["countries"]["Row"];
 export type Customer = PublicSchema["Tables"]["customers"]["Row"];
+export type CustomerPhone = PublicSchema["Tables"]["customer_phones"]["Row"];
+export type CustomerAddress = PublicSchema["Tables"]["customer_addresses"]["Row"];
 export type SiteSettings = PublicSchema["Tables"]["site_settings"]["Row"];
 export type ShoppingRequest = PublicSchema["Tables"]["shopping_requests"]["Row"];
 export type RequestStatus = PublicSchema["Enums"]["request_status"];

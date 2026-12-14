@@ -20,7 +20,7 @@ export default function CatalogPage() {
         <div className="mt-8">
           <Eyebrow>Katalog b&apos;OrderLink</Eyebrow>
         </div>
-        <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-ink-900 sm:text-6xl">
+        <h1 className="mt-6 text-4xl font-bold tracking-tight text-ink-900 sm:text-6xl">
           Kurasi pertama kami <span className="text-gradient-brand">sedang disiapkan.</span>
         </h1>
         <p className="mt-6 max-w-xl text-lg leading-relaxed text-silver-600">

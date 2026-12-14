@@ -21,7 +21,7 @@ export default async function RequestSentPage({ searchParams }: PageProps<"/titi
         <span className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-gradient text-white shadow-[0_20px_50px_-20px_rgba(240,90,0,0.7)] ring-8 ring-white">
           <IconCheck className="h-9 w-9" strokeWidth={2.4} />
         </span>
-        <h1 className="mt-8 text-4xl font-extrabold tracking-tight text-ink-900 sm:text-5xl">
+        <h1 className="mt-8 text-4xl font-bold tracking-tight text-ink-900 sm:text-5xl">
           Permintaan terkirim.
         </h1>
         <p className="mt-4 text-lg leading-relaxed text-silver-600">

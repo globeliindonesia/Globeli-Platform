@@ -36,7 +36,7 @@ commit messages and docs are in English.
 | Backend | Server Components + **Server Actions** (no separate API server). Route Handlers only for webhooks / external callers |
 | Database / auth / storage | **Supabase** (Postgres 17, Supabase Auth, Supabase Storage) via `@supabase/ssr` |
 | Hosting | **Vercel**, functions pinned to `hnd1` (Tokyo) in `vercel.json`, same region as Supabase |
-| Fonts | **Plus Jakarta Sans** (body/UI), **Bricolage Grotesque** variable (`h1-h3`, `.font-display`), **Instrument Serif** italic (`.accent-serif` and `.text-gradient-brand` accent words), `geist` mono for codes. Self-hosted `@fontsource*` npm packages; do not switch to `next/font/google` |
+| Fonts | **Plus Jakarta Sans** (body/UI) via `@fontsource-variable/plus-jakarta-sans`; **Geist Sans** for `h1-h3` and `.font-display` (bold, never extrabold); `geist` mono for codes. Accent words use the same font in `.text-gradient-brand` (no italics/serifs: the owner found them hard to read). Self-hosted; do not switch to `next/font/google` |
 
 ### Next.js 16 gotchas (your training data is probably older)
 
@@ -65,7 +65,9 @@ src/
       syarat-ketentuan/       Terms (review with the owner before launch)
     (auth)/login/             Staff login page, form (client), signIn Server Action
     (site)/masuk/             Customer login (Google / Facebook), signInWithProvider + signOutCustomer actions
-    (site)/akun/              Customer account: profile form + "Permintaan saya"
+    (site)/akun/              Customer account: page (edit profile + "Permintaan saya"), profile-editor (client, shared with
+                              onboarding), avatar-uploader, actions (saveProfile, setAvatar); lengkapi/ = first-login
+                              onboarding; verifikasi/ = email + phone OTP (verify-card client, actions)
     auth/callback/route.ts    OAuth code exchange, safe `next` redirect
     actions/auth.ts           signOut Server Action
     no-access/                Page for signed-in users with role "viewer"
@@ -92,7 +94,9 @@ src/
     site.ts                   Brand name, tagline, route names, formatList(), whatsappLink()
     settings.ts               getSiteSettings() + contactLinks(): contact/social links from CMS → Pengaturan
     customer.ts               getUserId(), getCurrentCustomer(), safeNextPath()
-    intl-formats.ts           Phone (ID/SG/TW/AU, stored as E.164) + address formats per country, validateAddress(), formatAddress()
+    intl-formats.ts           Phone (ID/SG/TW/AU, stored as E.164) + address formats per country, validateAddress(), formatAddress(), MAX_PHONES/MAX_ADDRESSES
+    verification.ts           Server-only OTP: email codes (HMAC in verification_codes, sent with Resend), phone via Twilio Verify
+    supabase/admin.ts         Service-role client (server-only). ONLY for OTP + setting verified_at
     countries.ts              getCountries(), getActiveRoutes(), hub codes; static fallback if DB is unreachable
     requests.ts               Request status labels and badge styles
   types/database.ts           Supabase generated types + helper types/constants at the bottom
@@ -105,8 +109,13 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 
 - **Staff** log in at `/login` with email + password (`signInWithPassword`); accounts are created by hand.
 - **Customers** log in at `/masuk` with Google or Facebook (`signInWithOAuth` → `/auth/callback`),
-  and manage name, photo (Storage bucket `avatars`, folder = user id), birth date/place, phone
-  (ID/SG/TW/AU, E.164) and a per-country address (ID/SG/TW/AU) on `/akun` (`public.customers`). Helpers: `src/lib/customer.ts`.
+  First sign-in → `/auth/callback` sends anyone without `customers.profile_completed_at` to `/akun/lengkapi`
+  (name, birth place/date, email, 1-2 phones, 1-5 addresses in ID/SG/TW/AU, optional photo + bio), then
+  `/akun/verifikasi` (6-digit codes for email and phones, auto-sent once). Data: `customers`,
+  `customer_phones` (E.164, first = primary), `customer_addresses` (one default); the Titip Beli form lets
+  them pick a saved address/phone. Helpers: `src/lib/customer.ts` (`getCustomerProfile()`).
+- `email_verified_at` / `customer_phones.verified_at` can only be set by the service role (DB trigger
+  resets them for everyone else, and on email/number change). Limits (2 phones, 5 addresses) are DB triggers.
 - Roles live in `public.profiles.role` (enum `app_role`): `admin`, `editor`, `viewer`.
   - `admin`: everything, incl. `/admin/users` and `/admin/settings`
   - `editor`: content, products, media
@@ -128,7 +137,8 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
    `status = 'published'` column.
 3. Use `supabase.auth.getClaims()` (validates the JWT) for identity on the server.
    Never trust `getSession()` on the server.
-4. Never use the Supabase **service role key** unless there is no RLS-based option.
+4. Never use the Supabase **service role key** unless there is no RLS-based option (today: only
+   `src/lib/verification.ts` via `src/lib/supabase/admin.ts`).
    If needed: server-only env var `SUPABASE_SECRET_KEY` (no `NEXT_PUBLIC_` prefix),
    type "sensitive" in Vercel, used only in files that `import "server-only"`.
 5. Validate all Server Action input on the server (types, enums via `APP_ROLES`-style

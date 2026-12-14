@@ -3,10 +3,10 @@ import { IconCheck } from "@/components/site/icons";
 import { Eyebrow } from "@/components/site/ui";
 import Link from "next/link";
 import { getActiveRoutes } from "@/lib/countries";
-import { getCurrentCustomer, getUserId } from "@/lib/customer";
+import { getCustomerProfile } from "@/lib/customer";
 import { formatAddress } from "@/lib/intl-formats";
 import { SITE, formatList } from "@/lib/site";
-import { RequestForm } from "./request-form";
+import { RequestForm, type RequestDefaults } from "./request-form";
 
 export const metadata: Metadata = {
   title: "Titip Beli",
@@ -15,14 +15,21 @@ export const metadata: Metadata = {
 };
 
 export default async function TitipBeliPage() {
-  const [routes, userId, customer] = await Promise.all([getActiveRoutes(), getUserId(), getCurrentCustomer()]);
-  const defaults = customer
+  const [routes, profile] = await Promise.all([getActiveRoutes(), getCustomerProfile()]);
+  const userId = profile?.customer.id;
+  const incomplete = Boolean(profile && !profile.customer.profile_completed_at);
+  const defaults: RequestDefaults | undefined = profile
     ? {
-        full_name: customer.full_name ?? "",
-        whatsapp: customer.phone ?? "",
-        email: customer.email ?? "",
-        domicile_city: customer.city ?? customer.district ?? "",
-        address: customer.address ? formatAddress(customer.country_code, customer) : "",
+        full_name: profile.customer.full_name ?? "",
+        email: profile.customer.email ?? "",
+        phones: profile.phones.map((p) => p.phone),
+        addresses: profile.addresses.map((a) => ({
+          id: a.id,
+          label: a.label,
+          recipient: a.recipient_name,
+          line: formatAddress(a.country_code, a),
+          city: a.city ?? a.district ?? "",
+        })),
       }
     : undefined;
 
@@ -31,7 +38,7 @@ export default async function TitipBeliPage() {
       <div className="mx-auto grid max-w-7xl gap-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[1fr_1.7fr]">
         <aside data-reveal="left" className="lg:sticky lg:top-28 lg:self-start">
           <Eyebrow align="left">Titip Beli</Eyebrow>
-          <h1 className="mt-5 text-4xl font-extrabold leading-tight tracking-tight text-ink-900 sm:text-5xl">
+          <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight text-ink-900 sm:text-5xl">
             Barang apa yang <span className="text-gradient-brand">Anda cari?</span>
           </h1>
           <p className="mt-5 text-lg leading-relaxed text-silver-600">
@@ -73,6 +80,17 @@ export default async function TitipBeliPage() {
                   </p>
                   <Link href="/masuk?next=/titip-beli" className="btn-secondary shrink-0">
                     Masuk
+                  </Link>
+                </div>
+              )}
+              {incomplete && (
+                <div data-reveal className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[22px] border border-brand-200 bg-white/80 px-5 py-4 backdrop-blur">
+                  <p className="min-w-[16rem] flex-1 text-sm text-ink-700">
+                    <span className="font-semibold text-ink-900">Akun Anda belum lengkap.</span> Lengkapi sekali, lalu nomor HP
+                    dan alamat bisa langsung dipilih di sini.
+                  </p>
+                  <Link href="/akun/lengkapi?next=/titip-beli" className="btn-secondary shrink-0">
+                    Lengkapi akun
                   </Link>
                 </div>
               )}

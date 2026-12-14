@@ -12,7 +12,7 @@ import {
   IconArrowRight,
 } from "@/components/site/icons";
 import { PhoneField } from "@/components/site/phone-field";
-import { parseE164, type SupportedCountry } from "@/lib/intl-formats";
+import { formatPhone, parseE164, type SupportedCountry } from "@/lib/intl-formats";
 import { submitRequest, type RequestFormState } from "./actions";
 import { MAX_ITEMS } from "./constants";
 
@@ -21,13 +21,18 @@ type Item = { name: string; url: string; description: string; quantity: string; 
 
 const emptyItem = (): Item => ({ name: "", url: "", description: "", quantity: "1", budget: "" });
 
+export type SavedAddress = { id: string; label: string; recipient: string; line: string; city: string };
+
 export type RequestDefaults = {
   full_name: string;
-  whatsapp: string;
   email: string;
-  domicile_city: string;
-  address: string;
+  /** E.164, primary first. */
+  phones: string[];
+  /** Default first. */
+  addresses: SavedAddress[];
 };
+
+const addressText = (a: SavedAddress) => `${a.recipient}, ${a.line}`;
 
 export function RequestForm({
   countries,
@@ -45,17 +50,28 @@ export function RequestForm({
   const [shipping, setShipping] = useState<"forwarder" | "handcarry">("forwarder");
   const [handover, setHandover] = useState<"delivery" | "meetup">("delivery");
   const [items, setItems] = useState<Item[]>([emptyItem()]);
+  const savedAddresses = defaults?.addresses ?? [];
+  const savedPhones = defaults?.phones ?? [];
   const [contact, setContact] = useState({
     full_name: defaults?.full_name ?? "",
     email: defaults?.email ?? "",
-    domicile_city: defaults?.domicile_city ?? "",
+    domicile_city: savedAddresses[0]?.city ?? "",
   });
-  const parsedPhone = parseE164(defaults?.whatsapp);
-  const [phone, setPhone] = useState<{ country: SupportedCountry; number: string }>({
-    country: parsedPhone?.country ?? "ID",
-    number: parsedPhone?.national ?? "",
-  });
-  const [address, setAddress] = useState(defaults?.address ?? "");
+  const toPhone = (e164: string | undefined) => {
+    const parsed = parseE164(e164);
+    return { country: parsed?.country ?? ("ID" as SupportedCountry), number: parsed?.national ?? "" };
+  };
+  const [phone, setPhone] = useState<{ country: SupportedCountry; number: string }>(toPhone(savedPhones[0]));
+  // "" = type another address.
+  const [addressId, setAddressId] = useState(savedAddresses[0]?.id ?? "");
+  const [address, setAddress] = useState(savedAddresses[0] ? addressText(savedAddresses[0]) : "");
+
+  function chooseAddress(id: string) {
+    setAddressId(id);
+    const a = savedAddresses.find((x) => x.id === id);
+    setAddress(a ? addressText(a) : "");
+    if (a?.city) setContact((c) => ({ ...c, domicile_city: a.city }));
+  }
   const [meetup, setMeetup] = useState("");
   const [notes, setNotes] = useState("");
   const [agreed, setAgreed] = useState(false);
@@ -281,16 +297,57 @@ export function RequestForm({
 
         <div className="mt-5">
           {handover === "delivery" ? (
-            <Field label="Alamat lengkap pengiriman" error={err.delivery_address}>
-              <textarea
-                name="delivery_address"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                className="input min-h-[96px]"
-                placeholder="Nama jalan, nomor, RT/RW, kelurahan, kecamatan, kota, kode pos"
-                maxLength={1000}
-              />
-            </Field>
+            <>
+              {savedAddresses.length > 0 && (
+                <div className="mb-4">
+                  <span className="label">Kirim ke</span>
+                  <div role="radiogroup" aria-label="Alamat tersimpan" className="grid gap-2.5">
+                    {[...savedAddresses, null].map((a) => {
+                      const id = a?.id ?? "";
+                      const active = addressId === id;
+                      return (
+                        <button
+                          key={id || "other"}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => chooseAddress(id)}
+                          className={`flex items-start gap-3 rounded-2xl border px-4 py-3 text-left transition duration-500 ease-premium ${
+                            active ? "border-brand-400 bg-brand-50/60 ring-4 ring-brand-100" : "border-silver-200 bg-white hover:border-silver-400"
+                          }`}
+                        >
+                          <span
+                            className={`mt-1 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border-2 ${
+                              active ? "border-brand-500" : "border-silver-400"
+                            }`}
+                          >
+                            {active && <span className="h-2 w-2 rounded-full bg-brand-500" />}
+                          </span>
+                          <span className="min-w-0">
+                            <span className="block text-sm font-semibold text-ink-900">{a ? a.label : "Alamat lain"}</span>
+                            <span className="block text-sm text-silver-600">{a ? addressText(a) : "Tulis alamat baru untuk permintaan ini."}</span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  {addressId && <input type="hidden" name="delivery_address" value={address} />}
+                  {addressId && <FieldError message={err.delivery_address} />}
+                </div>
+              )}
+              {!addressId && (
+                <Field label="Alamat lengkap pengiriman" error={err.delivery_address}>
+                  <textarea
+                    name="delivery_address"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    className="input min-h-[96px]"
+                    placeholder="Nama penerima, jalan, nomor, kelurahan, kecamatan, kota, kode pos"
+                    maxLength={1000}
+                  />
+                </Field>
+              )}
+            </>
           ) : (
             <Field label="Kota atau lokasi ketemuan" error={err.meetup_location}>
               <input
@@ -320,6 +377,26 @@ export function RequestForm({
             />
           </Field>
           <Field label="Nomor WhatsApp" error={err.whatsapp}>
+            {savedPhones.length > 1 && (
+              <span className="mb-2 flex flex-wrap gap-1.5">
+                {savedPhones.map((p, i) => {
+                  const v = toPhone(p);
+                  const active = v.country === phone.country && v.number === phone.number;
+                  return (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => setPhone(v)}
+                      className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
+                        active ? "bg-ink-900 text-white" : "bg-silver-100 text-silver-600 hover:text-ink-900"
+                      }`}
+                    >
+                      {i === 0 ? "Utama" : "Cadangan"} · {formatPhone(p)}
+                    </button>
+                  );
+                })}
+              </span>
+            )}
             <PhoneField
               name="whatsapp"
               value={phone}

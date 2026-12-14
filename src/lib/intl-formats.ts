@@ -229,3 +229,9 @@ export function formatAddress(country: string | null, v: AddressValues): string 
       return [...parts(["address", "address_line2", "district", "city", "province"]), v.postal_code].filter(Boolean).join(", ");
   }
 }
+
+/* ------------------------------------------------------------------ Account limits */
+
+/** Per customer; also enforced by a DB trigger. The first phone is the primary one. */
+export const MAX_PHONES = 2;
+export const MAX_ADDRESSES = 5;

@@ -1,91 +1,88 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { IconArrowRight } from "@/components/site/icons";
 import { Eyebrow } from "@/components/site/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getCountries } from "@/lib/countries";
-import { formatAddress, formatPhone } from "@/lib/intl-formats";
-import { getCurrentCustomer, getUserId } from "@/lib/customer";
+import { getCustomerProfile } from "@/lib/customer";
 import { REQUEST_STATUS_LABELS, STATUS_STYLES } from "@/lib/requests";
-import type { Customer, RequestItem } from "@/types/database";
+import type { RequestItem } from "@/types/database";
 import { signOutCustomer } from "../masuk/actions";
-import { AccountForm } from "./account-form";
-import { AvatarUploader } from "./avatar-uploader";
+import { ProfileEditor, VerifiedBadge } from "./profile-editor";
 
 export const metadata: Metadata = { title: "Akun saya", robots: { index: false, follow: false } };
 
 export default async function AccountPage() {
-  const userId = await getUserId();
-  if (!userId) redirect("/masuk?next=/akun");
+  const profile = await getCustomerProfile();
+  if (!profile) redirect("/masuk?next=/akun");
+  const { customer, phones, addresses } = profile;
+  if (!customer.profile_completed_at) redirect("/akun/lengkapi");
 
   const supabase = await createClient();
-  const [customerRow, countries, { data: requests }] = await Promise.all([
-    getCurrentCustomer(),
+  const [countries, { data: requests }] = await Promise.all([
     getCountries(),
     supabase
       .from("shopping_requests")
       .select("code, status, created_at, origin_country, destination_country, items, shipping_method")
-      .eq("user_id", userId)
+      .eq("user_id", customer.id)
       .order("created_at", { ascending: false })
       .limit(20),
   ]);
 
-  const customer: Customer = customerRow ?? {
-    id: userId,
-    full_name: null,
-    email: null,
-    phone: null,
-    address: null,
-    city: null,
-    postal_code: null,
-    country_code: null,
-    avatar_url: null,
-    address_line2: null,
-    birth_date: null,
-    birth_place: null,
-    district: null,
-    province: null,
-    created_at: "",
-    updated_at: "",
-  };
   const countryName = (code: string) => countries.find((c) => c.code === code)?.name ?? code;
-  const missing = [!customer.phone && "nomor HP", !customer.address && "alamat"].filter(Boolean) as string[];
   const initial = (customer.full_name || customer.email || "?").trim().charAt(0).toUpperCase();
+  const unverified = !customer.email_verified_at || phones.some((p) => !p.verified_at);
 
   return (
     <div className="surface-silver">
       <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20">
-        <div data-reveal className="flex flex-wrap items-end justify-between gap-6">
-          <div>
-            <Eyebrow align="left">Akun saya</Eyebrow>
-            <h1 className="font-display mt-3 text-4xl font-bold tracking-tight text-ink-900 sm:text-5xl">
-              Halo, <span className="text-gradient-brand">{customer.full_name?.split(" ")[0] || "Kak"}.</span>
-            </h1>
-            {(customer.phone || customer.address) && (
-              <p className="mt-3 max-w-xl text-sm text-silver-600">
-                {[formatPhone(customer.phone), customer.address && formatAddress(customer.country_code, customer)]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </p>
-            )}
+        <div data-reveal className="flex flex-wrap items-center justify-between gap-6">
+          <div className="flex min-w-0 items-center gap-5">
+            <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-full ring-4 ring-white shadow-[0_20px_40px_-18px_rgba(22,22,23,0.55)]">
+              {customer.avatar_url ? (
+                <Image src={customer.avatar_url} alt="" fill unoptimized sizes="80px" className="object-cover" />
+              ) : (
+                <span className="bg-brand-gradient font-display flex h-full w-full items-center justify-center text-3xl font-bold text-white">
+                  {initial}
+                </span>
+              )}
+            </span>
+            <div className="min-w-0">
+              <Eyebrow align="left">Akun saya</Eyebrow>
+              <h1 className="font-display mt-2 text-3xl font-bold text-ink-900 sm:text-4xl">
+                Halo, <span className="text-gradient-brand">{customer.full_name?.split(" ")[0] || "Kak"}</span>.
+              </h1>
+              {customer.bio && <p className="mt-1 max-w-xl text-sm text-silver-600">{customer.bio}</p>}
+            </div>
           </div>
           <form action={signOutCustomer}>
             <button className="btn-secondary">Keluar</button>
           </form>
         </div>
 
-        {missing.length > 0 && (
-          <p data-reveal className="mt-8 rounded-2xl border border-brand-200 bg-brand-50 px-5 py-4 text-sm text-brand-700">
-            Lengkapi {missing.join(" dan ")} Anda agar form titip beli terisi otomatis.
-          </p>
-        )}
+        <div data-reveal className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3 rounded-[22px] bg-white/80 px-5 py-4 ring-1 ring-silver-200 backdrop-blur">
+          <span className="flex items-center gap-2 text-sm text-ink-700">
+            Email <VerifiedBadge verified={Boolean(customer.email_verified_at)} />
+          </span>
+          {phones.map((p) => (
+            <span key={p.id} className="flex items-center gap-2 text-sm text-ink-700">
+              {p.is_primary ? "HP utama" : "HP cadangan"} <VerifiedBadge verified={Boolean(p.verified_at)} />
+            </span>
+          ))}
+          <span className="text-sm text-silver-600">{addresses.length} alamat tersimpan</span>
+          {unverified && (
+            <Link href="/akun/verifikasi?next=/akun" className="btn-accent ml-auto">
+              Verifikasi sekarang
+              <IconArrowRight className="h-4 w-4" />
+            </Link>
+          )}
+        </div>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[1.35fr_1fr]">
           <section data-reveal className="card-float rounded-[28px] p-6 sm:p-9">
-            <AvatarUploader userId={userId} avatarUrl={customer.avatar_url} initial={initial} />
-            <div className="my-8 h-px bg-silver-200" />
-            <AccountForm customer={customer} />
+            <ProfileEditor mode="edit" customer={customer} phones={phones} addresses={addresses} />
           </section>
 
           <section data-reveal style={{ "--reveal-delay": "120ms" } as React.CSSProperties} className="space-y-4">

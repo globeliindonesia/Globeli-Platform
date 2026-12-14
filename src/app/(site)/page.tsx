@@ -82,7 +82,7 @@ function Hero({ routes, routeNames }: { routes: Country[]; routeNames: string })
           <div data-reveal>
             <Eyebrow align="left">{SITE.tagline}</Eyebrow>
           </div>
-          <h1 className="word-rise mt-6 text-[2.6rem] font-extrabold leading-[1.04] tracking-tight text-ink-900 sm:text-6xl lg:text-[4.1rem]">
+          <h1 className="word-rise mt-6 text-[2.6rem] font-bold leading-[1.04] tracking-tight text-ink-900 sm:text-6xl lg:text-[4.1rem]">
             <Words text="Belanja lintas negara," />
             <Words text="semudah di rumah sendiri." offset={3} className="text-gradient-brand" />
           </h1>
@@ -734,8 +734,8 @@ function FinalCta() {
             </div>
             <div className="lift-md relative max-w-2xl">
               <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-white/85">{SITE.tagline}</p>
-              <h2 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-                Ada barang incaran <span className="accent-serif text-[1.08em]">di luar negeri?</span>
+              <h2 className="mt-5 text-3xl font-bold leading-tight tracking-tight sm:text-5xl">
+                Ada barang incaran <span className="text-ink-900/90">di luar negeri?</span>
               </h2>
               <p className="mt-4 text-lg text-white/90">
                 Ceritakan barangnya. Kami cek, beri penawaran all-in, lalu urus sisanya sampai barang di tangan Anda.

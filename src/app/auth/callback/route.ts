@@ -11,7 +11,16 @@ export async function GET(request: NextRequest) {
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(next, origin));
+    if (!error) {
+      // First sign-in: complete the profile before anything else.
+      const { data: claims } = await supabase.auth.getClaims();
+      const userId = claims?.claims?.sub;
+      const { data: customer } = userId
+        ? await supabase.from("customers").select("profile_completed_at").eq("id", userId).maybeSingle()
+        : { data: null };
+      const target = customer && !customer.profile_completed_at ? `/akun/lengkapi?next=${encodeURIComponent(next)}` : next;
+      return NextResponse.redirect(new URL(target, origin));
+    }
     console.error("OAuth callback failed", error.message);
   }
   return NextResponse.redirect(new URL(`/masuk?error=callback&next=${encodeURIComponent(next)}`, origin));
