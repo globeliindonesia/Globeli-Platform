@@ -87,7 +87,7 @@ export async function submitRequest(_prev: RequestFormState, formData: FormData)
   if (!SHIPPING_METHODS.includes(shipping)) errors.shipping_method = "Pilih metode pengiriman.";
   if (!HANDOVER_METHODS.includes(handover)) errors.handover_method = "Pilih cara terima barang.";
   else if (handover === "meetup" && shipping !== "handcarry")
-    errors.handover_method = "Ketemuan (COD) hanya tersedia untuk layanan Handcarry.";
+    errors.handover_method = "Ketemuan langsung hanya tersedia untuk layanan Handcarry.";
   if (handover === "meetup" && (meetup.length < 2 || meetup.length > 300)) errors.meetup_location = "Tulis kota atau lokasi ketemuan.";
   if (notes.length > 2000) errors.notes = "Catatan terlalu panjang (maks. 2000 karakter).";
   if (!agreed) errors.agreed_terms = "Anda perlu menyetujui syarat & ketentuan.";

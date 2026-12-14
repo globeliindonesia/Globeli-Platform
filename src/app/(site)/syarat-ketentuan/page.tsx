@@ -35,7 +35,7 @@ const SECTIONS: { title: string; body: string[] }[] = [
     title: "5. Pengiriman dan serah terima",
     body: [
       "Pengiriman reguler dilakukan melalui mitra ekspedisi. Layanan handcarry (premium) mengikuti jadwal perjalanan tim kami. Estimasi waktu disampaikan di penawaran.",
-      "Barang diserahkan dengan diantar ke alamat pelanggan. Ketemuan (COD) di titik yang disepakati hanya tersedia untuk layanan Handcarry.",
+      "Barang diserahkan dengan diantar ke alamat pelanggan. Ketemuan langsung di titik yang disepakati hanya tersedia untuk layanan Handcarry. Tidak ada pembayaran di tempat (COD): semua pembayaran lunas di awal.",
     ],
   },
   {

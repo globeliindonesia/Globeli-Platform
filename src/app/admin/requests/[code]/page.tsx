@@ -16,7 +16,7 @@ import { sendStaffMessage } from "./actions";
 export const metadata: Metadata = { title: "Detail permintaan" };
 
 const SHIPPING_LABEL = { forwarder: "Reguler (ekspedisi)", handcarry: "Premium (handcarry)" } as const;
-const HANDOVER_LABEL = { delivery: "Diantar ke alamat", meetup: "Ketemuan (COD)" } as const;
+const HANDOVER_LABEL = { delivery: "Diantar ke alamat", meetup: "Ketemuan langsung" } as const;
 
 export default async function AdminRequestDetail({ params }: PageProps<"/admin/requests/[code]">) {
   await requireStaff();

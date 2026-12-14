@@ -53,7 +53,7 @@ export default async function TitipBeliPage({ searchParams }: PageProps<"/titip-
               ["Kirim permintaan", "Sekarang, lewat form ini."],
               ["Terima penawaran all-in", "Harga barang, jasa, dan ongkir dalam satu angka."],
               ["Setuju, lalu bayar penuh", "Baru setelah itu kami belikan."],
-              ["Barang sampai", "Diantar ke rumah. Ketemuan (COD) khusus Handcarry."],
+              ["Barang sampai", "Diantar ke rumah. Ketemuan langsung khusus Handcarry."],
             ].map(([title, text], i) => (
               <li key={title} className="flex gap-4">
                 <span

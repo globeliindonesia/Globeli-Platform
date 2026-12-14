@@ -84,7 +84,7 @@ export function RequestForm({ countries, account }: { countries: CountryOption[]
 
   const countryName = countries.find((c) => c.code === country)?.name ?? "luar negeri";
 
-  // Meetup (COD) is only possible when our team carries the item.
+  // Meetup (in person, prepaid like everything else) is only possible when our team carries the item.
   const meetupAllowed = shipping === "handcarry";
   function chooseShipping(value: "forwarder" | "handcarry") {
     setShipping(value);
@@ -298,7 +298,7 @@ export function RequestForm({ countries, account }: { countries: CountryOption[]
             onSelect={() => chooseShipping("handcarry")}
             icon={<IconSuitcase className="h-5 w-5" />}
             title="Handcarry"
-            text="Dibawa langsung oleh tim kami. Bisa diantar ke rumah atau ketemuan (COD)."
+            text="Dibawa langsung oleh tim kami. Bisa diantar ke rumah atau ketemuan langsung."
             badge="Premium"
           />
         </div>
@@ -319,8 +319,8 @@ export function RequestForm({ countries, account }: { countries: CountryOption[]
             onSelect={() => setHandover("meetup")}
             disabled={!meetupAllowed}
             icon={<IconPin className="h-5 w-5" />}
-            title="Ketemuan (COD)"
-            text={meetupAllowed ? "Serah terima langsung di titik temu yang disepakati." : "Hanya tersedia untuk layanan Handcarry."}
+            title="Ketemuan langsung"
+            text={meetupAllowed ? "Serah terima di titik temu yang disepakati. Pembayaran tetap lunas di awal." : "Hanya tersedia untuk layanan Handcarry."}
             badge={meetupAllowed ? undefined : "Khusus Handcarry"}
           />
         </div>

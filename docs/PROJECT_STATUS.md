@@ -24,7 +24,7 @@ _Last updated: 2026-12-14. Update this file whenever infrastructure, schema or s
   "forwarder" in the UI), or **handcarry** by the owner as a **premium** service (depends on the
   owner's travel schedule).
 - **Handover:** regular/ekspedisi is **always delivered** to the customer's address (courier or
-  shipping company). **Meetup (COD) is only available with handcarry** (rule added 2026-12-14,
+  shipping company). **Meetup in person ("Ketemuan langsung") is only available with handcarry; it is not COD, payment is always 100% upfront** (no-COD clarified 2026-12-14) (rule added 2026-12-14,
   enforced in the form, the Server Action and a DB check constraint).
 - **Customer accounts** (optional): sign in with Google or Facebook; the account stores name,
   email, phone, address. Signed-in customers get a prefilled form and see their requests on `/akun`.

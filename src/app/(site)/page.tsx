@@ -380,7 +380,7 @@ function Shipping() {
                   <Handover
                     options={[
                       { icon: IconHome, title: "Diantar ke rumah", text: "Oleh tim kami atau kurir." },
-                      { icon: IconPin, title: "Ketemuan (COD)", text: "Di titik temu yang disepakati." },
+                      { icon: IconPin, title: "Ketemuan langsung", text: "Di titik temu yang disepakati, sudah lunas." },
                     ]}
                   />
                 </div>
@@ -390,7 +390,7 @@ function Shipping() {
         </div>
 
         <p data-reveal className="mt-8 text-center text-sm text-white/50">
-          Ketemuan (COD) hanya tersedia untuk layanan Handcarry. Pengiriman ekspedisi selalu diantar ke alamat Anda.
+          Ketemuan langsung hanya tersedia untuk layanan Handcarry. Pengiriman ekspedisi selalu diantar ke alamat Anda. Semua pembayaran dilakukan penuh di awal, tidak ada COD.
         </p>
       </div>
     </section>
@@ -423,7 +423,7 @@ function HowItWorks() {
     { icon: IconLink, title: "Ajukan permintaan", text: "Isi form: barang yang dicari, link toko jika ada, negara asal, dan cara terima." },
     { icon: IconReceipt, title: "Terima penawaran all-in", text: "Kami cek ketersediaan, lalu kirim satu harga final: barang, jasa, dan ongkir." },
     { icon: IconWallet, title: "Bayar di awal", text: "Setuju dengan penawaran? Lakukan pembayaran penuh, lalu kami belikan barangnya." },
-    { icon: IconBox, title: "Barang sampai", text: "Diantar ke alamat Anda. Untuk Handcarry, bisa juga ketemuan (COD)." },
+    { icon: IconBox, title: "Barang sampai", text: "Diantar ke alamat Anda. Untuk Handcarry, bisa juga ketemuan langsung." },
   ];
   return (
     <section id="cara-kerja" className="scroll-mt-20 bg-silver-50 py-24 sm:py-32">
@@ -656,8 +656,8 @@ function Faq({ routeNames, upcoming }: { routeNames: string; upcoming: string[] 
       a: "Handcarry adalah layanan premium: barang dibawa langsung oleh tim Borderlink dalam perjalanan kami, bukan lewat ekspedisi. Cocok untuk barang bernilai tinggi atau rapuh. Waktunya mengikuti jadwal perjalanan tim.",
     },
     {
-      q: "Bisakah barang diserahkan dengan ketemuan (COD)?",
-      a: "Bisa, khusus untuk layanan Handcarry. Pilih “Ketemuan (COD)” di form dan tulis kota atau lokasi yang Anda inginkan, lalu titik temu kami sepakati bersama. Pengiriman reguler lewat ekspedisi selalu diantar kurir ke alamat Anda.",
+      q: "Bisakah saya ketemuan langsung untuk mengambil barang?",
+      a: "Bisa, khusus untuk layanan Handcarry. Pilih “Ketemuan langsung” di form dan tulis kota atau lokasi yang Anda inginkan, lalu titik temu kami sepakati bersama. Ini bukan COD: pembayaran tetap lunas di awal, saat ketemuan Anda tinggal menerima barang. Pengiriman reguler lewat ekspedisi selalu diantar kurir ke alamat Anda.",
     },
     {
       q: "Barang apa yang tidak bisa dikirim?",

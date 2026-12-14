@@ -20,7 +20,8 @@ Australia** (that is the `sort_order`; static copy uses `SITE.routes` + `formatL
 2. **Titip Beli** (personal shopper): customer submits a request form, staff sends an all-in
    quote, customer pays 100% upfront, staff buys and ships via **ekspedisi** (regular; DB value
    `forwarder`, never write "forwarder" in the UI) or **handcarry** (premium). Handover: ekspedisi is
-   always **delivery** to the address; **meetup (COD) only with handcarry** (DB check constraint).
+   always **delivery** to the address; **meetup (ketemuan langsung, in person) only with handcarry** (DB check constraint).
+   **No COD**: every order is paid 100% upfront, including meetups. Use "COD" in the UI only to say there is none.
 Full business context: docs/PROJECT_STATUS.md section 0.
 
 The owner communicates in a mix of Bahasa Indonesia and English and prefers structured,
