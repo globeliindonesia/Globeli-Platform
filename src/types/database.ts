@@ -45,6 +45,56 @@ export type Database = {
         };
         Relationships: [];
       };
+      customers: {
+        Row: {
+          address: string | null;
+          avatar_url: string | null;
+          city: string | null;
+          country_code: string | null;
+          created_at: string;
+          email: string | null;
+          full_name: string | null;
+          id: string;
+          phone: string | null;
+          postal_code: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          address?: string | null;
+          avatar_url?: string | null;
+          city?: string | null;
+          country_code?: string | null;
+          created_at?: string;
+          email?: string | null;
+          full_name?: string | null;
+          id: string;
+          phone?: string | null;
+          postal_code?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          address?: string | null;
+          avatar_url?: string | null;
+          city?: string | null;
+          country_code?: string | null;
+          created_at?: string;
+          email?: string | null;
+          full_name?: string | null;
+          id?: string;
+          phone?: string | null;
+          postal_code?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "customers_country_code_fkey";
+            columns: ["country_code"];
+            isOneToOne: false;
+            referencedRelation: "countries";
+            referencedColumns: ["code"];
+          },
+        ];
+      };
       profiles: {
         Row: {
           created_at: string;
@@ -94,6 +144,7 @@ export type Database = {
           staff_notes: string | null;
           status: Database["public"]["Enums"]["request_status"];
           updated_at: string;
+          user_id: string | null;
           whatsapp: string;
         };
         Insert: {
@@ -117,6 +168,7 @@ export type Database = {
           staff_notes?: string | null;
           status?: Database["public"]["Enums"]["request_status"];
           updated_at?: string;
+          user_id?: string | null;
           whatsapp: string;
         };
         Update: {
@@ -140,6 +192,7 @@ export type Database = {
           staff_notes?: string | null;
           status?: Database["public"]["Enums"]["request_status"];
           updated_at?: string;
+          user_id?: string | null;
           whatsapp?: string;
         };
         Relationships: [
@@ -158,6 +211,42 @@ export type Database = {
             referencedColumns: ["code"];
           },
         ];
+      };
+      site_settings: {
+        Row: {
+          contact_email: string | null;
+          created_at: string;
+          facebook_url: string | null;
+          id: number;
+          instagram_url: string | null;
+          tiktok_url: string | null;
+          updated_at: string;
+          whatsapp: string | null;
+          youtube_url: string | null;
+        };
+        Insert: {
+          contact_email?: string | null;
+          created_at?: string;
+          facebook_url?: string | null;
+          id?: number;
+          instagram_url?: string | null;
+          tiktok_url?: string | null;
+          updated_at?: string;
+          whatsapp?: string | null;
+          youtube_url?: string | null;
+        };
+        Update: {
+          contact_email?: string | null;
+          created_at?: string;
+          facebook_url?: string | null;
+          id?: number;
+          instagram_url?: string | null;
+          tiktok_url?: string | null;
+          updated_at?: string;
+          whatsapp?: string | null;
+          youtube_url?: string | null;
+        };
+        Relationships: [];
       };
     };
     Views: { [_ in never]: never };
@@ -187,6 +276,8 @@ type PublicSchema = Database["public"];
 export type AppRole = PublicSchema["Enums"]["app_role"];
 export type Profile = PublicSchema["Tables"]["profiles"]["Row"];
 export type Country = PublicSchema["Tables"]["countries"]["Row"];
+export type Customer = PublicSchema["Tables"]["customers"]["Row"];
+export type SiteSettings = PublicSchema["Tables"]["site_settings"]["Row"];
 export type ShoppingRequest = PublicSchema["Tables"]["shopping_requests"]["Row"];
 export type RequestStatus = PublicSchema["Enums"]["request_status"];
 export type ShippingMethod = PublicSchema["Enums"]["shipping_method"];

@@ -2,11 +2,12 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Runs before /admin and /login:
+ * Runs before /admin, /login, /akun and /titip-beli:
  * 1. Refreshes the Supabase session cookie.
- * 2. Sends signed-out visitors of /admin to /login.
- * 3. Sends signed-in visitors of /login to /admin.
- * Role checks (admin / editor) happen on the server in src/lib/auth.ts.
+ * 2. Sends signed-out visitors of /admin to /login (staff, email + password).
+ * 3. Sends signed-out visitors of /akun to /masuk (customers, Google / Facebook).
+ * Role checks (admin / editor) happen on the server in src/lib/auth.ts; the login
+ * page itself forwards signed-in staff to /admin.
  */
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -45,10 +46,11 @@ export async function proxy(request: NextRequest) {
     return redirectWithCookies(url, response);
   }
 
-  if (isSignedIn && pathname === "/login") {
+  if (!isSignedIn && pathname.startsWith("/akun")) {
     const url = request.nextUrl.clone();
-    url.pathname = "/admin";
+    url.pathname = "/masuk";
     url.search = "";
+    url.searchParams.set("next", pathname);
     return redirectWithCookies(url, response);
   }
 
@@ -62,5 +64,5 @@ function redirectWithCookies(url: URL, from: NextResponse) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/login"],
+  matcher: ["/admin/:path*", "/login", "/akun/:path*", "/titip-beli"],
 };

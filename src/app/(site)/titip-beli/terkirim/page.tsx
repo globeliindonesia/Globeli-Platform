@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { IconCheck } from "@/components/site/icons";
 import { SITE, whatsappLink } from "@/lib/site";
+import { getSiteSettings } from "@/lib/settings";
 
 export const metadata: Metadata = {
   title: "Permintaan terkirim",
@@ -11,12 +12,13 @@ export const metadata: Metadata = {
 export default async function RequestSentPage({ searchParams }: PageProps<"/titip-beli/terkirim">) {
   const { kode } = await searchParams;
   const code = typeof kode === "string" && /^BL-[A-Z0-9]{6}$/.test(kode) ? kode : null;
-  const wa = whatsappLink(code ? `Halo ${SITE.company}, saya baru mengirim permintaan titip beli dengan kode ${code}.` : undefined);
+  const settings = await getSiteSettings();
+  const wa = whatsappLink(settings.whatsapp, code ? `Halo ${SITE.company}, saya baru mengirim permintaan titip beli dengan kode ${code}.` : undefined);
 
   return (
     <div className="surface-silver">
       <div className="mx-auto flex max-w-2xl flex-col items-center px-5 py-24 text-center sm:py-32">
-        <span className="flex h-20 w-20 items-center justify-center rounded-full bg-ink-900 text-white shadow-[0_20px_50px_-20px_rgba(22,22,23,0.6)] ring-8 ring-white">
+        <span className="flex h-20 w-20 items-center justify-center rounded-full bg-brand-gradient text-white shadow-[0_20px_50px_-20px_rgba(240,90,0,0.7)] ring-8 ring-white">
           <IconCheck className="h-9 w-9" strokeWidth={2.4} />
         </span>
         <h1 className="mt-8 text-4xl font-extrabold tracking-tight text-ink-900 sm:text-5xl">

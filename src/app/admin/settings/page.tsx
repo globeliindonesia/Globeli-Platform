@@ -1,20 +1,19 @@
 import type { Metadata } from "next";
 import { requireAdmin } from "@/lib/auth";
-import { ComingSoon } from "@/components/admin/coming-soon";
+import { getSiteSettings } from "@/lib/settings";
+import { AdminHeading } from "@/components/admin/ui";
+import { SettingsForm } from "./settings-form";
 
 export const metadata: Metadata = { title: "Pengaturan" };
 
-export default async function Page() {
+export default async function SettingsPage() {
   await requireAdmin();
+  const settings = await getSiteSettings();
+
   return (
-    <ComingSoon
-      title="Pengaturan"
-      description="Atur informasi umum situs."
-      planned={[
-        "Nama situs, logo, dan kontak",
-        "Link sosial media",
-        "SEO default (judul dan deskripsi)",
-      ]}
-    />
+    <div className="mx-auto max-w-4xl space-y-8">
+      <AdminHeading eyebrow="Pengaturan" title="Kontak & sosial media" description="Atur email, WhatsApp, dan link sosial media yang tampil di website." />
+      <SettingsForm settings={settings} />
+    </div>
   );
 }

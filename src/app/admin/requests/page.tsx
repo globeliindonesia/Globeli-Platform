@@ -4,12 +4,13 @@ import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { REQUEST_STATUS_LABELS, REQUEST_STATUSES, STATUS_STYLES } from "@/lib/requests";
 import type { RequestItem, RequestStatus } from "@/types/database";
+import { AdminHeading } from "@/components/admin/ui";
 import { StatusForm } from "./status-form";
 
 export const metadata: Metadata = { title: "Permintaan" };
 
 const SHIPPING_LABEL = { forwarder: "Reguler (ekspedisi)", handcarry: "Premium (handcarry)" } as const;
-const HANDOVER_LABEL = { delivery: "Diantar ke rumah", meetup: "Ketemuan" } as const;
+const HANDOVER_LABEL = { delivery: "Diantar ke rumah", meetup: "Ketemuan (COD)" } as const;
 
 export default async function RequestsPage({ searchParams }: PageProps<"/admin/requests">) {
   await requireStaff();
@@ -30,12 +31,11 @@ export default async function RequestsPage({ searchParams }: PageProps<"/admin/r
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-ink-900">Permintaan Titip Beli</h1>
-        <p className="mt-1 text-sm text-silver-600">
-          Permintaan dari form website. Hubungi pelanggan lewat WhatsApp, kirim penawaran, lalu perbarui statusnya.
-        </p>
-      </div>
+      <AdminHeading
+        eyebrow="Permintaan"
+        title="Permintaan Titip Beli"
+        description="Permintaan dari form website. Hubungi pelanggan lewat WhatsApp, kirim penawaran, lalu perbarui statusnya."
+      />
 
       <nav className="flex flex-wrap gap-2">
         <FilterLink href="/admin/requests" active={!filter} label="Semua" />
@@ -59,7 +59,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/admin/r
           const items = (Array.isArray(r.items) ? r.items : []) as unknown as RequestItem[];
           const waNumber = r.whatsapp.replace(/[^0-9]/g, "").replace(/^0/, "62");
           return (
-            <details key={r.id} className="group rounded-2xl border border-silver-200 bg-white">
+            <details key={r.id} className="group card-float rounded-[22px]">
               <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 p-5 [&::-webkit-details-marker]:hidden">
                 <span className="font-mono text-sm font-bold text-ink-900">{r.code}</span>
                 <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLES[r.status]}`}>

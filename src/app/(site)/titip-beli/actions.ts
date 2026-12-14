@@ -4,6 +4,7 @@ import { randomInt } from "node:crypto";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { HOME_COUNTRY } from "@/lib/countries";
+import { getUserId } from "@/lib/customer";
 import { MAX_ITEMS } from "./constants";
 import {
   HANDOVER_METHODS,
@@ -71,6 +72,8 @@ export async function submitRequest(
   if (!/^[A-Z]{2}$/.test(country) || country === HOME_COUNTRY) errors.country = "Pilih negara.";
   if (!SHIPPING_METHODS.includes(shipping)) errors.shipping_method = "Pilih metode pengiriman.";
   if (!HANDOVER_METHODS.includes(handover)) errors.handover_method = "Pilih cara terima barang.";
+  else if (handover === "meetup" && shipping !== "handcarry")
+    errors.handover_method = "Ketemuan (COD) hanya tersedia untuk layanan Handcarry.";
   if (handover === "delivery" && (address.length < 10 || address.length > 1000))
     errors.delivery_address = "Tulis alamat lengkap pengiriman.";
   if (handover === "meetup" && (meetup.length < 2 || meetup.length > 300))
@@ -111,6 +114,7 @@ export async function submitRequest(
   }
 
   const supabase = await createClient();
+  const userId = await getUserId();
 
   // The country must be an open route.
   const { data: countryRow } = await supabase
@@ -143,6 +147,7 @@ export async function submitRequest(
       meetup_location: handover === "meetup" ? meetup : null,
       notes: notes || null,
       agreed_terms: true,
+      user_id: userId,
     });
     if (!error) break;
     if (error.code === "23505" && attempt < 2) continue; // code collision, retry

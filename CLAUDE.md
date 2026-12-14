@@ -18,8 +18,9 @@ later, see `public.countries`). **Always list countries in the order Singapura, 
 Australia** (that is the `sort_order`; static copy uses `SITE.routes` + `formatList()`). Two services:
 1. **Katalog**: curated products with a final all-in price (markup + shipping included).
 2. **Titip Beli** (personal shopper): customer submits a request form, staff sends an all-in
-   quote, customer pays 100% upfront, staff buys and ships via **forwarder** (regular) or
-   **handcarry** (premium), handover by **delivery** or **meetup**.
+   quote, customer pays 100% upfront, staff buys and ships via **ekspedisi** (regular; DB value
+   `forwarder`, never write "forwarder" in the UI) or **handcarry** (premium). Handover: ekspedisi is
+   always **delivery** to the address; **meetup (COD) only with handcarry** (DB check constraint).
 Full business context: docs/PROJECT_STATUS.md section 0.
 
 The owner communicates in a mix of Bahasa Indonesia and English and prefers structured,
@@ -52,7 +53,7 @@ commit messages and docs are in English.
 
 ```
 src/
-  proxy.ts                    Refreshes Supabase session; /admin → /login if signed out; /login → /admin if signed in
+  proxy.ts                    Refreshes Supabase session; /admin → /login and /akun → /masuk if signed out
   app/
     layout.tsx                Root layout (lang="id", fonts, metadata, metadataBase)
     globals.css               Tailwind v4 theme: brand/ink/silver palette + component classes
@@ -62,7 +63,10 @@ src/
       titip-beli/             Request form: page, request-form (client), actions (public Server Action), terkirim/ (confirmation)
       katalog/                Catalogue (coming soon until the products module exists)
       syarat-ketentuan/       Terms (review with the owner before launch)
-    (auth)/login/             Login page, form (client), signIn Server Action
+    (auth)/login/             Staff login page, form (client), signIn Server Action
+    (site)/masuk/             Customer login (Google / Facebook), signInWithProvider + signOutCustomer actions
+    (site)/akun/              Customer account: profile form + "Permintaan saya"
+    auth/callback/route.ts    OAuth code exchange, safe `next` redirect
     actions/auth.ts           signOut Server Action
     no-access/                Page for signed-in users with role "viewer"
     admin/
@@ -70,8 +74,11 @@ src/
       page.tsx                Dashboard
       users/                  User list + role change (admin only): page, role-form (client), actions
       requests/               Titip Beli requests: list, filter by status, update status + internal notes
-      content/ products/ media/ settings/   Placeholder pages (ComingSoon component)
-  components/site/            Public site: header, footer, icons (inline SVG), ui (Eyebrow, SectionHeading), boarding-pass, flight-path
+      settings/               Contact email, WhatsApp and social links (site_settings), admin only
+      content/ products/ media/   Placeholder pages (ComingSoon component)
+  components/motion.tsx       MotionRoot (Lenis smooth scroll, scroll reveal, progress bar), Tilt (3D), Parallax
+  components/site/            Public site: header, footer, icons (inline SVG), ui (Eyebrow, SectionHeading), boarding-pass,
+                              globe (canvas 3D globe) + land-dots (generated data), social-links
   components/admin/
     nav.ts                    Single source of truth for admin menu: label, icon, roles, ready flag
     sidebar.tsx               Client sidebar (active state via usePathname)
@@ -81,7 +88,9 @@ src/
     supabase/server.ts        createClient() for server code (cookies)
     supabase/client.ts        createClient() for client components
     supabase/env.ts           Env var guard with a helpful error
-    site.ts                   Brand name, tagline, contact details (WhatsApp/email/Instagram: null until known)
+    site.ts                   Brand name, tagline, route names, formatList(), whatsappLink()
+    settings.ts               getSiteSettings() + contactLinks(): contact/social links from CMS → Pengaturan
+    customer.ts               getUserId(), getCurrentCustomer(), safeNextPath()
     countries.ts              getCountries(), getActiveRoutes(), hub codes; static fallback if DB is unreachable
     requests.ts               Request status labels and badge styles
   types/database.ts           Supabase generated types + helper types/constants at the bottom
@@ -92,13 +101,16 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 
 ## Auth and roles
 
-- Login: email + password only (`supabase.auth.signInWithPassword`). No public sign-up page.
+- **Staff** log in at `/login` with email + password (`signInWithPassword`); accounts are created by hand.
+- **Customers** log in at `/masuk` with Google or Facebook (`signInWithOAuth` → `/auth/callback`),
+  and manage name, email, phone and address on `/akun` (`public.customers`). Helpers: `src/lib/customer.ts`.
 - Roles live in `public.profiles.role` (enum `app_role`): `admin`, `editor`, `viewer`.
   - `admin`: everything, incl. `/admin/users` and `/admin/settings`
   - `editor`: content, products, media
   - `viewer`: default for every new account; can sign in but is sent to `/no-access`
-- A trigger (`public.handle_new_user`) creates a profile for every new auth user.
-  **The very first user becomes admin**; everyone after is `viewer`.
+- A trigger (`public.handle_new_user`) creates a profile (`viewer`) and a `customers` row for every
+  new auth user. There is **no automatic admin**: promote staff in CMS → Pengguna, or the first
+  admin once via SQL. Customers are `viewer` and land on `/no-access` if they open `/admin`.
 - `private.current_user_role()` (security definer, in the non-exposed `private` schema)
   is what RLS policies use to check the caller's role.
 
@@ -155,10 +167,15 @@ Table conventions: `id uuid primary key default gen_random_uuid()`, `created_at`
   tagline), boarding-pass and flight-path motifs. No fake stats or testimonials.
 - Tokens in `globals.css`: `brand-50…700`, `ink-700…900`, `silver-50…600`.
   Component classes: `.input`, `.label`, `.hint`, `.btn-primary` (charcoal), `.btn-accent`
-  (orange gradient), `.btn-secondary`, `.text-gradient-brand`, `.surface-silver`,
-  `.border-silver-sheen`, `.dot-grid`.
+  (orange gradient), `.btn-secondary`, `.text-gradient-brand`, `.bg-brand-gradient`, `.card-float`,
+  `.surface-silver`, `.border-silver-sheen`, `.dot-grid`.
 - White text on plain orange fails contrast for small text: use charcoal or bold/large text.
 - Server Components by default; `"use client"` only for interactive parts (forms, menus).
+- Motion (website **and** CMS share one character): add `data-reveal` (`""`, `left`, `right`, `zoom`,
+  `tilt`) to elements that should animate in, stagger with `style={{"--reveal-delay": "120ms"}}`;
+  wrap cards in `<Tilt>` for 3D, children with `lift-sm/md/lg` float above the card. Everything
+  respects `prefers-reduced-motion`. Orange = logo gradient (`.bg-brand-gradient`, `.btn-accent`,
+  `.text-gradient-brand`): CTAs, step badges, accent words; never orange blur glows on dark.
 - Indonesian copy, friendly and short ("Simpan", "Keluar", "Segera hadir").
 - Dates: `toLocaleDateString("id-ID", …)`. Money: format per currency (IDR / TWD) with `Intl.NumberFormat`.
 

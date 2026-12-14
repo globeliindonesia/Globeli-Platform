@@ -4,6 +4,7 @@ import { GeistMono } from "geist/font/mono";
 import "@fontsource-variable/plus-jakarta-sans";
 import "./globals.css";
 import { SITE } from "@/lib/site";
+import { MotionRoot } from "@/components/motion";
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ??
@@ -38,8 +39,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="id"
       className={`${GeistSans.variable} ${GeistMono.variable} h-full antialiased`}
+      suppressHydrationWarning
     >
-      <body className="min-h-full">{children}</body>
+      <body className="min-h-full">
+        <MotionRoot />
+        {children}
+      </body>
     </html>
   );
 }

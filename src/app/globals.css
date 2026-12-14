@@ -36,6 +36,8 @@
   --animate-float: float 7s ease-in-out infinite;
   --animate-dash: dash 1.6s linear infinite;
   --animate-marquee: marquee 40s linear infinite;
+  --animate-spin-slow: spin 28s linear infinite;
+  --ease-premium: cubic-bezier(0.16, 1, 0.3, 1);
 
   @keyframes float {
     0%, 100% { transform: translateY(0); }
@@ -52,6 +54,25 @@
 html {
   scroll-behavior: smooth;
 }
+
+:root {
+  --ease-premium: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes shine {
+  0%, 60% { transform: translateX(-120%) skewX(-20deg); }
+  100% { transform: translateX(320%) skewX(-20deg); }
+}
+@keyframes enter {
+  from { opacity: 0; transform: translateY(14px); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+/* Lenis smooth scrolling */
+html.lenis, html.lenis body { height: auto; }
+.lenis:not(.lenis-autoToggle).lenis-stopped { overflow: clip; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-smooth [data-lenis-prevent] { overscroll-behavior: contain; }
 
 body {
   background: #ffffff;
@@ -87,19 +108,32 @@ body {
 
   /* Buttons */
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink-900 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_-12px_rgba(22,22,23,0.6)] transition hover:bg-ink-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-200 disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink-900 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_-12px_rgba(22,22,23,0.6)] transition hover:-translate-y-0.5 hover:bg-ink-700 hover:shadow-[0_16px_32px_-14px_rgba(22,22,23,0.6)] active:translate-y-0 active:scale-[0.98] duration-500 ease-premium focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-200 disabled:opacity-60;
   }
+  /* Logo gradient, with a slow light sweep. */
   .btn-accent {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_-10px_rgba(194,65,0,0.55)] transition hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-200 disabled:opacity-60;
+    @apply relative isolate inline-flex items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-brand-400 via-brand-500 to-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-[0_12px_30px_-12px_rgba(240,90,0,0.75),inset_0_1px_0_rgba(255,255,255,0.35)] transition duration-500 ease-premium hover:-translate-y-0.5 hover:shadow-[0_20px_40px_-14px_rgba(240,90,0,0.8),inset_0_1px_0_rgba(255,255,255,0.4)] active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-200 disabled:opacity-60;
+  }
+  .btn-accent::after {
+    content: "";
+    @apply pointer-events-none absolute inset-y-0 left-0 -z-10 w-1/3 bg-gradient-to-r from-transparent via-white/40 to-transparent;
+    animation: shine 3.6s ease-in-out infinite;
   }
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-full border border-silver-300 bg-white px-4 py-2 text-sm font-semibold text-ink-800 transition hover:border-silver-400 hover:bg-silver-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-silver-200 disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-silver-300 bg-white px-4 py-2 text-sm font-semibold text-ink-800 transition duration-500 ease-premium hover:-translate-y-0.5 hover:border-silver-400 hover:bg-silver-50 active:translate-y-0 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-silver-200 disabled:opacity-60;
   }
 
   /* Brand details */
-  /* Accent words in headings: one restrained orange, no yellow. */
+  /* Accent words in headings: the logo gradient. */
   .text-gradient-brand {
-    @apply bg-gradient-to-r from-brand-500 to-brand-700 bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-brand-400 via-brand-500 to-brand-600 bg-clip-text text-transparent;
+  }
+  .bg-brand-gradient {
+    background: linear-gradient(135deg, #ff9d01 0%, #ff7401 48%, #fe4b01 100%);
+  }
+  /* Card that sits on silver: white with a hairline and a deep, soft shadow. */
+  .card-float {
+    @apply bg-white ring-1 ring-silver-200 shadow-[0_1px_0_rgba(255,255,255,0.8)_inset,0_30px_60px_-40px_rgba(22,22,23,0.35)];
   }
   .surface-silver {
     background:
@@ -116,3 +150,68 @@ body {
     background-size: 22px 22px;
   }
 }
+
+/* ------------------------------------------------------------------ Motion */
+
+/* Scroll reveal: only hidden once JS is ready, so content never stays invisible. */
+@media (prefers-reduced-motion: no-preference) {
+  .motion-ready [data-reveal]:not(.is-revealed) {
+    opacity: 0;
+    transform: translate3d(0, 36px, 0) scale(0.985);
+    filter: blur(8px);
+  }
+  .motion-ready [data-reveal="left"]:not(.is-revealed) { transform: translate3d(-44px, 0, 0); }
+  .motion-ready [data-reveal="right"]:not(.is-revealed) { transform: translate3d(44px, 0, 0); }
+  .motion-ready [data-reveal="zoom"]:not(.is-revealed) { transform: scale(0.92); }
+  .motion-ready [data-reveal="tilt"]:not(.is-revealed) {
+    transform: perspective(1200px) rotateX(14deg) translate3d(0, 50px, 0);
+  }
+  [data-reveal] {
+    transition:
+      opacity 1s var(--ease-premium),
+      transform 1.2s var(--ease-premium),
+      filter 1s var(--ease-premium);
+    transition-delay: var(--reveal-delay, 0ms);
+  }
+}
+
+/* Headline words rising one by one. */
+.word-rise > span {
+  display: inline-block;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .word-rise > span {
+    animation: enter 1s var(--ease-premium) both;
+    animation-delay: calc(var(--i, 0) * 70ms + 120ms);
+  }
+}
+
+/* 3D tilt card (see <Tilt/>). Children with .lift-* float above the surface. */
+.tilt {
+  position: relative;
+  transform: perspective(1100px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+.tilt .lift-sm { transform: translateZ(18px); }
+.tilt .lift-md { transform: translateZ(36px); }
+.tilt .lift-lg { transform: translateZ(60px); }
+.tilt-glare {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 0.5s var(--ease-premium);
+  background: radial-gradient(circle at var(--gx, 50%) var(--gy, 50%), rgba(255, 255, 255, 0.55), transparent 55%);
+  mix-blend-mode: soft-light;
+}
+.tilt[data-tilting] .tilt-glare { opacity: 1; }
+
+/* Layered scene driven by <Parallax/> (--px, --py from -1 to 1). */
+.depth-1 { transform: translate3d(calc(var(--px, 0) * -8px), calc(var(--py, 0) * -6px), 0); }
+.depth-2 { transform: translate3d(calc(var(--px, 0) * -18px), calc(var(--py, 0) * -12px), 0); }
+.depth-3 { transform: translate3d(calc(var(--px, 0) * -30px), calc(var(--py, 0) * -20px), 0); }
+
+/* Page enter (app/(site)/template.tsx and app/admin/template.tsx). */
+.page-enter { animation: enter 0.8s var(--ease-premium) both; }

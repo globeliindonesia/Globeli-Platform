@@ -19,7 +19,22 @@ type Item = { name: string; url: string; description: string; quantity: string; 
 
 const emptyItem = (): Item => ({ name: "", url: "", description: "", quantity: "1", budget: "" });
 
-export function RequestForm({ countries }: { countries: CountryOption[] }) {
+export type RequestDefaults = {
+  full_name: string;
+  whatsapp: string;
+  email: string;
+  domicile_city: string;
+  address: string;
+};
+
+export function RequestForm({
+  countries,
+  defaults,
+}: {
+  countries: CountryOption[];
+  /** Prefill from the signed-in customer's account. */
+  defaults?: RequestDefaults;
+}) {
   const [state, formAction, pending] = useActionState<RequestFormState, FormData>(submitRequest, {});
   const err = state.fieldErrors ?? {};
 
@@ -28,13 +43,25 @@ export function RequestForm({ countries }: { countries: CountryOption[] }) {
   const [shipping, setShipping] = useState<"forwarder" | "handcarry">("forwarder");
   const [handover, setHandover] = useState<"delivery" | "meetup">("delivery");
   const [items, setItems] = useState<Item[]>([emptyItem()]);
-  const [contact, setContact] = useState({ full_name: "", whatsapp: "", email: "", domicile_city: "" });
-  const [address, setAddress] = useState("");
+  const [contact, setContact] = useState({
+    full_name: defaults?.full_name ?? "",
+    whatsapp: defaults?.whatsapp ?? "",
+    email: defaults?.email ?? "",
+    domicile_city: defaults?.domicile_city ?? "",
+  });
+  const [address, setAddress] = useState(defaults?.address ?? "");
   const [meetup, setMeetup] = useState("");
   const [notes, setNotes] = useState("");
   const [agreed, setAgreed] = useState(false);
 
   const countryName = countries.find((c) => c.code === country)?.name ?? "luar negeri";
+
+  // Meetup (COD) is only possible when our team carries the item.
+  const meetupAllowed = shipping === "handcarry";
+  function chooseShipping(value: "forwarder" | "handcarry") {
+    setShipping(value);
+    if (value === "forwarder") setHandover("delivery");
+  }
 
   function updateItem(index: number, patch: Partial<Item>) {
     setItems((prev) => prev.map((it, i) => (i === index ? { ...it, ...patch } : it)));
@@ -200,17 +227,17 @@ export function RequestForm({ countries }: { countries: CountryOption[] }) {
         <div className="grid gap-3 sm:grid-cols-2">
           <ChoiceCard
             selected={shipping === "forwarder"}
-            onSelect={() => setShipping("forwarder")}
+            onSelect={() => chooseShipping("forwarder")}
             icon={<IconTruck className="h-5 w-5" />}
             title="Reguler · Ekspedisi"
-            text="Dikirim lewat ekspedisi internasional. Paling hemat."
+            text="Dikirim lewat ekspedisi internasional, lalu diantar kurir ke rumah Anda. Paling hemat."
           />
           <ChoiceCard
             selected={shipping === "handcarry"}
-            onSelect={() => setShipping("handcarry")}
+            onSelect={() => chooseShipping("handcarry")}
             icon={<IconSuitcase className="h-5 w-5" />}
             title="Handcarry"
-            text="Dibawa langsung oleh tim kami. Mengikuti jadwal perjalanan."
+            text="Dibawa langsung oleh tim kami. Bisa diantar ke rumah atau ketemuan (COD)."
             badge="Premium"
           />
         </div>
@@ -224,14 +251,24 @@ export function RequestForm({ countries }: { countries: CountryOption[] }) {
             onSelect={() => setHandover("delivery")}
             icon={<IconHome className="h-5 w-5" />}
             title="Diantar ke rumah"
-            text="Langsung ke alamat Anda."
+            text={
+              meetupAllowed
+                ? "Diantar tim kami atau kurir sampai alamat Anda."
+                : "Dikirim kurir atau jasa ekspedisi sampai alamat Anda."
+            }
           />
           <ChoiceCard
             selected={handover === "meetup"}
             onSelect={() => setHandover("meetup")}
+            disabled={!meetupAllowed}
             icon={<IconPin className="h-5 w-5" />}
-            title="Ketemuan"
-            text="Serah terima di titik temu yang disepakati."
+            title="Ketemuan (COD)"
+            text={
+              meetupAllowed
+                ? "Serah terima langsung di titik temu yang disepakati."
+                : "Hanya tersedia untuk layanan Handcarry."
+            }
+            badge={meetupAllowed ? undefined : "Khusus Handcarry"}
           />
         </div>
         <FieldError message={err.handover_method} />
@@ -326,7 +363,8 @@ export function RequestForm({ countries }: { countries: CountryOption[] }) {
       </Step>
 
       {/* Submit */}
-      <div className="rounded-[24px] bg-ink-900 p-6 text-white sm:p-8">
+      <div data-reveal className="relative overflow-hidden rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
+        <span aria-hidden className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-brand-500 to-transparent" />
         <label className="flex cursor-pointer items-start gap-3 text-sm text-white/80">
           <input
             type="checkbox"
@@ -375,10 +413,12 @@ function Step({
   children: ReactNode;
 }) {
   return (
-    <fieldset className="rounded-[24px] bg-white p-6 ring-1 ring-silver-200 sm:p-8">
+    <fieldset data-reveal className="card-float rounded-[28px] p-6 sm:p-8">
       <legend className="sr-only">{title}</legend>
       <div className="mb-6 flex items-start gap-4">
-        <span className="font-mono text-sm font-semibold text-brand-600">{number}</span>
+        <span className="bg-brand-gradient flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-bold text-white shadow-[0_10px_22px_-10px_rgba(240,90,0,0.8)]">
+          {number}
+        </span>
         <div>
           <h2 className="text-xl font-bold tracking-tight text-ink-900">{title}</h2>
           <p className="mt-1 text-sm text-silver-600">{subtitle}</p>
@@ -396,9 +436,11 @@ function ChoiceCard({
   text,
   icon,
   badge,
+  disabled = false,
 }: {
   selected: boolean;
   onSelect: () => void;
+  disabled?: boolean;
   title: string;
   text: string;
   icon?: ReactNode;
@@ -409,31 +451,34 @@ function ChoiceCard({
       type="button"
       onClick={onSelect}
       aria-pressed={selected}
-      className={`relative flex w-full items-start gap-4 rounded-2xl border p-5 text-left transition ${
-        selected
-          ? "border-ink-900 bg-ink-900 text-white shadow-[0_16px_40px_-20px_rgba(22,22,23,0.6)]"
-          : "border-silver-300 bg-white text-ink-800 hover:border-silver-400"
+      disabled={disabled}
+      className={`relative flex w-full items-start gap-4 rounded-2xl border p-5 text-left transition duration-500 ease-premium ${
+        disabled
+          ? "cursor-not-allowed border-dashed border-silver-300 bg-silver-50 text-silver-500"
+          : selected
+            ? "-translate-y-0.5 border-ink-900 bg-ink-900 text-white shadow-[0_22px_44px_-22px_rgba(22,22,23,0.7)]"
+            : "border-silver-300 bg-white text-ink-800 hover:-translate-y-0.5 hover:border-silver-400 hover:shadow-[0_18px_36px_-24px_rgba(22,22,23,0.45)]"
       }`}
     >
       {icon && (
         <span
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-            selected ? "bg-white/10 text-white" : "bg-silver-100 text-ink-700"
+            selected ? "bg-brand-gradient text-white" : disabled ? "bg-silver-100 text-silver-400" : "bg-silver-100 text-ink-700"
           }`}
         >
           {icon}
         </span>
       )}
       <span className="flex-1">
-        <span className="flex items-center gap-2 font-bold">
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1 font-bold">
           {title}
           {badge && (
-            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${selected ? "border-brand-500/70 text-brand-500" : "border-brand-500/50 text-brand-700"}`}>
+            <span className={`whitespace-nowrap rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${selected ? "border-brand-400/70 text-brand-400" : "border-brand-500/50 text-brand-600"}`}>
               {badge}
             </span>
           )}
         </span>
-        <span className={`mt-1 block text-sm ${selected ? "text-white/70" : "text-silver-600"}`}>{text}</span>
+        <span className={`mt-1 block text-sm ${selected ? "text-white/70" : disabled ? "text-silver-500" : "text-silver-600"}`}>{text}</span>
       </span>
       <span
         aria-hidden
@@ -441,7 +486,7 @@ function ChoiceCard({
           selected ? "border-brand-500" : "border-silver-300"
         }`}
       >
-        {selected && <span className="h-2.5 w-2.5 rounded-full bg-brand-500" />}
+        {selected && <span className="bg-brand-gradient h-2.5 w-2.5 rounded-full" />}
       </span>
     </button>
   );

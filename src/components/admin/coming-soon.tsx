@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { AdminHeading } from "./ui";
 
 export function ComingSoon({
   title,
@@ -11,15 +12,14 @@ export function ComingSoon({
 }) {
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
-      <p className="mt-1 text-sm text-slate-500">{description}</p>
+      <AdminHeading eyebrow="Segera hadir" title={title} description={description} />
 
-      <div className="mt-6 rounded-xl border border-dashed border-slate-300 bg-white p-8">
-        <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-500">
+      <div data-reveal className="mt-8 rounded-[24px] border-2 border-dashed border-silver-300 bg-white/70 p-8">
+        <span className="rounded bg-silver-100 px-2 py-0.5 text-xs font-medium text-silver-600">
           Segera hadir
         </span>
-        <p className="mt-4 text-sm font-medium text-slate-700">Rencana fitur:</p>
-        <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-slate-600">
+        <p className="mt-4 text-sm font-medium text-ink-700">Rencana fitur:</p>
+        <ul className="mt-2 list-inside list-disc space-y-1 text-sm text-silver-600">
           {planned.map((p) => (
             <li key={p}>{p}</li>
           ))}

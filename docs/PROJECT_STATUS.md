@@ -20,9 +20,14 @@ _Last updated: 2026-12-14. Update this file whenever infrastructure, schema or s
 - **Service 2, Titip Beli:** customer fills a form (identity, items, link or specific description,
   country, shipping method, delivery or meetup). Staff checks, sends an **all-in quote** (item +
   fee + shipping), customer accepts and **pays 100% upfront**, staff buys and ships.
-- **Shipping:** regular via **forwarder**, or **handcarry** by the owner as a **premium** service
-  (depends on the owner's travel schedule).
-- **Handover:** delivered to the customer's address, or **meetup**.
+- **Shipping:** regular via **ekspedisi** (shipping company; DB value `forwarder`, never shown as
+  "forwarder" in the UI), or **handcarry** by the owner as a **premium** service (depends on the
+  owner's travel schedule).
+- **Handover:** regular/ekspedisi is **always delivered** to the customer's address (courier or
+  shipping company). **Meetup (COD) is only available with handcarry** (rule added 2026-12-14,
+  enforced in the form, the Server Action and a DB check constraint).
+- **Customer accounts** (optional): sign in with Google or Facebook; the account stores name,
+  email, phone, address. Signed-in customers get a prefilled form and see their requests on `/akun`.
 
 ### Business rules still to confirm with the owner
 1. Item out of stock / price rises after payment: refund or substitute? (Site currently says:
@@ -98,6 +103,7 @@ Migration files:
   the file in the repo is the combined final state).
 - `supabase/migrations/20261214043000_countries_and_shopping_requests.sql` (applied as `countries_and_shopping_requests`).
 - `supabase/migrations/20261214050000_activate_australia.sql` (data change, applied via SQL).
+- `supabase/migrations/20261214090000_customers_settings_handover_rule.sql` (applied as `customers_settings_handover_rule`).
 
 | Object | Details |
 |---|---|
@@ -105,14 +111,16 @@ Migration files:
 | `public.profiles` | `id` (= `auth.users.id`, cascade delete), `email`, `full_name`, `role` (default `viewer`), `created_at`, `updated_at`. RLS on |
 | `public.set_updated_at()` | Reusable trigger function for `updated_at` |
 | `private.current_user_role()` | Security definer; returns the caller's role. Used inside RLS policies. `private` schema is not exposed via the API |
-| `public.handle_new_user()` + trigger `on_auth_user_created` | Creates a profile on sign-up. **First user ever → admin**, everyone after → viewer |
+| `public.handle_new_user()` + trigger `on_auth_user_created` | Creates a profile (always `viewer`) and a `customers` row (name, email, avatar from Google/Facebook) on sign-up. **No automatic admin anymore** (customers sign up via OAuth): promote the first admin once via SQL, see section 5 |
 | `public.countries` | `code` (ISO-2, PK), `name` (Indonesian), `currency`, `is_active`, `sort_order`. Active: ID, SG, TW, AU (sort 0/10/20/30); 11 upcoming inactive. Anyone can read; admins insert/update |
 | `public.request_status` (enum) | `new`, `quoted`, `accepted`, `paid`, `purchased`, `in_transit`, `arrived`, `completed`, `cancelled`, `rejected` |
 | `public.shipping_method` / `public.handover_method` (enums) | `forwarder`, `handcarry` / `delivery`, `meetup` |
-| `public.shopping_requests` | Titip Beli form: `code` (`BL-XXXXXX`), `status`, contact fields, `origin_country`/`destination_country` (one must be `ID`), `items` jsonb array (name, url, description, quantity, budget), shipping/handover + address or meetup location, `notes`, `agreed_terms`; staff fields `quoted_total_idr`, `quote_valid_until`, `staff_notes` |
+| `public.shopping_requests` | Titip Beli form: `code` (`BL-XXXXXX`), `status`, contact fields, `origin_country`/`destination_country` (one must be `ID`), `items` jsonb array (name, url, description, quantity, budget), shipping/handover + address or meetup location, `notes`, `agreed_terms`, `user_id` (signed-in customer, nullable); staff fields `quoted_total_idr`, `quote_valid_until`, `staff_notes`. Check constraint `shopping_requests_meetup_requires_handcarry` |
+| `public.customers` | One row per auth user: `full_name`, `email`, `phone`, `address`, `city`, `postal_code`, `country_code`, `avatar_url`. RLS: owner reads/inserts/updates own row; staff read |
+| `public.site_settings` | Single row (`id = 1`): `contact_email`, `whatsapp` (digits), `instagram_url`, `tiktok_url`, `facebook_url`, `youtube_url`. Anyone reads; admins update (CMS → Pengaturan) |
 
 RLS on `shopping_requests`: anon/authenticated may **insert only** a fresh row (`status = 'new'`,
-staff fields null) and cannot read anything back; staff (admin/editor) read and update; admins delete.
+staff fields null, `user_id` null or the caller); a signed-in customer reads only their own rows; staff (admin/editor) read and update; admins delete.
 Verified on 2026-12-14 by inserting as `anon` in a rolled-back transaction.
 
 RLS policies on `profiles`:
@@ -136,7 +144,13 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 - [x] `/titip-beli` form → `shopping_requests`, confirmation page with request code
 - [x] `/katalog` (coming soon), `/syarat-ketentuan` (draft terms, review before launch)
 - [x] CMS `/admin/requests`: list, status filter, status + internal notes update; dashboard shows new requests
-- [ ] Products module (catalogue), quotes UI, payment, customer tracking page
+- [x] Motion layer (`src/components/motion.tsx`): Lenis smooth scroll, scroll reveal (`data-reveal`), 3D tilt cards,
+      pointer parallax, scroll progress bar, page enter animation; canvas 3D globe in the hero (`globe.tsx`)
+- [x] Customer login with Google / Facebook (`/masuk`, `/auth/callback`), account page `/akun` (profile + my requests),
+      prefilled Titip Beli form
+- [x] CMS → Pengaturan: contact email, WhatsApp, Instagram, TikTok, Facebook, YouTube (icons in the footer)
+- [x] CMS restyled in the same character as the website
+- [ ] Products module (catalogue), quotes UI, payment
 
 ### v0.1 (commit `c5f6681` + docs)
 
@@ -155,20 +169,31 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 ## 5. Open tasks for the owner (manual, in dashboards)
 
 1. **Create the first admin account**: Supabase → Authentication → Users → **Add user** →
-   email + password → tick **Auto Confirm User**. The first user automatically becomes `admin`.
-2. **Disable public sign-up**: Supabase → Authentication → Sign In / Providers →
-   turn off **Allow new users to sign up**.
-3. **Make the GitHub repo private**: GitHub → repo Settings → General → Danger Zone →
+   email + password → tick **Auto Confirm User**. Then promote it once (Claude can do this):
+   `update public.profiles set role = 'admin' where email = '<email>';`
+2. **Keep sign-up ON** (customers create accounts via Google/Facebook), but turn **off email
+   sign-ups for the public**: Supabase → Authentication → Sign In / Providers → Email → disable
+   "Allow new users to sign up" only if staff accounts are always created by hand. New accounts
+   are `viewer` and cannot enter the CMS either way.
+3. **Enable Google and Facebook login** (needed before customer login works):
+   - Google Cloud Console → APIs & Services → Credentials → OAuth client ID (Web). Authorised
+     redirect URI: `https://ubxqvrwxuczhtxmoqddo.supabase.co/auth/v1/callback`. Paste client ID +
+     secret into Supabase → Authentication → Sign In / Providers → Google.
+   - Meta for Developers → create app → Facebook Login → Valid OAuth Redirect URI: the same
+     Supabase callback URL. Paste App ID + App Secret into Supabase → Providers → Facebook.
+   - Supabase → Authentication → URL Configuration: Site URL = production URL; Redirect URLs:
+     `https://globeli-platform.vercel.app/**`, `https://*-globeliindonesia-8598.vercel.app/**`,
+     `http://localhost:3000/**` (and the custom domain later).
+4. **Make the GitHub repo private**: GitHub → repo Settings → General → Danger Zone →
    Change visibility → Private. (It is public right now.)
-4. Log in at `https://globeli-platform.vercel.app/login` and confirm the dashboard and `/admin/users` work.
-5. Later: custom domain (Vercel → Project → Settings → Domains), brand colours/logo.
+5. Log in at `https://globeli-platform.vercel.app/login` and confirm the dashboard and `/admin/users` work.
+6. Later: custom domain (Vercel → Project → Settings → Domains), brand colours/logo.
 
 ## 6. Decisions still open (ask the owner before building)
 
 - Business rules listed in section 0.
 - Catalogue: ready stock in Indonesia or pre-order? Also Indonesian products for diaspora?
 - Product fields (name, description, all-in price in IDR, category, origin country, images, stock, …).
-- Customer accounts vs. tracking by request code + WhatsApp.
 - Languages of the public website (Indonesian only, or also English).
 - Custom domain (see section 0).
 

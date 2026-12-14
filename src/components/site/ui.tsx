@@ -10,7 +10,7 @@ export function Eyebrow({
   tone?: "dark" | "light";
   align?: "center" | "left";
 }) {
-  const line = tone === "dark" ? "bg-ink-800/70" : "bg-white/60";
+  const line = tone === "dark" ? "bg-gradient-to-r from-brand-400 to-brand-600" : "bg-gradient-to-r from-brand-400 to-brand-500";
   const text = tone === "dark" ? "text-ink-800" : "text-white/85";
   return (
     <p
@@ -37,7 +37,7 @@ export function SectionHeading({
   align?: "center" | "left";
 }) {
   return (
-    <div className={align === "center" ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
+    <div data-reveal className={align === "center" ? "mx-auto max-w-2xl text-center" : "max-w-2xl"}>
       <Eyebrow align={align}>{eyebrow}</Eyebrow>
       <h2 className="mt-5 text-3xl font-bold tracking-tight text-ink-900 sm:text-[2.6rem] sm:leading-[1.1]">
         {title}

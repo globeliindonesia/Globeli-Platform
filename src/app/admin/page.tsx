@@ -1,86 +1,94 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { NAV_ITEMS } from "@/components/admin/nav";
+import { AdminHeading } from "@/components/admin/ui";
+import { Tilt } from "@/components/motion";
+import { IconArrowRight } from "@/components/site/icons";
+
+const delay = (ms: number) => ({ "--reveal-delay": `${ms}ms` }) as CSSProperties;
 
 export default async function AdminDashboard({ searchParams }: PageProps<"/admin">) {
   const profile = await requireStaff();
   const { error } = await searchParams;
 
   const supabase = await createClient();
-  const { count: newRequests } = await supabase
-    .from("shopping_requests")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "new");
+  const [{ count: newRequests }, { count: openRequests }, { count: customerCount }] = await Promise.all([
+    supabase.from("shopping_requests").select("id", { count: "exact", head: true }).eq("status", "new"),
+    supabase
+      .from("shopping_requests")
+      .select("id", { count: "exact", head: true })
+      .not("status", "in", "(completed,cancelled,rejected)"),
+    supabase.from("customers").select("id", { count: "exact", head: true }),
+  ]);
 
-  let userCount: number | null = null;
-  if (profile.role === "admin") {
-    const { count } = await supabase
-      .from("profiles")
-      .select("id", { count: "exact", head: true });
-    userCount = count ?? 0;
-  }
-
-  const modules = NAV_ITEMS.filter(
-    (item) => item.href !== "/admin" && item.roles.includes(profile.role),
-  );
+  const modules = NAV_ITEMS.filter((item) => item.href !== "/admin" && item.roles.includes(profile.role));
+  const firstName = (profile.full_name || profile.email || "").split(/[ @]/)[0];
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8">
+    <div className="mx-auto max-w-6xl space-y-10">
       {error === "admin-only" && (
-        <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
+        <p className="rounded-2xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-700">
           Halaman itu hanya untuk admin.
         </p>
       )}
 
-      <div>
-        <h1 className="text-2xl font-semibold text-slate-900">
-          Halo, {profile.full_name || profile.email}
-        </h1>
-        <p className="mt-1 text-sm text-slate-500">
-          Kelola b&apos;OrderLink dari sini: permintaan titip beli, katalog, dan pengguna.
-        </p>
-      </div>
+      <AdminHeading
+        eyebrow="Dashboard"
+        title={
+          <>
+            Halo, <span className="text-gradient-brand">{firstName}</span>.
+          </>
+        }
+        description="Kelola b'OrderLink dari sini: permintaan titip beli, katalog, pengguna, dan pengaturan."
+      />
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Link href="/admin/requests?status=new" className="rounded-xl border border-brand-200 bg-brand-50 p-5 transition hover:border-brand-300">
-          <p className="text-sm text-brand-700">Permintaan baru</p>
-          <p className="mt-1 text-2xl font-semibold text-ink-900">{newRequests ?? 0}</p>
-        </Link>
-        <Stat label="Role kamu" value={profile.role} />
-        {userCount !== null && <Stat label="Pengguna CMS" value={String(userCount)} />}
-        <Stat
-          label="Modul aktif"
-          value={`${modules.filter((m) => m.ready).length} / ${modules.length}`}
-        />
+      <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div data-reveal="tilt">
+          <Tilt max={6} className="h-full rounded-[26px]">
+            <Link
+              href="/admin/requests?status=new"
+              className="bg-brand-gradient group relative block h-full overflow-hidden rounded-[26px] p-6 text-white shadow-[0_40px_70px_-40px_rgba(240,90,0,0.85)]"
+            >
+              <span aria-hidden className="absolute -bottom-6 -right-2 select-none text-[7rem] font-extrabold leading-none text-transparent [-webkit-text-stroke:1.5px_rgba(255,255,255,0.3)]">
+                {newRequests ?? 0}
+              </span>
+              <p className="lift-sm text-[11px] font-semibold uppercase tracking-[0.3em] text-white/85">Permintaan baru</p>
+              <p className="lift-md mt-3 text-5xl font-extrabold tracking-tight">{newRequests ?? 0}</p>
+              <p className="lift-sm mt-6 inline-flex items-center gap-2 text-sm font-semibold transition-all group-hover:gap-3">
+                Tinjau sekarang <IconArrowRight className="h-4 w-4" />
+              </p>
+            </Link>
+          </Tilt>
+        </div>
+        <Stat label="Sedang diproses" value={String(openRequests ?? 0)} hint="Belum selesai, batal, atau ditolak" style={delay(100)} />
+        <Stat label="Akun pelanggan" value={String(customerCount ?? 0)} hint="Masuk lewat Google / Facebook" style={delay(200)} />
       </section>
 
-      <section>
-        <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
-          Modul
-        </h2>
+      <section className="space-y-4">
+        <p data-reveal className="text-[11px] font-semibold uppercase tracking-[0.3em] text-silver-500">Modul</p>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {modules.map((m) => (
-            <Link
-              key={m.href}
-              href={m.href}
-              className="group rounded-xl border border-slate-200 bg-white p-5 transition hover:border-brand-300 hover:shadow-sm"
-            >
-              <div className="flex items-center justify-between">
-                <span className="text-lg" aria-hidden>
-                  {m.icon}
-                </span>
-                {!m.ready && (
-                  <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-500">
-                    Segera hadir
-                  </span>
-                )}
-              </div>
-              <p className="mt-3 font-medium text-slate-900 group-hover:text-brand-700">
-                {m.label}
-              </p>
-              <p className="mt-1 text-sm text-slate-500">{m.description}</p>
-            </Link>
+          {modules.map((m, i) => (
+            <div key={m.href} data-reveal style={delay(i * 70)}>
+              <Tilt max={6} className="h-full rounded-[22px]">
+                <Link href={m.href} className="card-float group block h-full rounded-[22px] p-5">
+                  <div className="flex items-center justify-between">
+                    <span
+                      aria-hidden
+                      className="lift-md flex h-10 w-10 items-center justify-center rounded-2xl bg-silver-100 text-lg text-ink-800 ring-1 ring-silver-200 transition group-hover:bg-ink-900 group-hover:text-white"
+                    >
+                      {m.icon}
+                    </span>
+                    {!m.ready && (
+                      <span className="rounded-full bg-silver-100 px-2.5 py-0.5 text-xs font-medium text-silver-500">Segera hadir</span>
+                    )}
+                  </div>
+                  <p className="lift-sm mt-4 font-bold text-ink-900 transition group-hover:text-brand-600">{m.label}</p>
+                  <p className="mt-1 text-sm text-silver-600">{m.description}</p>
+                </Link>
+              </Tilt>
+            </div>
           ))}
         </div>
       </section>
@@ -88,11 +96,16 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
   );
 }
 
-function Stat({ label, value }: { label: string; value: string }) {
+function Stat({ label, value, hint, style }: { label: string; value: string; hint: string; style?: CSSProperties }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5">
-      <p className="text-sm text-slate-500">{label}</p>
-      <p className="mt-1 text-2xl font-semibold capitalize text-slate-900">{value}</p>
+    <div data-reveal="tilt" style={style}>
+      <Tilt max={6} className="h-full rounded-[26px]">
+        <div className="card-float h-full rounded-[26px] p-6">
+          <p className="lift-sm text-[11px] font-semibold uppercase tracking-[0.3em] text-silver-500">{label}</p>
+          <p className="lift-md mt-3 text-5xl font-extrabold tracking-tight text-ink-900">{value}</p>
+          <p className="mt-6 text-sm text-silver-600">{hint}</p>
+        </div>
+      </Tilt>
     </div>
   );
 }

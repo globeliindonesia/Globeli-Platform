@@ -62,9 +62,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
   {
     href: "/admin/settings",
     label: "Pengaturan",
-    description: "Info situs dan kontak",
+    description: "Kontak dan sosial media",
     icon: "⚙",
     roles: ["admin"],
-    ready: false,
+    ready: true,
   },
 ];
