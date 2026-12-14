@@ -8,7 +8,7 @@ import { StatusForm } from "./status-form";
 
 export const metadata: Metadata = { title: "Permintaan" };
 
-const SHIPPING_LABEL = { forwarder: "Reguler (forwarder)", handcarry: "Premium (handcarry)" } as const;
+const SHIPPING_LABEL = { forwarder: "Reguler (ekspedisi)", handcarry: "Premium (handcarry)" } as const;
 const HANDOVER_LABEL = { delivery: "Diantar ke rumah", meetup: "Ketemuan" } as const;
 
 export default async function RequestsPage({ searchParams }: PageProps<"/admin/requests">) {

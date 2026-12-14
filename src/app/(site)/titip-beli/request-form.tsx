@@ -185,7 +185,7 @@ export function RequestForm({ countries }: { countries: CountryOption[] }) {
           <button
             type="button"
             onClick={() => setItems((prev) => [...prev, emptyItem()])}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-silver-300 py-4 text-sm font-semibold text-ink-700 transition hover:border-brand-400 hover:text-brand-700"
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-silver-300 py-4 text-sm font-semibold text-ink-700 transition hover:border-silver-400 hover:bg-silver-50 hover:text-ink-900"
           >
             <IconPlus className="h-4 w-4" />
             Tambah barang
@@ -202,14 +202,14 @@ export function RequestForm({ countries }: { countries: CountryOption[] }) {
             selected={shipping === "forwarder"}
             onSelect={() => setShipping("forwarder")}
             icon={<IconTruck className="h-5 w-5" />}
-            title="Reguler · Forwarder"
-            text="Via mitra ekspedisi internasional. Paling hemat."
+            title="Reguler · Ekspedisi"
+            text="Dikirim lewat ekspedisi internasional. Paling hemat."
           />
           <ChoiceCard
             selected={shipping === "handcarry"}
             onSelect={() => setShipping("handcarry")}
             icon={<IconSuitcase className="h-5 w-5" />}
-            title="Premium · Handcarry"
+            title="Handcarry"
             text="Dibawa langsung oleh tim kami. Mengikuti jadwal perjalanan."
             badge="Premium"
           />
@@ -418,7 +418,7 @@ function ChoiceCard({
       {icon && (
         <span
           className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
-            selected ? "bg-gradient-to-br from-brand-400 to-brand-600 text-white" : "bg-silver-100 text-ink-700"
+            selected ? "bg-white/10 text-white" : "bg-silver-100 text-ink-700"
           }`}
         >
           {icon}
@@ -428,7 +428,7 @@ function ChoiceCard({
         <span className="flex items-center gap-2 font-bold">
           {title}
           {badge && (
-            <span className="rounded-full bg-gradient-to-r from-brand-400 to-brand-600 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+            <span className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${selected ? "border-brand-500/70 text-brand-500" : "border-brand-500/50 text-brand-700"}`}>
               {badge}
             </span>
           )}
@@ -438,10 +438,10 @@ function ChoiceCard({
       <span
         aria-hidden
         className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
-          selected ? "border-brand-400" : "border-silver-300"
+          selected ? "border-brand-500" : "border-silver-300"
         }`}
       >
-        {selected && <span className="h-2.5 w-2.5 rounded-full bg-brand-400" />}
+        {selected && <span className="h-2.5 w-2.5 rounded-full bg-brand-500" />}
       </span>
     </button>
   );

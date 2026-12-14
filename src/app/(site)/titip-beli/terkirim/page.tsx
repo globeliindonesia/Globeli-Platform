@@ -16,7 +16,7 @@ export default async function RequestSentPage({ searchParams }: PageProps<"/titi
   return (
     <div className="surface-silver">
       <div className="mx-auto flex max-w-2xl flex-col items-center px-5 py-24 text-center sm:py-32">
-        <span className="flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-brand-400 to-brand-600 text-white shadow-[0_20px_50px_-20px_rgba(240,90,0,0.8)]">
+        <span className="flex h-20 w-20 items-center justify-center rounded-full bg-ink-900 text-white shadow-[0_20px_50px_-20px_rgba(22,22,23,0.6)] ring-8 ring-white">
           <IconCheck className="h-9 w-9" strokeWidth={2.4} />
         </span>
         <h1 className="mt-8 text-4xl font-extrabold tracking-tight text-ink-900 sm:text-5xl">

@@ -9,10 +9,6 @@ export function SiteFooter() {
 
   return (
     <footer className="relative overflow-hidden bg-ink-900 text-white">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-40 -top-40 h-[28rem] w-[28rem] rounded-full bg-brand-600/20 blur-3xl"
-      />
       <div className="relative mx-auto max-w-7xl px-5 pb-10 pt-16 sm:px-8">
         <div className="grid gap-12 md:grid-cols-[1.4fr_1fr_1fr]">
           <div>

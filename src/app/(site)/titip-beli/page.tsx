@@ -36,7 +36,7 @@ export default async function TitipBeliPage() {
               <li key={title} className="flex gap-4">
                 <span
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                    i === 0 ? "bg-gradient-to-br from-brand-400 to-brand-600 text-white" : "bg-white text-ink-700 ring-1 ring-silver-300"
+                    i === 0 ? "bg-ink-900 text-white" : "bg-white text-ink-700 ring-1 ring-silver-300"
                   }`}
                 >
                   {i === 0 ? <IconCheck className="h-4 w-4" strokeWidth={2.4} /> : i + 1}

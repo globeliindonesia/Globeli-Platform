@@ -90,15 +90,16 @@ body {
     @apply inline-flex items-center justify-center gap-2 rounded-full bg-ink-900 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_24px_-12px_rgba(22,22,23,0.6)] transition hover:bg-ink-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-200 disabled:opacity-60;
   }
   .btn-accent {
-    @apply inline-flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-brand-400 via-brand-500 to-brand-600 px-5 py-2.5 text-sm font-bold text-white shadow-[0_10px_30px_-12px_rgba(240,90,0,0.7)] transition hover:brightness-105 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-200 disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-brand-600 px-5 py-2.5 text-sm font-semibold text-white shadow-[0_8px_20px_-10px_rgba(194,65,0,0.55)] transition hover:bg-brand-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-200 disabled:opacity-60;
   }
   .btn-secondary {
     @apply inline-flex items-center justify-center gap-2 rounded-full border border-silver-300 bg-white px-4 py-2 text-sm font-semibold text-ink-800 transition hover:border-silver-400 hover:bg-silver-50 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-silver-200 disabled:opacity-60;
   }
 
   /* Brand details */
+  /* Accent words in headings: one restrained orange, no yellow. */
   .text-gradient-brand {
-    @apply bg-gradient-to-r from-brand-400 via-brand-500 to-brand-600 bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-brand-500 to-brand-700 bg-clip-text text-transparent;
   }
   .surface-silver {
     background:

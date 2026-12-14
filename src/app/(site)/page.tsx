@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { BoardingPass } from "@/components/site/boarding-pass";
 import { FlightPath } from "@/components/site/flight-path";
@@ -14,7 +13,6 @@ import {
   IconReceipt,
   IconSearch,
   IconShield,
-  IconSparkle,
   IconSuitcase,
   IconTag,
   IconTruck,
@@ -53,7 +51,7 @@ function Hero({ routes, routeNames }: { routes: Country[]; routeNames: string })
       <div aria-hidden className="dot-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_70%_40%,black,transparent_70%)]" />
       <div
         aria-hidden
-        className="pointer-events-none absolute -right-24 top-10 h-[34rem] w-[34rem] rounded-full bg-gradient-to-br from-brand-200/50 via-brand-100/30 to-transparent blur-3xl"
+        className="pointer-events-none absolute -right-24 top-10 h-[34rem] w-[34rem] rounded-full bg-white/80 blur-3xl"
       />
 
       <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-14 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:pb-28 lg:pt-20">
@@ -86,7 +84,7 @@ function Hero({ routes, routeNames }: { routes: Country[]; routeNames: string })
           </div>
 
           <ul className="mt-10 grid max-w-xl gap-3 text-sm text-ink-700 sm:grid-cols-3">
-            {["Harga all-in", "Dibelikan tim kami", "Reguler atau handcarry"].map((t) => (
+            {["Harga all-in", "Dibelikan tim kami", "Ekspedisi atau handcarry"].map((t) => (
               <li key={t} className="flex items-center gap-2">
                 <span className="flex h-5 w-5 items-center justify-center rounded-full bg-ink-900 text-white">
                   <IconCheck className="h-3 w-3" strokeWidth={2.4} />
@@ -100,7 +98,7 @@ function Hero({ routes, routeNames }: { routes: Country[]; routeNames: string })
         {/* Visual */}
         <div className="relative mx-auto w-full max-w-[560px]">
           <div aria-hidden className="absolute inset-x-6 top-1/2 h-[120%] -translate-y-1/2 rounded-full border border-silver-300/70" />
-          <div aria-hidden className="absolute inset-x-0 top-1/2 h-[62%] -translate-y-1/2 -rotate-12 rounded-[50%] border-2 border-brand-400/40" />
+          <div aria-hidden className="absolute inset-x-0 top-1/2 h-[62%] -translate-y-1/2 -rotate-12 rounded-[50%] border border-silver-300" />
           <FlightPath className="absolute -top-10 left-0 w-[85%] opacity-90" />
 
           <div className="relative pt-14">
@@ -132,13 +130,6 @@ function Hero({ routes, routeNames }: { routes: Country[]; routeNames: string })
             </div>
           </div>
 
-          <div className="absolute -bottom-16 left-0 hidden rounded-2xl bg-white/90 px-4 py-3 shadow-[0_20px_40px_-20px_rgba(22,22,23,0.4)] ring-1 ring-silver-200 backdrop-blur sm:block">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-silver-500">Penawaran</p>
-            <p className="mt-1 flex items-center gap-2 text-sm font-bold text-ink-900">
-              <IconCheck className="h-4 w-4 text-brand-600" strokeWidth={2.4} />
-              All-in, termasuk ongkir
-            </p>
-          </div>
         </div>
       </div>
     </section>
@@ -159,7 +150,7 @@ function Promises() {
       <div className="mx-auto grid max-w-7xl divide-silver-200 px-5 sm:grid-cols-2 sm:px-8 lg:grid-cols-4 lg:divide-x">
         {items.map(({ icon: Icon, title, text }) => (
           <div key={title} className="flex gap-4 py-8 lg:px-8 lg:first:pl-0 lg:last:pr-0">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-silver-100 text-ink-800 ring-1 ring-silver-200">
               <Icon className="h-5 w-5" />
             </span>
             <div>
@@ -203,7 +194,6 @@ function Services({ routeNames }: { routeNames: string }) {
             points={["Cukup kirim link atau deskripsi barang", "Penawaran harga all-in sebelum bayar", "Luar negeri ⇄ Indonesia, dua arah"]}
             href="/titip-beli"
             cta="Ajukan titip beli"
-            featured
           />
         </div>
       </div>
@@ -219,7 +209,6 @@ function ServiceCard({
   points,
   href,
   cta,
-  featured = false,
 }: {
   number: string;
   icon: typeof IconBag;
@@ -228,7 +217,6 @@ function ServiceCard({
   points: string[];
   href: string;
   cta: string;
-  featured?: boolean;
 }) {
   return (
     <div className="group surface-silver relative overflow-hidden rounded-[28px] p-8 ring-1 ring-silver-200 transition duration-300 hover:-translate-y-1 hover:shadow-[0_40px_80px_-40px_rgba(22,22,23,0.35)] sm:p-10">
@@ -240,9 +228,7 @@ function ServiceCard({
       </span>
       <div className="relative">
         <span
-          className={`flex h-14 w-14 items-center justify-center rounded-2xl ${
-            featured ? "bg-gradient-to-br from-brand-400 to-brand-600 text-white" : "bg-ink-900 text-white"
-          }`}
+          className="flex h-14 w-14 items-center justify-center rounded-2xl bg-ink-900 text-white"
         >
           <Icon className="h-6 w-6" />
         </span>
@@ -273,14 +259,13 @@ function ServiceCard({
 function Shipping() {
   return (
     <section className="relative overflow-hidden bg-ink-900 py-24 text-white sm:py-32">
-      <div aria-hidden className="pointer-events-none absolute -left-32 top-0 h-[30rem] w-[30rem] rounded-full bg-brand-600/20 blur-3xl" />
-      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.06)_1px,transparent_1px)] [background-size:22px_22px]" />
+      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.035)_1px,transparent_1px)] [background-size:22px_22px]" />
 
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
         <div className="max-w-2xl">
           <Eyebrow tone="light" align="left">Pengiriman</Eyebrow>
           <h2 className="mt-5 text-3xl font-bold tracking-tight sm:text-[2.6rem] sm:leading-[1.1]">
-            Pilih cara barang Anda <span className="text-gradient-brand">sampai.</span>
+            Pilih cara barang Anda <span className="text-brand-500">sampai.</span>
           </h2>
           <p className="mt-4 text-lg leading-relaxed text-white/60">
             Ongkos kirim selalu sudah termasuk dalam penawaran. Anda tinggal memilih yang paling sesuai.
@@ -295,27 +280,28 @@ function Shipping() {
               </span>
               <span className="text-[11px] font-semibold uppercase tracking-[0.3em] text-white/50">Reguler</span>
             </div>
-            <h3 className="mt-8 text-2xl font-bold">Forwarder</h3>
+            <h3 className="mt-8 text-2xl font-bold">Ekspedisi</h3>
             <p className="mt-3 leading-relaxed text-white/60">
               Dikirim melalui mitra ekspedisi internasional. Pilihan paling hemat untuk sebagian besar barang.
             </p>
             <ul className="mt-8 space-y-3 text-sm text-white/80">
               {["Hemat untuk barang besar atau banyak", "Pengiriman terjadwal dan terlacak", "Ongkir sudah termasuk penawaran"].map((p) => (
                 <li key={p} className="flex items-center gap-3">
-                  <IconCheck className="h-4 w-4 text-brand-400" strokeWidth={2.4} />
+                  <IconCheck className="h-4 w-4 text-brand-500" strokeWidth={2.4} />
                   {p}
                 </li>
               ))}
             </ul>
           </div>
 
-          <div className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-brand-400 via-brand-500 to-brand-600 p-px">
-            <div className="relative h-full rounded-[27px] bg-gradient-to-br from-[#2a1608] via-ink-900 to-ink-900 p-8 sm:p-10">
+          <div className="relative overflow-hidden rounded-[28px] border border-white/15 bg-white/[0.07]">
+            <span aria-hidden className="absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-brand-500 to-transparent" />
+            <div className="relative h-full p-8 sm:p-10">
               <div className="flex items-center justify-between">
-                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-400 to-brand-600">
+                <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-ink-900">
                   <IconSuitcase className="h-6 w-6" />
                 </span>
-                <span className="rounded-full bg-gradient-to-r from-brand-400 to-brand-600 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.25em]">
+                <span className="rounded-full border border-brand-500/60 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.25em] text-brand-500">
                   Premium
                 </span>
               </div>
@@ -327,7 +313,7 @@ function Shipping() {
               <ul className="mt-8 space-y-3 text-sm text-white/85">
                 {["Ditangani pribadi, dari toko sampai tangan Anda", "Ideal untuk barang bernilai dan rapuh", "Mengikuti jadwal perjalanan tim kami"].map((p) => (
                   <li key={p} className="flex items-center gap-3">
-                    <IconCheck className="h-4 w-4 text-brand-400" strokeWidth={2.4} />
+                    <IconCheck className="h-4 w-4 text-brand-500" strokeWidth={2.4} />
                     {p}
                   </li>
                 ))}
@@ -342,7 +328,7 @@ function Shipping() {
             { icon: IconPin, title: "Ketemuan", text: "Serah terima di titik temu yang disepakati." },
           ].map(({ icon: Icon, title, text }) => (
             <div key={title} className="flex items-center gap-4 rounded-2xl border border-white/10 px-6 py-5">
-              <Icon className="h-6 w-6 text-brand-400" />
+              <Icon className="h-6 w-6 text-white/70" />
               <div>
                 <p className="font-semibold">{title}</p>
                 <p className="text-sm text-white/55">{text}</p>
@@ -534,12 +520,8 @@ function AudienceCard({
         dark ? "bg-ink-900 text-white" : "bg-white ring-1 ring-silver-200"
       }`}
     >
-      <IconSparkle
-        aria-hidden
-        className={`absolute right-8 top-8 h-10 w-10 ${dark ? "text-brand-400/60" : "text-brand-500/40"}`}
-      />
       <span
-        className={`text-[11px] font-semibold uppercase tracking-[0.3em] ${dark ? "text-brand-400" : "text-brand-700"}`}
+        className={`text-[11px] font-semibold uppercase tracking-[0.3em] ${dark ? "text-white/50" : "text-silver-500"}`}
       >
         {tag}
       </span>
@@ -547,7 +529,7 @@ function AudienceCard({
       <p className={`mt-4 max-w-md leading-relaxed ${dark ? "text-white/65" : "text-silver-600"}`}>{text}</p>
       <div className={`mt-10 flex items-center gap-3 text-sm font-semibold ${dark ? "text-white/80" : "text-ink-800"}`}>
         <span>{from}</span>
-        <span className="h-px w-12 bg-gradient-to-r from-brand-400 to-brand-600" />
+        <span className="h-px w-12 bg-brand-500" />
         <IconArrowRight className="-ml-3 h-4 w-4 text-brand-500" />
         <span>{to}</span>
       </div>
@@ -611,7 +593,7 @@ function Faq({ routeNames, upcoming }: { routeNames: string; upcoming: string[] 
             <details key={q} className="group py-6">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-6 text-left text-lg font-semibold text-ink-900 [&::-webkit-details-marker]:hidden">
                 {q}
-                <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-silver-300 transition group-open:rotate-45 group-open:border-brand-500 group-open:bg-brand-500 group-open:text-white">
+                <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-silver-300 transition group-open:rotate-45 group-open:border-ink-900 group-open:bg-ink-900 group-open:text-white">
                   <svg viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} aria-hidden>
                     <path d="M12 5v14M5 12h14" />
                   </svg>
@@ -631,39 +613,27 @@ function Faq({ routeNames, upcoming }: { routeNames: string; upcoming: string[] 
 function FinalCta() {
   return (
     <section className="bg-white px-5 pb-24 sm:px-8 sm:pb-32">
-      <div className="relative mx-auto max-w-7xl overflow-hidden rounded-[36px] bg-gradient-to-br from-brand-400 via-brand-500 to-brand-600 px-8 pb-32 pt-16 text-white sm:px-16 sm:pb-44 sm:pt-20">
+      <div className="surface-silver relative mx-auto max-w-7xl overflow-hidden rounded-[36px] px-8 pb-28 pt-16 ring-1 ring-silver-200 sm:px-16 sm:pb-36 sm:pt-20">
         <span
           aria-hidden
-          className="pointer-events-none absolute -bottom-6 left-1/2 -translate-x-1/2 select-none whitespace-nowrap text-[4.5rem] font-extrabold leading-none tracking-tight text-transparent [-webkit-text-stroke:1.5px_rgba(255,255,255,0.3)] sm:text-[7rem]"
+          className="pointer-events-none absolute -bottom-5 left-1/2 -translate-x-1/2 select-none whitespace-nowrap text-[4.5rem] font-extrabold leading-none tracking-tight text-transparent [-webkit-text-stroke:1px_var(--color-silver-300)] sm:text-[7rem]"
         >
           BEYOND BORDERS
         </span>
-        <Image
-          src="/brand/icon.png"
-          alt=""
-          width={512}
-          height={512}
-          className="pointer-events-none absolute -right-10 -top-10 hidden h-64 w-64 opacity-20 mix-blend-luminosity brightness-200 lg:block"
-        />
-        <div className="relative max-w-2xl">
-          <h2 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-            Ada barang incaran di luar negeri?
+        <div className="relative mx-auto max-w-2xl text-center">
+          <Eyebrow>{SITE.tagline}</Eyebrow>
+          <h2 className="mt-6 text-3xl font-extrabold leading-tight tracking-tight text-ink-900 sm:text-5xl">
+            Ada barang incaran <span className="text-gradient-brand">di luar negeri?</span>
           </h2>
-          <p className="mt-4 text-lg text-white/85">
+          <p className="mt-4 text-lg text-silver-600">
             Ceritakan barangnya. Kami cek, beri penawaran all-in, lalu urus sisanya sampai barang di tangan Anda.
           </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <Link
-              href="/titip-beli"
-              className="inline-flex items-center gap-2 rounded-full bg-ink-900 px-7 py-3.5 text-base font-semibold text-white transition hover:bg-ink-700"
-            >
+          <div className="mt-9 flex flex-wrap justify-center gap-3">
+            <Link href="/titip-beli" className="btn-accent px-7 py-3.5 text-base">
               Mulai Titip Beli
               <IconArrowRight className="h-5 w-5" />
             </Link>
-            <Link
-              href="/katalog"
-              className="inline-flex items-center gap-2 rounded-full bg-white px-7 py-3.5 text-base font-semibold text-ink-900 transition hover:bg-silver-100"
-            >
+            <Link href="/katalog" className="btn-secondary px-7 py-3.5 text-base">
               Lihat Katalog
             </Link>
           </div>

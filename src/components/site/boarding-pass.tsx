@@ -36,7 +36,7 @@ export function BoardingPass({
             {label}
           </span>
           {accent && (
-            <span className="rounded-full bg-gradient-to-r from-brand-400 to-brand-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+            <span className="rounded-full border border-brand-500/50 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-brand-700">
               Premium
             </span>
           )}
@@ -46,9 +46,7 @@ export function BoardingPass({
           <div className="relative flex flex-1 items-center">
             <span className="h-px flex-1 border-t border-dashed border-silver-400" />
             <span
-              className={`mx-1 flex h-8 w-8 items-center justify-center rounded-full text-white ${
-                twoWay ? "bg-gradient-to-br from-brand-400 to-brand-600" : "bg-ink-900"
-              }`}
+              className="mx-1 flex h-8 w-8 items-center justify-center rounded-full bg-ink-900 text-white"
             >
               {twoWay ? <IconSwap className="h-4 w-4" /> : <IconPlane className="h-4 w-4 rotate-45" />}
             </span>
