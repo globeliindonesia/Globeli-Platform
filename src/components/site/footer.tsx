@@ -44,7 +44,7 @@ export function SiteFooter() {
               ))}
               <li>
                 <Link href="/titip-beli" className="text-white/70 transition hover:text-white">
-                  Min, Beliin Dong!
+                  Min, Beliin Ini Dong!
                 </Link>
               </li>
             </ul>

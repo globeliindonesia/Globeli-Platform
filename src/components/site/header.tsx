@@ -40,7 +40,7 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-2">
           <Link href="/titip-beli" className="btn-primary hidden sm:inline-flex">
-            Min, Beliin Dong!
+            Min, Beliin Ini Dong!
             <IconArrowRight className="h-4 w-4" />
           </Link>
 
@@ -62,7 +62,7 @@ export function SiteHeader() {
                 </Link>
               ))}
               <Link href="/titip-beli" className="btn-accent mt-2 w-full">
-                Min, Beliin Dong!
+                Min, Beliin Ini Dong!
               </Link>
             </div>
           </details>
