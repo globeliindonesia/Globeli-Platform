@@ -17,12 +17,12 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
       <div className="page-enter w-full max-w-sm">
         <div className="mb-8 text-center">
           <Image
-            src="/brand/logo-full.png"
+            src="/brand/logo-wordmark-header.png"
             alt="b'OrderLink"
             width={1200}
-            height={218}
+            height={193}
             priority
-            className="mx-auto mb-8 h-14 w-auto"
+            className="mx-auto mb-8 h-9 w-auto"
           />
           <h1 className="text-2xl font-bold text-ink-900">Masuk ke CMS</h1>
           <p className="mt-1 text-sm text-silver-600">
