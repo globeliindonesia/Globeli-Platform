@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import { IconCheck } from "@/components/site/icons";
 import { Eyebrow } from "@/components/site/ui";
 import { getActiveRoutes } from "@/lib/countries";
+import { SITE, formatList } from "@/lib/site";
 import { RequestForm } from "./request-form";
 
 export const metadata: Metadata = {
   title: "Titip Beli",
   description:
-    "Ajukan titip beli: kirim link atau detail barang dari Taiwan, Singapura, atau Indonesia. Kami beri penawaran harga all-in termasuk ongkir.",
+    `Ajukan titip beli: kirim link atau detail barang dari ${formatList(SITE.routes)}, atau dari Indonesia. Kami beri penawaran harga all-in termasuk ongkir.`,
 };
 
 export default async function TitipBeliPage() {

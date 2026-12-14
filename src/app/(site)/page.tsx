@@ -22,22 +22,23 @@ import {
 } from "@/components/site/icons";
 import { CountryCode, Eyebrow, SectionHeading } from "@/components/site/ui";
 import { COUNTRY_HUBS, HOME_COUNTRY, getActiveRoutes, getUpcomingCountries } from "@/lib/countries";
-import { SITE } from "@/lib/site";
+import { SITE, formatList } from "@/lib/site";
+import type { Country } from "@/types/database";
 
 export default async function HomePage() {
   const [routes, upcoming] = await Promise.all([getActiveRoutes(), getUpcomingCountries()]);
-  const routeNames = routes.map((r) => r.name).join(" dan ") || "Taiwan dan Singapura";
+  const routeNames = formatList(routes.length ? routes.map((r) => r.name) : SITE.routes);
 
   return (
     <>
-      <Hero routeNames={routeNames} />
+      <Hero routes={routes} routeNames={routeNames} />
       <Promises />
       <Services routeNames={routeNames} />
       <Shipping />
       <HowItWorks />
       <Routes routes={routes} upcoming={upcoming} />
       <Audience routeNames={routeNames} />
-      <Faq upcoming={upcoming.map((c) => c.name)} />
+      <Faq routeNames={routeNames} upcoming={upcoming.map((c) => c.name)} />
       <FinalCta />
     </>
   );
@@ -45,7 +46,7 @@ export default async function HomePage() {
 
 /* ------------------------------------------------------------------ Hero */
 
-function Hero({ routeNames }: { routeNames: string }) {
+function Hero({ routes, routeNames }: { routes: Country[]; routeNames: string }) {
   const id = COUNTRY_HUBS[HOME_COUNTRY];
   return (
     <section className="surface-silver relative overflow-hidden">
@@ -62,11 +63,17 @@ function Hero({ routeNames }: { routeNames: string }) {
             Belanja lintas negara,{" "}
             <span className="text-gradient-brand">semudah di rumah sendiri.</span>
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-silver-600">
-            Dari toko di {routeNames} sampai ke depan pintu Anda di Indonesia, atau
-            produk Indonesia favorit untuk Anda yang tinggal di luar negeri.{" "}
-            <span className="font-semibold text-ink-800">Satu harga all-in, termasuk ongkir.</span>
-          </p>
+          <div className="mt-6 max-w-xl space-y-4 text-lg leading-relaxed text-silver-600">
+            <p>
+              Barang incaran <span className="font-semibold text-ink-800">sulit dicari</span> atau{" "}
+              <span className="font-semibold text-ink-800">telat masuk Indonesia?</span> Kami belikan langsung
+              dari {routeNames}, lalu kirim sampai ke rumah Anda.
+            </p>
+            <p>
+              Tinggal di luar negeri dan kangen produk Indonesia? Kami belikan{" "}
+              <span className="font-semibold text-ink-800">kapan saja</span> dan kirim ke tempat Anda.
+            </p>
+          </div>
 
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <Link href="/titip-beli" className="btn-accent px-7 py-3.5 text-base">
@@ -96,29 +103,36 @@ function Hero({ routeNames }: { routeNames: string }) {
           <div aria-hidden className="absolute inset-x-0 top-1/2 h-[62%] -translate-y-1/2 -rotate-12 rounded-[50%] border-2 border-brand-400/40" />
           <FlightPath className="absolute -top-10 left-0 w-[85%] opacity-90" />
 
-          <div className="relative space-y-5 pt-16">
-            <div className="animate-float">
-              <BoardingPass
-                className="-rotate-2"
-                label="Titip Beli · Reguler"
-                from={{ code: "TPE", city: "Taipei" }}
-                to={{ code: id.hub, city: id.city }}
-                detail="Dibelikan dari toko di Taiwan, dikirim via forwarder."
-              />
-            </div>
-            <div className="animate-float [animation-delay:-3.5s] sm:ml-14">
-              <BoardingPass
-                accent
-                className="rotate-2"
-                label="Handcarry"
-                from={{ code: "SIN", city: "Singapura" }}
-                to={{ code: id.hub, city: id.city }}
-                detail="Dibawa langsung oleh tim Borderlink."
-              />
+          <div className="relative pt-14">
+            <p className="relative mb-4 inline-flex items-center gap-2 rounded-full bg-white/95 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-ink-800 shadow-[0_10px_30px_-15px_rgba(22,22,23,0.35)] ring-1 ring-silver-200">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-500 opacity-60" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-500" />
+              </span>
+              Rute tersedia saat ini
+            </p>
+            <div className="space-y-4">
+              {routes.map((r, i) => {
+                const hub = COUNTRY_HUBS[r.code] ?? { hub: r.code, city: r.name };
+                const offset = ["", "sm:ml-10 [animation-delay:-2.3s]", "sm:ml-4 [animation-delay:-4.6s]"][i % 3];
+                const tilt = ["-rotate-1", "rotate-1", "-rotate-[0.5deg]"][i % 3];
+                return (
+                  <div key={r.code} className={`animate-float ${offset}`}>
+                    <BoardingPass
+                      twoWay
+                      className={tilt}
+                      label="Dua arah"
+                      from={{ code: hub.hub, city: r.name }}
+                      to={{ code: id.hub, city: "Indonesia" }}
+                      detail={`${r.name} → Indonesia  ·  Indonesia → ${r.name}`}
+                    />
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          <div className="absolute -bottom-8 left-0 hidden rounded-2xl bg-white/90 px-4 py-3 shadow-[0_20px_40px_-20px_rgba(22,22,23,0.4)] ring-1 ring-silver-200 backdrop-blur sm:block">
+          <div className="absolute -bottom-16 left-0 hidden rounded-2xl bg-white/90 px-4 py-3 shadow-[0_20px_40px_-20px_rgba(22,22,23,0.4)] ring-1 ring-silver-200 backdrop-blur sm:block">
             <p className="text-[10px] font-semibold uppercase tracking-[0.25em] text-silver-500">Penawaran</p>
             <p className="mt-1 flex items-center gap-2 text-sm font-bold text-ink-900">
               <IconCheck className="h-4 w-4 text-brand-600" strokeWidth={2.4} />
@@ -403,13 +417,13 @@ function Routes({
           eyebrow="Rute"
           title={
             <>
-              Mulai dari {routes.map((r) => r.name).join(" & ") || "Taiwan & Singapura"}.
+              Mulai dari {formatList(routes.map((r) => r.name))}.
             </>
           }
           description="Setiap rute berjalan dua arah: belanja dari luar negeri ke Indonesia, atau kirim produk Indonesia untuk diaspora."
         />
 
-        <div className="mt-16 grid gap-8 lg:grid-cols-2">
+        <div className="mt-16 grid gap-6 lg:grid-cols-3">
           {routes.map((r) => {
             const hub = COUNTRY_HUBS[r.code] ?? { hub: r.code, city: r.name };
             return (
@@ -543,7 +557,7 @@ function AudienceCard({
 
 /* ------------------------------------------------------------------- FAQ */
 
-function Faq({ upcoming }: { upcoming: string[] }) {
+function Faq({ routeNames, upcoming }: { routeNames: string; upcoming: string[] }) {
   const faqs = [
     {
       q: "Apa bedanya Katalog dan Titip Beli?",
@@ -576,7 +590,7 @@ function Faq({ upcoming }: { upcoming: string[] }) {
     {
       q: "Apakah akan ada negara lain?",
       a: upcoming.length
-        ? `Ya. Setelah Taiwan dan Singapura, kami berencana membuka ${upcoming.slice(0, -1).join(", ")}, dan ${upcoming.at(-1)}.`
+        ? `Ya. Setelah ${routeNames}, kami berencana membuka ${formatList(upcoming)}.`
         : "Ya, rute baru akan diumumkan di halaman ini.",
     },
   ];

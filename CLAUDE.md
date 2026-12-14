@@ -12,9 +12,10 @@ Website + CMS for **Borderlink** (brand written **b'OrderLink**, tagline "Shop B
 The company was previously called Globeli; infra names (GitHub repo, Vercel project, Supabase
 project) still say Globeli and that is fine. Never show "Globeli" in the UI.
 
-Borderlink is a cross-border shopping service for Indonesians, starting with the routes
-**Taiwan ⇄ Indonesia** and **Singapore ⇄ Indonesia** (more countries later, see
-`public.countries`). Two services:
+Borderlink is a cross-border shopping service for Indonesians, with the routes
+**Singapore ⇄ Indonesia**, **Taiwan ⇄ Indonesia** and **Australia ⇄ Indonesia** (more countries
+later, see `public.countries`). **Always list countries in the order Singapura, Taiwan,
+Australia** (that is the `sort_order`; static copy uses `SITE.routes` + `formatList()`). Two services:
 1. **Katalog**: curated products with a final all-in price (markup + shipping included).
 2. **Titip Beli** (personal shopper): customer submits a request form, staff sends an all-in
    quote, customer pays 100% upfront, staff buys and ships via **forwarder** (regular) or

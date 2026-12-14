@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { IconArrowRight, IconBag } from "@/components/site/icons";
 import { Eyebrow } from "@/components/site/ui";
+import { SITE, formatList } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Katalog",
-  description: "Barang pilihan dari Taiwan dan Singapura dengan harga all-in termasuk ongkir ke Indonesia.",
+  description: `Barang pilihan dari ${formatList(SITE.routes)} dengan harga all-in termasuk ongkir ke Indonesia.`,
 };
 
 export default function CatalogPage() {
@@ -23,7 +24,7 @@ export default function CatalogPage() {
           Kurasi pertama kami <span className="text-gradient-brand">sedang disiapkan.</span>
         </h1>
         <p className="mt-6 max-w-xl text-lg leading-relaxed text-silver-600">
-          Barang pilihan dari Taiwan dan Singapura, dengan harga final yang sudah termasuk ongkir ke Indonesia.
+          Barang pilihan dari {formatList(SITE.routes)}, dengan harga final yang sudah termasuk ongkir ke Indonesia.
           Sambil menunggu, Anda bisa langsung titip beli barang apa pun.
         </p>
         <div className="mt-10 flex flex-wrap justify-center gap-3">

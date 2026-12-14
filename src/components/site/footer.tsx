@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { SITE, whatsappLink } from "@/lib/site";
+import { SITE, formatList, whatsappLink } from "@/lib/site";
 import { NAV_LINKS } from "./header";
 
 export function SiteFooter() {
@@ -25,8 +25,8 @@ export function SiteFooter() {
             />
             <p className="mt-6 max-w-sm text-sm leading-relaxed text-white/60">
               {SITE.company} membantu orang Indonesia belanja lintas negara, dari
-              Taiwan dan Singapura ke Indonesia, dan dari Indonesia untuk diaspora
-              di luar negeri.
+              {" "}{formatList(SITE.routes)} ke Indonesia, dan dari Indonesia untuk
+              diaspora di luar negeri.
             </p>
           </div>
 
@@ -44,7 +44,7 @@ export function SiteFooter() {
               ))}
               <li>
                 <Link href="/titip-beli" className="text-white/70 transition hover:text-white">
-                  Titip Beli
+                  Min, Beliin Dong!
                 </Link>
               </li>
             </ul>

@@ -8,8 +8,8 @@ export const HOME_COUNTRY = "ID";
 /** Airport-style codes and main city per country, for the route visuals. */
 export const COUNTRY_HUBS: Record<string, { hub: string; city: string }> = {
   ID: { hub: "CGK", city: "Jakarta" },
-  TW: { hub: "TPE", city: "Taipei" },
   SG: { hub: "SIN", city: "Singapura" },
+  TW: { hub: "TPE", city: "Taipei" },
   JP: { hub: "NRT", city: "Tokyo" },
   KR: { hub: "ICN", city: "Seoul" },
   HK: { hub: "HKG", city: "Hong Kong" },
@@ -27,8 +27,9 @@ export const COUNTRY_HUBS: Record<string, { hub: string; city: string }> = {
 /** Used only if the database cannot be reached, so the public site still renders. */
 const FALLBACK_COUNTRIES: Country[] = [
   ["ID", "Indonesia", "IDR", true],
-  ["TW", "Taiwan", "TWD", true],
   ["SG", "Singapura", "SGD", true],
+  ["TW", "Taiwan", "TWD", true],
+  ["AU", "Australia", "AUD", true],
   ["JP", "Jepang", "JPY", false],
   ["KR", "Korea Selatan", "KRW", false],
   ["HK", "Hong Kong", "HKD", false],
@@ -36,7 +37,6 @@ const FALLBACK_COUNTRIES: Country[] = [
   ["TH", "Thailand", "THB", false],
   ["CN", "China", "CNY", false],
   ["SA", "Arab Saudi", "SAR", false],
-  ["AU", "Australia", "AUD", false],
   ["NZ", "Selandia Baru", "NZD", false],
   ["US", "Amerika Serikat", "USD", false],
   ["GB", "Inggris", "GBP", false],

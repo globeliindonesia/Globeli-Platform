@@ -12,9 +12,9 @@ _Last updated: 2026-12-14. Update this file whenever infrastructure, schema or s
 - **What:** cross-border shopping for Indonesians, both directions:
   - abroad → Indonesia: people in Indonesia buying from shops/sites abroad;
   - Indonesia → abroad: Indonesian diaspora (PMI migrant workers, students, etc.) buying Indonesian goods.
-- **Routes:** start with **Taiwan ⇄ Indonesia** and **Singapore ⇄ Indonesia**. Later: Japan,
-  South Korea, Hong Kong, Saudi Arabia, China, Australia, New Zealand, US, UK, Canada, Malaysia,
-  Thailand. Stored in `public.countries` (`is_active` opens a route).
+- **Routes:** start with **Singapore ⇄ Indonesia**, **Taiwan ⇄ Indonesia** and
+  **Australia ⇄ Indonesia** (Australia added 2026-12-14). Always shown in that order. Later: Japan,
+  South Korea, Hong Kong, Saudi Arabia, China, New Zealand, US, UK, Canada, Malaysia, Thailand. Stored in `public.countries` (`is_active` opens a route).
 - **Service 1, Katalog:** products the owner finds and sells directly. Price is final: markup +
   shipping to Indonesia already included.
 - **Service 2, Titip Beli:** customer fills a form (identity, items, link or specific description,
@@ -97,6 +97,7 @@ Migration files:
   (applied to Supabase as two migrations: `cms_profiles_and_roles` and `move_role_helper_to_private_schema`;
   the file in the repo is the combined final state).
 - `supabase/migrations/20261214043000_countries_and_shopping_requests.sql` (applied as `countries_and_shopping_requests`).
+- `supabase/migrations/20261214050000_activate_australia.sql` (data change, applied via SQL).
 
 | Object | Details |
 |---|---|
@@ -105,7 +106,7 @@ Migration files:
 | `public.set_updated_at()` | Reusable trigger function for `updated_at` |
 | `private.current_user_role()` | Security definer; returns the caller's role. Used inside RLS policies. `private` schema is not exposed via the API |
 | `public.handle_new_user()` + trigger `on_auth_user_created` | Creates a profile on sign-up. **First user ever → admin**, everyone after → viewer |
-| `public.countries` | `code` (ISO-2, PK), `name` (Indonesian), `currency`, `is_active`, `sort_order`. Seeded with ID, TW, SG active + 12 upcoming inactive. Anyone can read; admins insert/update |
+| `public.countries` | `code` (ISO-2, PK), `name` (Indonesian), `currency`, `is_active`, `sort_order`. Active: ID, SG, TW, AU (sort 0/10/20/30); 11 upcoming inactive. Anyone can read; admins insert/update |
 | `public.request_status` (enum) | `new`, `quoted`, `accepted`, `paid`, `purchased`, `in_transit`, `arrived`, `completed`, `cancelled`, `rejected` |
 | `public.shipping_method` / `public.handover_method` (enums) | `forwarder`, `handcarry` / `delivery`, `meetup` |
 | `public.shopping_requests` | Titip Beli form: `code` (`BL-XXXXXX`), `status`, contact fields, `origin_country`/`destination_country` (one must be `ID`), `items` jsonb array (name, url, description, quantity, budget), shipping/handover + address or meetup location, `notes`, `agreed_terms`; staff fields `quoted_total_idr`, `quote_valid_until`, `staff_notes` |

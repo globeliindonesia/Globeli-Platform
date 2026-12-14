@@ -1,4 +1,4 @@
-import { IconPlane } from "./icons";
+import { IconPlane, IconSwap } from "./icons";
 
 type Stop = { code: string; city: string };
 
@@ -12,6 +12,7 @@ export function BoardingPass({
   label,
   detail,
   accent = false,
+  twoWay = false,
   notchClass = "bg-silver-100",
   className = "",
 }: {
@@ -20,6 +21,8 @@ export function BoardingPass({
   label: string;
   detail: string;
   accent?: boolean;
+  /** Show a two-way (⇄) badge instead of the plane: route served in both directions. */
+  twoWay?: boolean;
   notchClass?: string;
   className?: string;
 }) {
@@ -42,8 +45,12 @@ export function BoardingPass({
           <StopBlock stop={from} />
           <div className="relative flex flex-1 items-center">
             <span className="h-px flex-1 border-t border-dashed border-silver-400" />
-            <span className="mx-1 flex h-8 w-8 items-center justify-center rounded-full bg-ink-900 text-white">
-              <IconPlane className="h-4 w-4 rotate-45" />
+            <span
+              className={`mx-1 flex h-8 w-8 items-center justify-center rounded-full text-white ${
+                twoWay ? "bg-gradient-to-br from-brand-400 to-brand-600" : "bg-ink-900"
+              }`}
+            >
+              {twoWay ? <IconSwap className="h-4 w-4" /> : <IconPlane className="h-4 w-4 rotate-45" />}
             </span>
             <span className="h-px flex-1 border-t border-dashed border-silver-400" />
           </div>
