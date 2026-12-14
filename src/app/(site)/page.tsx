@@ -24,14 +24,16 @@ import {
 } from "@/components/site/icons";
 import { CountryCode, Eyebrow, SectionHeading } from "@/components/site/ui";
 import { COUNTRY_HUBS, HOME_COUNTRY, getActiveRoutes, getUpcomingCountries } from "@/lib/countries";
-import { SITE, formatList } from "@/lib/site";
+import { getSiteSettings } from "@/lib/settings";
+import { SITE, formatList, whatsappLink } from "@/lib/site";
 import type { Country } from "@/types/database";
 
 /** Stagger helper for [data-reveal] elements. */
 const delay = (ms: number) => ({ "--reveal-delay": `${ms}ms` }) as CSSProperties;
 
 export default async function HomePage() {
-  const [routes, upcoming] = await Promise.all([getActiveRoutes(), getUpcomingCountries()]);
+  const [routes, upcoming, settings] = await Promise.all([getActiveRoutes(), getUpcomingCountries(), getSiteSettings()]);
+  const askLink = whatsappLink(settings.whatsapp, `Halo ${SITE.brand}, apakah bisa titip beli dari/ke negara lain? Negara: `);
   const routeNames = formatList(routes.length ? routes.map((r) => r.name) : SITE.routes);
 
   return (
@@ -41,7 +43,7 @@ export default async function HomePage() {
       <Services routeNames={routeNames} />
       <Shipping />
       <HowItWorks />
-      <Routes routes={routes} upcoming={upcoming} />
+      <Routes routes={routes} upcoming={upcoming} askLink={askLink} />
       <Audience routeNames={routeNames} />
       <Faq routeNames={routeNames} upcoming={upcoming.map((c) => c.name)} />
       <FinalCta />
@@ -474,9 +476,11 @@ function HowItWorks() {
 function Routes({
   routes,
   upcoming,
+  askLink,
 }: {
   routes: { code: string; name: string; currency: string }[];
   upcoming: { code: string; name: string }[];
+  askLink: string | null;
 }) {
   const id = COUNTRY_HUBS[HOME_COUNTRY];
   return (
@@ -535,27 +539,70 @@ function Routes({
           })}
         </div>
 
-        {upcoming.length > 0 && (
-          <div data-reveal className="mt-16">
-            <p className="text-center text-[11px] font-semibold uppercase tracking-[0.35em] text-silver-500">Segera hadir</p>
-            <div className="relative mt-6 overflow-hidden [mask-image:linear-gradient(90deg,transparent,black_12%,black_88%,transparent)]">
-              <div className="flex w-max animate-marquee gap-3">
-                {[...upcoming, ...upcoming].map((c, i) => (
-                  <span
-                    key={`${c.code}-${i}`}
-                    className="flex items-center gap-2 rounded-full border border-silver-200 bg-silver-50 px-4 py-2 text-sm font-medium text-ink-700"
-                    aria-hidden={i >= upcoming.length}
-                  >
-                    <CountryCode code={c.code} className="border-silver-200" />
-                    {c.name}
-                  </span>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
+        {upcoming.length > 0 && <UpcomingBoard upcoming={upcoming} askLink={askLink} />}
       </div>
     </section>
+  );
+}
+
+/** Static "next departures" board for countries that are not open yet (no auto-scrolling). */
+function UpcomingBoard({ upcoming, askLink }: { upcoming: { code: string; name: string }[]; askLink: string | null }) {
+  return (
+    <div data-reveal className="mt-20 overflow-hidden rounded-[28px] bg-white ring-1 ring-silver-200 shadow-[0_30px_80px_-40px_rgba(23,23,26,0.25)]">
+      <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,9fr)]">
+        <div className="surface-silver flex flex-col justify-between gap-8 border-b border-silver-200 p-8 sm:p-10 lg:border-b-0 lg:border-r">
+          <div>
+            <Eyebrow align="left">Segera hadir</Eyebrow>
+            <h3 className="mt-4 text-3xl font-bold text-ink-900 sm:text-4xl">
+              Rute <span className="text-gradient-brand">berikutnya.</span>
+            </h3>
+            <p className="mt-4 max-w-sm leading-relaxed text-silver-600">
+              Kami membuka rute baru secara bertahap, satu per satu dan dua arah dengan Indonesia. Negara yang Anda tuju belum
+              ada? Tanyakan saja, kami cek kemungkinannya.
+            </p>
+          </div>
+          {askLink && (
+            <a href={askLink} target="_blank" rel="noopener noreferrer" className="btn-secondary self-start">
+              Tanya rute lain
+              <IconArrowRight className="h-4 w-4" />
+            </a>
+          )}
+        </div>
+
+        <div className="p-6 sm:p-8">
+          <div className="flex items-center justify-between border-b border-dashed border-silver-300 pb-4 text-[10px] font-semibold uppercase tracking-[0.3em] text-silver-500">
+            <span className="flex items-center gap-2">
+              <IconSwap className="h-3.5 w-3.5 text-brand-600" />
+              Ke &amp; dari {COUNTRY_HUBS[HOME_COUNTRY].hub}
+            </span>
+            <span>Status</span>
+          </div>
+          <ul className="grid gap-x-8 sm:grid-cols-2">
+            {upcoming.map((c, i) => {
+              const hub = COUNTRY_HUBS[c.code] ?? { hub: c.code, city: c.name };
+              return (
+                <li
+                  key={c.code}
+                  data-reveal
+                  style={delay(80 + i * 45)}
+                  className="flex items-center gap-4 border-b border-silver-100 py-3.5"
+                >
+                  <span className="w-12 font-mono text-lg font-bold tracking-wider text-ink-900">{hub.hub}</span>
+                  <span className="min-w-0 flex-1 leading-tight">
+                    <span className="block truncate text-sm font-semibold text-ink-900">{c.name}</span>
+                    <span className="block truncate text-xs text-silver-500">{hub.city}</span>
+                  </span>
+                  <span className="flex items-center gap-1.5 rounded-full bg-silver-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.15em] text-silver-600">
+                    <span className="h-1.5 w-1.5 rounded-full bg-brand-500" />
+                    Segera
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      </div>
+    </div>
   );
 }
 
