@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { getCurrentCustomer, getUserId } from "@/lib/customer";
+import { getAccountKind, getCurrentCustomer } from "@/lib/customer";
 import { SITE } from "@/lib/site";
 import { IconArrowRight, IconMenu, IconUser } from "./icons";
 
@@ -13,8 +13,9 @@ export const NAV_LINKS = [
 ] as const;
 
 export async function SiteHeader() {
-  const userId = await getUserId();
-  const customer = userId ? await getCurrentCustomer() : null;
+  // CMS staff and shoppers are separate accounts: staff get a CMS shortcut, never "Akun saya".
+  const kind = await getAccountKind();
+  const customer = kind === "customer" ? await getCurrentCustomer() : null;
   const initial = (customer?.full_name || customer?.email || "A").trim().charAt(0).toUpperCase();
 
   return (
@@ -53,7 +54,14 @@ export async function SiteHeader() {
             <IconArrowRight className="h-4 w-4" />
           </Link>
 
-          {userId ? (
+          {kind === "staff" ? (
+            <Link
+              href="/admin"
+              className="hidden items-center gap-2 rounded-full bg-ink-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-ink-800 md:inline-flex"
+            >
+              Buka CMS
+            </Link>
+          ) : kind === "customer" ? (
             <Link
               href="/akun"
               aria-label="Akun saya"
@@ -96,10 +104,10 @@ export async function SiteHeader() {
                 </Link>
               ))}
               <Link
-                href={userId ? "/akun" : "/masuk"}
+                href={kind === "staff" ? "/admin" : kind === "customer" ? "/akun" : "/masuk"}
                 className="block rounded-xl px-4 py-3 text-sm font-medium text-ink-800 hover:bg-silver-100"
               >
-                {userId ? "Akun saya" : "Masuk / Daftar"}
+                {kind === "staff" ? "Buka CMS" : kind === "customer" ? "Akun saya" : "Masuk / Daftar"}
               </Link>
               <Link href="/titip-beli" className="btn-accent mt-2 w-full">
                 Min, Beliin Ini Dong!

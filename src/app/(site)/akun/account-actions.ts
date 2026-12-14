@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getUserId } from "@/lib/customer";
+import { getCustomerId } from "@/lib/customer";
 import { MAX_PHONES, isSupportedCountry, toE164 } from "@/lib/intl-formats";
 import { removeVerifiedPhone, sendPhoneRemovalCode, type Result } from "@/lib/verification";
 
@@ -17,7 +17,7 @@ import { removeVerifiedPhone, sendPhoneRemovalCode, type Result } from "@/lib/ve
 const SIGNED_OUT = { error: "Sesi Anda berakhir. Silakan masuk lagi." };
 
 export async function addPhone(country: unknown, number: unknown): Promise<Result & { id?: string }> {
-  const userId = await getUserId();
+  const userId = await getCustomerId();
   if (!userId) return SIGNED_OUT;
   const phone = isSupportedCountry(country) && typeof number === "string" ? toE164(country, number) : null;
   if (!phone) return { error: "Nomor HP belum sesuai format negara yang dipilih." };
@@ -41,7 +41,7 @@ export async function addPhone(country: unknown, number: unknown): Promise<Resul
 }
 
 export async function setPrimaryPhone(phoneId: unknown): Promise<Result> {
-  const userId = await getUserId();
+  const userId = await getCustomerId();
   if (!userId) return SIGNED_OUT;
   if (typeof phoneId !== "string") return { error: "Nomor tidak ditemukan." };
   const supabase = await createClient();
@@ -59,7 +59,7 @@ export async function setPrimaryPhone(phoneId: unknown): Promise<Result> {
 
 /** Unverified numbers: removed directly. Verified ones: returns needsCode and emails a code. */
 export async function removePhone(phoneId: unknown): Promise<Result & { needsCode?: boolean }> {
-  const userId = await getUserId();
+  const userId = await getCustomerId();
   if (!userId) return SIGNED_OUT;
   if (typeof phoneId !== "string") return { error: "Nomor tidak ditemukan." };
   const supabase = await createClient();
@@ -88,7 +88,7 @@ export async function removePhone(phoneId: unknown): Promise<Result & { needsCod
 }
 
 export async function confirmRemovePhone(phoneId: unknown, code: unknown): Promise<Result> {
-  const userId = await getUserId();
+  const userId = await getCustomerId();
   if (!userId) return SIGNED_OUT;
   if (typeof phoneId !== "string" || typeof code !== "string" || !/^\d{6}$/.test(code)) {
     return { error: "Kode terdiri dari 6 angka." };
@@ -101,7 +101,7 @@ export async function confirmRemovePhone(phoneId: unknown, code: unknown): Promi
 /* ------------------------------------------------------------------ Email change */
 
 export async function requestEmailChange(_prev: Result, formData: FormData): Promise<Result> {
-  const userId = await getUserId();
+  const userId = await getCustomerId();
   if (!userId) return SIGNED_OUT;
   const newEmail = String(formData.get("new_email") ?? "").trim().toLowerCase();
   const reason = String(formData.get("reason") ?? "").trim();
@@ -129,7 +129,7 @@ export async function requestEmailChange(_prev: Result, formData: FormData): Pro
 }
 
 export async function cancelEmailChange(): Promise<Result> {
-  const userId = await getUserId();
+  const userId = await getCustomerId();
   if (!userId) return SIGNED_OUT;
   const supabase = await createClient();
   await supabase.from("email_change_requests").delete().eq("customer_id", userId).eq("status", "pending");

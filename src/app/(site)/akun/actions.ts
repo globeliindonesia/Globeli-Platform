@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseEnv } from "@/lib/supabase/env";
-import { getUserId, safeNextPath } from "@/lib/customer";
+import { getCustomerId, safeNextPath } from "@/lib/customer";
 import {
   MAX_ADDRESSES,
   MAX_PHONES,
@@ -42,7 +42,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * RLS limits every write to the customer's own rows.
  */
 export async function saveProfile(_prev: ProfileState, formData: FormData): Promise<ProfileState> {
-  const userId = await getUserId();
+  const userId = await getCustomerId();
   if (!userId) return { error: "Sesi Anda berakhir. Silakan masuk lagi." };
 
   const onboarding = text(formData, "mode") === "onboarding";
@@ -204,7 +204,7 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
 
 /** Saves the URL of a photo the user just uploaded to avatars/<user id>/, and removes older ones. */
 export async function setAvatar(path: string | null): Promise<{ error?: string }> {
-  const userId = await getUserId();
+  const userId = await getCustomerId();
   if (!userId) return { error: "Sesi Anda berakhir. Silakan masuk lagi." };
   if (path !== null && !new RegExp(`^${userId}/[A-Za-z0-9_-]{1,64}\\.(webp|jpe?g|png)$`).test(path)) {
     return { error: "File foto tidak valid." };

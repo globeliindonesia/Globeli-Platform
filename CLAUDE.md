@@ -145,13 +145,16 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   and `inquiry_replies` (staff only). Request flow has 5 steps: kirim → diskusi (status `discussing`) → penawaran → bayar → sampai.
 - Routes serve **whole countries**: visuals use ISO alpha-3 codes (`iso3()`: SGP, TWN, AUS, IDN), never airports or cities.
 - Footer always shows email, TikTok, Instagram, Facebook, Threads, YouTube icons (not clickable until set in CMS → Pengaturan).
-- Roles live in `public.profiles.role` (enum `app_role`): `admin`, `editor`, `viewer`.
+- Roles live in `public.profiles.role` (enum `app_role`, staff only): `admin`, `editor`, `viewer`.
   - `admin`: everything, incl. `/admin/users` and `/admin/settings`
   - `editor`: content, products, media
-  - `viewer`: default for every new account; can sign in but is sent to `/no-access`
-- A trigger (`public.handle_new_user`) creates a profile (`viewer`) and a `customers` row for every
-  new auth user. There is **no automatic admin**: promote staff in CMS → Pengguna, or the first
-  admin once via SQL. Customers are `viewer` and land on `/no-access` if they open `/admin`.
+  - `viewer`: default for a new staff account; can sign in but is sent to `/no-access` until promoted
+- **CMS staff accounts and shopper accounts are separate.** `public.handle_new_user` gives email + password
+  users (staff, created by hand) only a `profiles` row (`viewer` until promoted in CMS → Pengguna; no automatic
+  admin) and OAuth users (Google / Facebook shoppers) only a `customers` row. A user with a profile can never
+  insert a `customers` row (RLS). On the website use `getAccountKind()` / `getCustomerId()` from
+  `src/lib/customer.ts` (never `getUserId()` in shopper flows): a staff session gets "Buka CMS" in the header,
+  and `/masuk` offers the CMS or sign-out instead of shopper pages. A shopper opening `/admin` lands on `/login`.
 - `private.current_user_role()` (security definer, in the non-exposed `private` schema)
   is what RLS policies use to check the caller's role.
 

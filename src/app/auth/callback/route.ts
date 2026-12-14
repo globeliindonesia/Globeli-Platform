@@ -15,6 +15,9 @@ export async function GET(request: NextRequest) {
       // First sign-in: complete the profile before anything else.
       const { data: claims } = await supabase.auth.getClaims();
       const userId = claims?.claims?.sub;
+      // A CMS staff account that also used Google/Facebook stays a staff account.
+      const { data: staff } = userId ? await supabase.from("profiles").select("id").eq("id", userId).maybeSingle() : { data: null };
+      if (staff) return NextResponse.redirect(new URL("/admin", origin));
       const { data: customer } = userId
         ? await supabase.from("customers").select("profile_completed_at").eq("id", userId).maybeSingle()
         : { data: null };

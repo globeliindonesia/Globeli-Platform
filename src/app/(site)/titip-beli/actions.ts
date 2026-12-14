@@ -4,7 +4,7 @@ import { randomInt } from "node:crypto";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { HOME_COUNTRY } from "@/lib/countries";
-import { getUserId } from "@/lib/customer";
+import { getCustomerId } from "@/lib/customer";
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
 import { formatAddress, formatPhone, isSupportedCountry, toE164, validateAddress } from "@/lib/intl-formats";
 import { getSiteSettings } from "@/lib/settings";
@@ -69,7 +69,7 @@ export async function submitRequest(_prev: RequestFormState, formData: FormData)
 
   const errors: Record<string, string> = {};
   const supabase = await createClient();
-  const userId = await getUserId();
+  const userId = await getCustomerId();
   const accountMode = text(formData, "mode") === "account";
   if (accountMode && !userId) return { error: "Sesi Anda berakhir. Silakan masuk lagi." };
 

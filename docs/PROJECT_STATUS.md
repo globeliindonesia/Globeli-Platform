@@ -109,6 +109,7 @@ Migration files:
 - `supabase/migrations/20261214150000_customer_onboarding_phones_addresses_otp.sql` (applied as `customer_onboarding_phones_addresses_otp`): moved phone/address off `customers` (table was empty) into `customer_phones` (max 2) and `customer_addresses` (max 5); `customers.bio`, `email_verified_at`, `profile_completed_at`; server-only `verification_codes`; guard triggers so only the service role sets verified timestamps.
 - `supabase/migrations/20261214180000_guest_orders_chat_email_change.sql` (applied as `guest_orders_chat_email_change`): `site_settings.threads_url`; `shopping_requests.photo_folder`; private bucket `request-photos` (3 MB, insert-only path policy for anon/authenticated, read for staff + owner); `request_messages` (chat, realtime); email lock after onboarding + `email_change_requests` + `review_email_change()`; verified phones only deletable via server; `claim_guest_requests()`.
 - `supabase/migrations/20261214210000_inquiries_and_discussing_status.sql` (applied as `inquiries_and_discussing_status`): `request_status` value `discussing`; `inquiries` (website widget questions, flood guard trigger) and `inquiry_replies`.
+- `supabase/migrations/20261214230000_separate_staff_and_customer_accounts.sql` (applied as `separate_staff_and_customer_accounts`): email+password users get only a CMS `profiles` row, OAuth users only a `customers` row; staff cannot create a customers row; removed the empty shopper row of the CMS test account.
 
 | Object | Details |
 |---|---|
@@ -116,7 +117,7 @@ Migration files:
 | `public.profiles` | `id` (= `auth.users.id`, cascade delete), `email`, `full_name`, `role` (default `viewer`), `created_at`, `updated_at`. RLS on |
 | `public.set_updated_at()` | Reusable trigger function for `updated_at` |
 | `private.current_user_role()` | Security definer; returns the caller's role. Used inside RLS policies. `private` schema is not exposed via the API |
-| `public.handle_new_user()` + trigger `on_auth_user_created` | Creates a profile (always `viewer`) and a `customers` row (name, email, avatar from Google/Facebook) on sign-up. **No automatic admin anymore** (customers sign up via OAuth): promote the first admin once via SQL, see section 5 |
+| `public.handle_new_user()` + trigger `on_auth_user_created` | Email + password sign-up (staff) → only a `profiles` row (`viewer`); Google/Facebook sign-up (shopper) → only a `customers` row (name, email, avatar). Staff and shoppers are separate accounts. **No automatic admin**: promote staff in CMS → Pengguna |
 | `public.countries` | `code` (ISO-2, PK), `name` (Indonesian), `currency`, `is_active`, `sort_order`. Active: ID, SG, TW, AU (sort 0/10/20/30); 11 upcoming inactive. Anyone can read; admins insert/update |
 | `public.request_status` (enum) | `new`, `quoted`, `accepted`, `paid`, `purchased`, `in_transit`, `arrived`, `completed`, `cancelled`, `rejected` |
 | `public.shipping_method` / `public.handover_method` (enums) | `forwarder`, `handcarry` / `delivery`, `meetup` |
@@ -189,6 +190,7 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 
 ## 5. Open tasks for the owner (manual, in dashboards)
 
+- Supabase → Authentication → Providers → Email → turn on **Leaked password protection** (staff use passwords).
 - **Temporary admin** `test@borderlink.com` (created 2026-12-14 at the owner's request, weak password): create a real
   admin account, promote it in CMS → Pengguna, then delete this user in Supabase → Authentication → Users.
 

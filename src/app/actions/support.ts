@@ -1,6 +1,6 @@
 "use server";
 
-import { getUserId } from "@/lib/customer";
+import { getCustomerId } from "@/lib/customer";
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
 import { formatPhone, isSupportedCountry, toE164 } from "@/lib/intl-formats";
 import { getSiteSettings } from "@/lib/settings";
@@ -40,7 +40,7 @@ export async function sendInquiry(_prev: InquiryState, formData: FormData): Prom
   if (message.length < 2 || message.length > 2000) errors.message = "Tulis pertanyaan Anda (maks. 2000 karakter).";
   if (Object.keys(errors).length) return { fieldErrors: errors };
 
-  const userId = await getUserId();
+  const userId = await getCustomerId();
   const supabase = await createClient();
   const { error } = await supabase.from("inquiries").insert({
     full_name: fullName,

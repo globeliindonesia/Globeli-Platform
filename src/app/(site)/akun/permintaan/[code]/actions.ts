@@ -1,12 +1,12 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { getUserId } from "@/lib/customer";
+import { getCustomerId } from "@/lib/customer";
 import type { RequestMessage } from "@/types/database";
 
 /** Customer writes in the chat of their own request (RLS checks ownership). */
 export async function sendCustomerMessage(requestId: string, body: string): Promise<{ error?: string; message?: RequestMessage }> {
-  const userId = await getUserId();
+  const userId = await getCustomerId();
   if (!userId) return { error: "Sesi Anda berakhir. Silakan masuk lagi." };
   const text = typeof body === "string" ? body.trim() : "";
   if (!text || text.length > 2000) return { error: "Pesan 1–2000 karakter." };

@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { AppRole, Profile } from "@/types/database";
 
-/** Roles that may enter the CMS. Viewers can sign in but see "no access". */
+/** Roles that may enter the CMS. Viewers are staff accounts not yet given access ("no access" page). */
 export const STAFF_ROLES: readonly AppRole[] = ["admin", "editor"];
 
 /** Current signed-in user's profile, or null. Cached per request. */

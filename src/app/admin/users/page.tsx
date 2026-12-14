@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Pengguna" };
 const ROLE_HELP = [
   { role: "admin", text: "Akses penuh, termasuk kelola pengguna dan pengaturan." },
   { role: "editor", text: "Kelola konten, produk, dan media." },
-  { role: "viewer", text: "Pelanggan (masuk lewat Google / Facebook). Tidak punya akses ke CMS." },
+  { role: "viewer", text: "Akun staf baru yang belum diberi akses. Bisa masuk, tapi belum bisa membuka CMS." },
 ];
 
 export default async function UsersPage() {
@@ -25,7 +25,7 @@ export default async function UsersPage() {
       <AdminHeading
         eyebrow="Pengguna"
         title="Pengguna & role"
-        description="Atur siapa yang bisa mengelola CMS. Akun tim dibuat di Supabase (Authentication → Users → Add user), lalu role-nya diatur di sini. Pelanggan otomatis menjadi viewer."
+        description="Atur siapa yang bisa mengelola CMS. Akun tim dibuat di Supabase (Authentication → Users → Add user), lalu role-nya diatur di sini. Akun pembeli (Google / Facebook) terpisah dan tidak muncul di sini; lihat menu Pelanggan."
       />
 
       <div className="grid gap-3 sm:grid-cols-3">

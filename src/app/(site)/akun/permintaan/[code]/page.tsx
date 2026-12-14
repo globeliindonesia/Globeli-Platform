@@ -5,7 +5,7 @@ import { RequestChat } from "@/components/request-chat";
 import { RequestItems } from "@/components/request-items";
 import { Eyebrow } from "@/components/site/ui";
 import { getCountries } from "@/lib/countries";
-import { getUserId } from "@/lib/customer";
+import { getCustomerId } from "@/lib/customer";
 import { formatPhone } from "@/lib/intl-formats";
 import { photoUrls } from "@/lib/request-photos";
 import { REQUEST_STATUS_LABELS, STATUS_STYLES } from "@/lib/requests";
@@ -17,7 +17,7 @@ export const metadata: Metadata = { title: "Detail permintaan", robots: { index:
 
 export default async function RequestDetailPage({ params }: PageProps<"/akun/permintaan/[code]">) {
   const { code } = await params;
-  const userId = await getUserId();
+  const userId = await getCustomerId();
   if (!userId) redirect(`/masuk?next=/akun/permintaan/${code}`);
   if (!/^BL-[A-Z0-9]{6}$/.test(code)) notFound();
 

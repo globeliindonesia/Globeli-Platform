@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
-import { getUserId } from "@/lib/customer";
+import { getCustomerId } from "@/lib/customer";
 import {
   checkEmailCode,
   checkPhoneCode,
@@ -39,7 +39,7 @@ async function ownPhone(userId: string, phoneId: unknown) {
 }
 
 export async function requestEmailCode(): Promise<Result> {
-  const userId = await getUserId();
+  const userId = await getCustomerId();
   if (!userId) return SIGNED_OUT;
   const row = await ownEmail(userId);
   if (!row?.email) return { error: "Isi email Anda dulu di halaman akun." };
@@ -48,7 +48,7 @@ export async function requestEmailCode(): Promise<Result> {
 }
 
 export async function confirmEmailCode(code: unknown): Promise<Result> {
-  const userId = await getUserId();
+  const userId = await getCustomerId();
   if (!userId) return SIGNED_OUT;
   if (!isCode(code)) return { error: "Kode terdiri dari 6 angka." };
   const row = await ownEmail(userId);
@@ -59,7 +59,7 @@ export async function confirmEmailCode(code: unknown): Promise<Result> {
 }
 
 export async function requestPhoneCode(phoneId: unknown, channel: unknown): Promise<Result> {
-  const userId = await getUserId();
+  const userId = await getCustomerId();
   if (!userId) return SIGNED_OUT;
   const row = await ownPhone(userId, phoneId);
   if (!row) return { error: "Nomor tidak ditemukan." };
@@ -69,7 +69,7 @@ export async function requestPhoneCode(phoneId: unknown, channel: unknown): Prom
 }
 
 export async function confirmPhoneCode(phoneId: unknown, code: unknown): Promise<Result> {
-  const userId = await getUserId();
+  const userId = await getCustomerId();
   if (!userId) return SIGNED_OUT;
   if (!isCode(code)) return { error: "Kode terdiri dari 6 angka." };
   const row = await ownPhone(userId, phoneId);
