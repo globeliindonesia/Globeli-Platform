@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { IconArrowRight } from "@/components/site/icons";
 import { Eyebrow } from "@/components/site/ui";
 import { createClient } from "@/lib/supabase/server";
 import { getCountries } from "@/lib/countries";
+import { formatAddress, formatPhone } from "@/lib/intl-formats";
 import { getCurrentCustomer, getUserId } from "@/lib/customer";
 import { REQUEST_STATUS_LABELS, STATUS_STYLES } from "@/lib/requests";
 import type { Customer, RequestItem } from "@/types/database";
 import { signOutCustomer } from "../masuk/actions";
 import { AccountForm } from "./account-form";
+import { AvatarUploader } from "./avatar-uploader";
 
 export const metadata: Metadata = { title: "Akun saya", robots: { index: false, follow: false } };
 
@@ -40,6 +41,11 @@ export default async function AccountPage() {
     postal_code: null,
     country_code: null,
     avatar_url: null,
+    address_line2: null,
+    birth_date: null,
+    birth_place: null,
+    district: null,
+    province: null,
     created_at: "",
     updated_at: "",
   };
@@ -50,28 +56,19 @@ export default async function AccountPage() {
   return (
     <div className="surface-silver">
       <div className="mx-auto max-w-6xl px-5 py-14 sm:px-8 sm:py-20">
-        <div data-reveal className="flex flex-wrap items-center justify-between gap-6">
-          <div className="flex items-center gap-5">
-            {customer.avatar_url ? (
-              <Image
-                src={customer.avatar_url}
-                alt=""
-                width={72}
-                height={72}
-                unoptimized
-                className="h-16 w-16 rounded-full object-cover ring-4 ring-white shadow-[0_16px_40px_-18px_rgba(22,22,23,0.5)]"
-              />
-            ) : (
-              <span className="bg-brand-gradient flex h-16 w-16 items-center justify-center rounded-full text-2xl font-extrabold text-white ring-4 ring-white shadow-[0_16px_40px_-18px_rgba(240,90,0,0.7)]">
-                {initial}
-              </span>
+        <div data-reveal className="flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <Eyebrow align="left">Akun saya</Eyebrow>
+            <h1 className="font-display mt-3 text-4xl font-bold tracking-tight text-ink-900 sm:text-5xl">
+              Halo, <span className="text-gradient-brand">{customer.full_name?.split(" ")[0] || "Kak"}.</span>
+            </h1>
+            {(customer.phone || customer.address) && (
+              <p className="mt-3 max-w-xl text-sm text-silver-600">
+                {[formatPhone(customer.phone), customer.address && formatAddress(customer.country_code, customer)]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
             )}
-            <div>
-              <Eyebrow align="left">Akun saya</Eyebrow>
-              <h1 className="mt-2 text-3xl font-extrabold tracking-tight text-ink-900 sm:text-4xl">
-                Halo, {customer.full_name?.split(" ")[0] || "Kak"}.
-              </h1>
-            </div>
           </div>
           <form action={signOutCustomer}>
             <button className="btn-secondary">Keluar</button>
@@ -86,16 +83,14 @@ export default async function AccountPage() {
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[1.35fr_1fr]">
           <section data-reveal className="card-float rounded-[28px] p-6 sm:p-9">
-            <h2 className="text-xl font-bold tracking-tight text-ink-900">Data diri &amp; alamat</h2>
-            <p className="mt-1 text-sm text-silver-600">Dipakai untuk mengisi form dan mengirim barang ke Anda.</p>
-            <div className="mt-7">
-              <AccountForm customer={customer} countries={countries.map((c) => ({ code: c.code, name: c.name }))} />
-            </div>
+            <AvatarUploader userId={userId} avatarUrl={customer.avatar_url} initial={initial} />
+            <div className="my-8 h-px bg-silver-200" />
+            <AccountForm customer={customer} />
           </section>
 
           <section data-reveal style={{ "--reveal-delay": "120ms" } as React.CSSProperties} className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-xl font-bold tracking-tight text-ink-900">Permintaan saya</h2>
+              <h2 className="font-display text-xl font-bold tracking-tight text-ink-900">Permintaan saya</h2>
               <Link href="/titip-beli" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
                 + Baru
               </Link>

@@ -47,6 +47,11 @@ export type Database = {
       };
       customers: {
         Row: {
+          address_line2: string | null;
+          birth_date: string | null;
+          birth_place: string | null;
+          district: string | null;
+          province: string | null;
           address: string | null;
           avatar_url: string | null;
           city: string | null;
@@ -60,6 +65,11 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          address_line2?: string | null;
+          birth_date?: string | null;
+          birth_place?: string | null;
+          district?: string | null;
+          province?: string | null;
           address?: string | null;
           avatar_url?: string | null;
           city?: string | null;
@@ -73,6 +83,11 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          address_line2?: string | null;
+          birth_date?: string | null;
+          birth_place?: string | null;
+          district?: string | null;
+          province?: string | null;
           address?: string | null;
           avatar_url?: string | null;
           city?: string | null;

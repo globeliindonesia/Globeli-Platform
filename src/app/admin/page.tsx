@@ -51,11 +51,11 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
               href="/admin/requests?status=new"
               className="bg-brand-gradient group relative block h-full overflow-hidden rounded-[26px] p-6 text-white shadow-[0_40px_70px_-40px_rgba(240,90,0,0.85)]"
             >
-              <span aria-hidden className="absolute -bottom-6 -right-2 select-none text-[7rem] font-extrabold leading-none text-transparent [-webkit-text-stroke:1.5px_rgba(255,255,255,0.3)]">
+              <span aria-hidden className="font-display absolute -bottom-6 -right-2 select-none text-[7rem] font-bold leading-none text-transparent [-webkit-text-stroke:1.5px_rgba(255,255,255,0.3)]">
                 {newRequests ?? 0}
               </span>
               <p className="lift-sm text-[11px] font-semibold uppercase tracking-[0.3em] text-white/85">Permintaan baru</p>
-              <p className="lift-md mt-3 text-5xl font-extrabold tracking-tight">{newRequests ?? 0}</p>
+              <p className="font-display lift-md mt-3 text-5xl font-bold">{newRequests ?? 0}</p>
               <p className="lift-sm mt-6 inline-flex items-center gap-2 text-sm font-semibold transition-all group-hover:gap-3">
                 Tinjau sekarang <IconArrowRight className="h-4 w-4" />
               </p>
@@ -102,7 +102,7 @@ function Stat({ label, value, hint, style }: { label: string; value: string; hin
       <Tilt max={6} className="h-full rounded-[26px]">
         <div className="card-float h-full rounded-[26px] p-6">
           <p className="lift-sm text-[11px] font-semibold uppercase tracking-[0.3em] text-silver-500">{label}</p>
-          <p className="lift-md mt-3 text-5xl font-extrabold tracking-tight text-ink-900">{value}</p>
+          <p className="font-display lift-md mt-3 text-5xl font-bold text-ink-900">{value}</p>
           <p className="mt-6 text-sm text-silver-600">{hint}</p>
         </div>
       </Tilt>

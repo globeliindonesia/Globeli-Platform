@@ -104,6 +104,7 @@ Migration files:
 - `supabase/migrations/20261214043000_countries_and_shopping_requests.sql` (applied as `countries_and_shopping_requests`).
 - `supabase/migrations/20261214050000_activate_australia.sql` (data change, applied via SQL).
 - `supabase/migrations/20261214090000_customers_settings_handover_rule.sql` (applied as `customers_settings_handover_rule`).
+- `supabase/migrations/20261214120000_customer_profile_details_and_avatars.sql` (applied as `customer_profile_details_and_avatars`): birth date/place, address line 2, district, province on `customers`; public Storage bucket `avatars` (2 MB, webp/jpeg/png) with per-user folder policies.
 
 | Object | Details |
 |---|---|
@@ -116,7 +117,7 @@ Migration files:
 | `public.request_status` (enum) | `new`, `quoted`, `accepted`, `paid`, `purchased`, `in_transit`, `arrived`, `completed`, `cancelled`, `rejected` |
 | `public.shipping_method` / `public.handover_method` (enums) | `forwarder`, `handcarry` / `delivery`, `meetup` |
 | `public.shopping_requests` | Titip Beli form: `code` (`BL-XXXXXX`), `status`, contact fields, `origin_country`/`destination_country` (one must be `ID`), `items` jsonb array (name, url, description, quantity, budget), shipping/handover + address or meetup location, `notes`, `agreed_terms`, `user_id` (signed-in customer, nullable); staff fields `quoted_total_idr`, `quote_valid_until`, `staff_notes`. Check constraint `shopping_requests_meetup_requires_handcarry` |
-| `public.customers` | One row per auth user: `full_name`, `email`, `phone`, `address`, `city`, `postal_code`, `country_code`, `avatar_url`. RLS: owner reads/inserts/updates own row; staff read |
+| `public.customers` | One row per auth user: `full_name`, `email`, `phone`, `address`, `city`, `postal_code`, `country_code`, `avatar_url`, `birth_date`, `birth_place`, `address_line2`, `district`, `province`. Phone stored as E.164 (ID/SG/TW/AU); address validated per country in `src/lib/intl-formats.ts`. RLS: owner reads/inserts/updates own row; staff read |
 | `public.site_settings` | Single row (`id = 1`): `contact_email`, `whatsapp` (digits), `instagram_url`, `tiktok_url`, `facebook_url`, `youtube_url`. Anyone reads; admins update (CMS → Pengaturan) |
 
 RLS on `shopping_requests`: anon/authenticated may **insert only** a fresh row (`status = 'new'`,

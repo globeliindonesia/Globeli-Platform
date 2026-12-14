@@ -4,6 +4,7 @@ import { Eyebrow } from "@/components/site/ui";
 import Link from "next/link";
 import { getActiveRoutes } from "@/lib/countries";
 import { getCurrentCustomer, getUserId } from "@/lib/customer";
+import { formatAddress } from "@/lib/intl-formats";
 import { SITE, formatList } from "@/lib/site";
 import { RequestForm } from "./request-form";
 
@@ -20,8 +21,8 @@ export default async function TitipBeliPage() {
         full_name: customer.full_name ?? "",
         whatsapp: customer.phone ?? "",
         email: customer.email ?? "",
-        domicile_city: customer.city ?? "",
-        address: [customer.address, customer.city, customer.postal_code].filter(Boolean).join(", "),
+        domicile_city: customer.city ?? customer.district ?? "",
+        address: customer.address ? formatAddress(customer.country_code, customer) : "",
       }
     : undefined;
 

@@ -36,7 +36,7 @@ commit messages and docs are in English.
 | Backend | Server Components + **Server Actions** (no separate API server). Route Handlers only for webhooks / external callers |
 | Database / auth / storage | **Supabase** (Postgres 17, Supabase Auth, Supabase Storage) via `@supabase/ssr` |
 | Hosting | **Vercel**, functions pinned to `hnd1` (Tokyo) in `vercel.json`, same region as Supabase |
-| Fonts | **Plus Jakarta Sans** via `@fontsource-variable/plus-jakarta-sans` (UI), `geist` mono for codes. Self-hosted npm packages; do not switch to `next/font/google` |
+| Fonts | **Plus Jakarta Sans** (body/UI), **Bricolage Grotesque** variable (`h1-h3`, `.font-display`), **Instrument Serif** italic (`.accent-serif` and `.text-gradient-brand` accent words), `geist` mono for codes. Self-hosted `@fontsource*` npm packages; do not switch to `next/font/google` |
 
 ### Next.js 16 gotchas (your training data is probably older)
 
@@ -78,7 +78,8 @@ src/
       content/ products/ media/   Placeholder pages (ComingSoon component)
   components/motion.tsx       MotionRoot (Lenis smooth scroll, scroll reveal, progress bar), Tilt (3D), Parallax
   components/site/            Public site: header, footer, icons (inline SVG), ui (Eyebrow, SectionHeading), boarding-pass,
-                              globe (canvas 3D globe) + land-dots (generated data), social-links
+                              globe (canvas 3D globe) + land-dots (generated data), social-links,
+                              phone-field (country code select + number)
   components/admin/
     nav.ts                    Single source of truth for admin menu: label, icon, roles, ready flag
     sidebar.tsx               Client sidebar (active state via usePathname)
@@ -91,6 +92,7 @@ src/
     site.ts                   Brand name, tagline, route names, formatList(), whatsappLink()
     settings.ts               getSiteSettings() + contactLinks(): contact/social links from CMS → Pengaturan
     customer.ts               getUserId(), getCurrentCustomer(), safeNextPath()
+    intl-formats.ts           Phone (ID/SG/TW/AU, stored as E.164) + address formats per country, validateAddress(), formatAddress()
     countries.ts              getCountries(), getActiveRoutes(), hub codes; static fallback if DB is unreachable
     requests.ts               Request status labels and badge styles
   types/database.ts           Supabase generated types + helper types/constants at the bottom
@@ -103,7 +105,8 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 
 - **Staff** log in at `/login` with email + password (`signInWithPassword`); accounts are created by hand.
 - **Customers** log in at `/masuk` with Google or Facebook (`signInWithOAuth` → `/auth/callback`),
-  and manage name, email, phone and address on `/akun` (`public.customers`). Helpers: `src/lib/customer.ts`.
+  and manage name, photo (Storage bucket `avatars`, folder = user id), birth date/place, phone
+  (ID/SG/TW/AU, E.164) and a per-country address (ID/SG/TW/AU) on `/akun` (`public.customers`). Helpers: `src/lib/customer.ts`.
 - Roles live in `public.profiles.role` (enum `app_role`): `admin`, `editor`, `viewer`.
   - `admin`: everything, incl. `/admin/users` and `/admin/settings`
   - `editor`: content, products, media

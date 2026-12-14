@@ -76,7 +76,7 @@ export function BoardingPass({
 function StopBlock({ stop, align = "left" }: { stop: Stop; align?: "left" | "right" }) {
   return (
     <div className={align === "right" ? "text-right" : ""}>
-      <p className="text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">{stop.code}</p>
+      <p className="font-display text-2xl font-bold text-ink-900 sm:text-3xl">{stop.code}</p>
       <p className="text-xs text-silver-600">{stop.city}</p>
     </div>
   );

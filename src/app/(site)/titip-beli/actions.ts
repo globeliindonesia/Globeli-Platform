@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { HOME_COUNTRY } from "@/lib/countries";
 import { getUserId } from "@/lib/customer";
+import { isSupportedCountry, toE164 } from "@/lib/intl-formats";
 import { MAX_ITEMS } from "./constants";
 import {
   HANDOVER_METHODS,
@@ -52,7 +53,8 @@ export async function submitRequest(
   const errors: Record<string, string> = {};
 
   const fullName = text(formData, "full_name");
-  const whatsapp = text(formData, "whatsapp");
+  const whatsappCountry = text(formData, "whatsapp_country");
+  const whatsapp = isSupportedCountry(whatsappCountry) ? toE164(whatsappCountry, text(formData, "whatsapp")) : null;
   const email = text(formData, "email");
   const city = text(formData, "domicile_city");
   const direction = text(formData, "direction");
@@ -65,7 +67,7 @@ export async function submitRequest(
   const agreed = formData.get("agreed_terms") === "on";
 
   if (fullName.length < 2 || fullName.length > 120) errors.full_name = "Isi nama lengkap Anda.";
-  if (!/^\+?[0-9][0-9\s-]{5,23}$/.test(whatsapp)) errors.whatsapp = "Nomor WhatsApp belum valid. Contoh: +62 812 3456 7890";
+  if (!whatsapp) errors.whatsapp = "Nomor WhatsApp belum sesuai format negara yang dipilih.";
   if (email && (email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) errors.email = "Format email belum valid.";
   if (city.length < 2 || city.length > 120) errors.domicile_city = "Isi kota domisili Anda.";
   if (direction !== "import" && direction !== "export") errors.direction = "Pilih arah pengiriman.";
@@ -135,7 +137,7 @@ export async function submitRequest(
     const { error } = await supabase.from("shopping_requests").insert({
       code,
       full_name: fullName,
-      whatsapp,
+      whatsapp: whatsapp as string,
       email: email || null,
       domicile_city: city,
       origin_country: origin,

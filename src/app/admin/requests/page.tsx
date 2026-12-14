@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { REQUEST_STATUS_LABELS, REQUEST_STATUSES, STATUS_STYLES } from "@/lib/requests";
 import type { RequestItem, RequestStatus } from "@/types/database";
 import { AdminHeading } from "@/components/admin/ui";
+import { formatPhone } from "@/lib/intl-formats";
 import { StatusForm } from "./status-form";
 
 export const metadata: Metadata = { title: "Permintaan" };
@@ -100,7 +101,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/admin/r
                     <dt className="text-silver-500">WhatsApp</dt>
                     <dd>
                       <a href={`https://wa.me/${waNumber}`} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline">
-                        {r.whatsapp}
+                        {formatPhone(r.whatsapp)}
                       </a>
                     </dd>
                     {r.email && (

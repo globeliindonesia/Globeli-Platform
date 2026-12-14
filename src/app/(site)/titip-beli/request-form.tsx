@@ -11,6 +11,8 @@ import {
   IconTruck,
   IconArrowRight,
 } from "@/components/site/icons";
+import { PhoneField } from "@/components/site/phone-field";
+import { parseE164, type SupportedCountry } from "@/lib/intl-formats";
 import { submitRequest, type RequestFormState } from "./actions";
 import { MAX_ITEMS } from "./constants";
 
@@ -45,9 +47,13 @@ export function RequestForm({
   const [items, setItems] = useState<Item[]>([emptyItem()]);
   const [contact, setContact] = useState({
     full_name: defaults?.full_name ?? "",
-    whatsapp: defaults?.whatsapp ?? "",
     email: defaults?.email ?? "",
     domicile_city: defaults?.domicile_city ?? "",
+  });
+  const parsedPhone = parseE164(defaults?.whatsapp);
+  const [phone, setPhone] = useState<{ country: SupportedCountry; number: string }>({
+    country: parsedPhone?.country ?? "ID",
+    number: parsedPhone?.national ?? "",
   });
   const [address, setAddress] = useState(defaults?.address ?? "");
   const [meetup, setMeetup] = useState("");
@@ -314,15 +320,11 @@ export function RequestForm({
             />
           </Field>
           <Field label="Nomor WhatsApp" error={err.whatsapp}>
-            <input
+            <PhoneField
               name="whatsapp"
-              type="tel"
-              autoComplete="tel"
-              value={contact.whatsapp}
-              onChange={(e) => setContact({ ...contact, whatsapp: e.target.value })}
-              className="input"
-              placeholder="+62 812 3456 7890"
-              maxLength={25}
+              value={phone}
+              onChange={setPhone}
+              invalid={Boolean(err.whatsapp)}
             />
           </Field>
           <Field label="Email" optional error={err.email}>

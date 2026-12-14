@@ -157,7 +157,7 @@ function Hero({ routes, routeNames }: { routes: Country[]; routeNames: string })
 function RouteChip({ from, to, country }: { from: string; to: string; country: string }) {
   return (
     <div className="flex items-center gap-4 rounded-2xl bg-white/90 px-4 py-3 shadow-[0_24px_50px_-24px_rgba(22,22,23,0.45)] ring-1 ring-silver-200 backdrop-blur">
-      <div className="flex items-center gap-2 font-extrabold tracking-tight text-ink-900">
+      <div className="font-display flex items-center gap-2 font-bold text-ink-900">
         <span className="text-lg">{from}</span>
         <span className="bg-brand-gradient flex h-7 w-7 items-center justify-center rounded-full text-white shadow-[0_8px_18px_-8px_rgba(240,90,0,0.8)]">
           <IconSwap className="h-3.5 w-3.5" />
@@ -270,7 +270,7 @@ function ServiceCard({
       <div className="surface-silver relative h-full overflow-hidden rounded-[28px] p-8 ring-1 ring-silver-200 transition-shadow duration-700 group-hover:shadow-[0_50px_90px_-45px_rgba(22,22,23,0.45)] sm:p-10">
         <span
           aria-hidden
-          className="pointer-events-none absolute right-8 top-6 select-none text-[6.5rem] font-extrabold leading-none text-transparent transition-[-webkit-text-stroke-color] duration-700 [-webkit-text-stroke:1.5px_var(--color-silver-300)] group-hover:[-webkit-text-stroke-color:var(--color-brand-300)]"
+          className="font-display pointer-events-none absolute right-8 top-6 select-none text-[6.5rem] font-bold leading-none text-transparent transition-[-webkit-text-stroke-color] duration-700 [-webkit-text-stroke:1.5px_var(--color-silver-300)] group-hover:[-webkit-text-stroke-color:var(--color-brand-300)]"
         >
           {number}
         </span>
@@ -717,7 +717,7 @@ function FinalCta() {
             <div aria-hidden className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.18)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_top_right,black,transparent_65%)]" />
             <span
               aria-hidden
-              className="pointer-events-none absolute -bottom-6 left-1/2 -translate-x-1/2 select-none whitespace-nowrap text-[4.5rem] font-extrabold leading-none tracking-tight text-transparent [-webkit-text-stroke:1.5px_rgba(255,255,255,0.32)] sm:text-[7rem]"
+              className="font-display pointer-events-none absolute -bottom-6 left-1/2 -translate-x-1/2 select-none whitespace-nowrap text-[4.5rem] font-bold leading-none tracking-tight text-transparent [-webkit-text-stroke:1.5px_rgba(255,255,255,0.32)] sm:text-[7rem]"
             >
               BEYOND BORDERS
             </span>
@@ -735,7 +735,7 @@ function FinalCta() {
             <div className="lift-md relative max-w-2xl">
               <p className="text-[11px] font-semibold uppercase tracking-[0.35em] text-white/85">{SITE.tagline}</p>
               <h2 className="mt-5 text-3xl font-extrabold leading-tight tracking-tight sm:text-5xl">
-                Ada barang incaran di luar negeri?
+                Ada barang incaran <span className="accent-serif text-[1.08em]">di luar negeri?</span>
               </h2>
               <p className="mt-4 text-lg text-white/90">
                 Ceritakan barangnya. Kami cek, beri penawaran all-in, lalu urus sisanya sampai barang di tangan Anda.

@@ -3,6 +3,10 @@
 @theme inline {
   --font-sans: "Plus Jakarta Sans Variable", var(--font-geist-sans), system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  /* Headlines: characterful grotesque with optical sizing. */
+  --font-display: "Bricolage Grotesque Variable", "Plus Jakarta Sans Variable", system-ui, sans-serif;
+  /* Accent words: elegant italic serif, always weight 400. */
+  --font-accent: "Instrument Serif", ui-serif, Georgia, serif;
 }
 
 /*
@@ -81,6 +85,15 @@ body {
   font-feature-settings: "ss01", "cv11";
 }
 
+/* Typography: display font for headings, body stays Plus Jakarta Sans (matches the logo). */
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  letter-spacing: -0.025em;
+}
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+
 ::selection {
   background: var(--color-brand-200);
   color: var(--color-ink-900);
@@ -124,9 +137,24 @@ body {
   }
 
   /* Brand details */
-  /* Accent words in headings: the logo gradient. */
+  /* Accent words in headings: italic serif in the logo gradient. */
+  .accent-serif {
+    font-family: var(--font-accent);
+    font-style: italic;
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: -0.01em;
+  }
   .text-gradient-brand {
     @apply bg-gradient-to-r from-brand-400 via-brand-500 to-brand-600 bg-clip-text text-transparent;
+    font-family: var(--font-accent);
+    font-style: italic;
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: -0.01em;
+    /* Room for the italic overhang, which background-clip would cut off. */
+    padding-inline: 0.04em 0.1em;
+    margin-inline-end: -0.06em;
   }
   .bg-brand-gradient {
     background: linear-gradient(135deg, #ff9d01 0%, #ff7401 48%, #fe4b01 100%);
