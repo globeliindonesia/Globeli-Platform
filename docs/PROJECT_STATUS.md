@@ -58,8 +58,9 @@ _Last updated: 2026-12-14. Update this file whenever infrastructure, schema or s
 | Supabase dashboard | https://supabase.com/dashboard/project/ubxqvrwxuczhtxmoqddo |
 | Vercel dashboard | https://vercel.com/globeliindonesia-8598/globeli-platform |
 
-`*.vercel.app` URLs are behind **Vercel Authentication** (`ssoProtection: all_except_custom_domains`):
-you must be logged in to the Vercel team to open them. A custom domain will be public.
+Vercel Authentication (deployment protection) was **turned off** on 2026-12-14 at the owner's request: every
+`*.vercel.app` URL, previews included, is public. Stable preview URL for the working branch:
+https://globeli-platform-git-claude-border-1c4bbf-globeliindonesia-8598.vercel.app (CMS at `/login`).
 
 ### How the pieces connect
 
