@@ -188,6 +188,9 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 
 ## 5. Open tasks for the owner (manual, in dashboards)
 
+- **Temporary admin** `test@borderlink.com` (created 2026-12-14 at the owner's request, weak password): create a real
+  admin account, promote it in CMS → Pengguna, then delete this user in Supabase → Authentication → Users.
+
 1. **Create the first admin account**: Supabase → Authentication → Users → **Add user** →
    email + password → tick **Auto Confirm User**. Then promote it once (Claude can do this):
    `update public.profiles set role = 'admin' where email = '<email>';`
