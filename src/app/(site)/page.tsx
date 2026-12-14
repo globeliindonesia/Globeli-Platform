@@ -309,8 +309,8 @@ function ServiceCard({
 
 function Shipping() {
   return (
-    <section className="relative overflow-hidden bg-ink-900 py-24 text-white sm:py-32">
-      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.035)_1px,transparent_1px)] [background-size:22px_22px]" />
+    <section className="relative overflow-hidden bg-[#2b2b2e] py-24 text-white sm:py-32">
+      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.04)_1px,transparent_1px)] [background-size:22px_22px]" />
       <span aria-hidden className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-500/70 to-transparent" />
 
       <div className="relative mx-auto max-w-7xl px-5 sm:px-8">
@@ -326,8 +326,8 @@ function Shipping() {
 
         <div className="mt-14 grid gap-6 lg:grid-cols-2">
           <div data-reveal="tilt">
-            <Tilt max={5} className="h-full rounded-[28px]">
-              <div className="h-full rounded-[28px] border border-white/10 bg-white/[0.04] p-8 backdrop-blur sm:p-10">
+            <Tilt max={5} glare={false} className="h-full rounded-[28px]">
+              <div className="h-full rounded-[28px] border border-white/10 bg-black p-8 shadow-[0_40px_80px_-40px_rgba(0,0,0,0.8)] sm:p-10">
                 <div className="flex items-center justify-between">
                   <span className="lift-lg flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10">
                     <IconTruck className="h-6 w-6" />
@@ -352,10 +352,10 @@ function Shipping() {
           </div>
 
           <div data-reveal="tilt" style={delay(140)}>
-            <Tilt max={5} className="h-full rounded-[28px]">
+            <Tilt max={5} glare={false} className="h-full rounded-[28px]">
               {/* Gradient hairline border, the logo orange. */}
-              <div className="h-full rounded-[28px] bg-gradient-to-br from-brand-400 via-brand-500/40 to-white/10 p-px">
-                <div className="relative h-full overflow-hidden rounded-[27px] bg-[#1d1d1f] p-8 sm:p-10">
+              <div className="h-full rounded-[28px] bg-gradient-to-br from-brand-400 via-brand-500/40 to-white/10 p-px shadow-[0_40px_80px_-40px_rgba(0,0,0,0.8)]">
+                <div className="relative h-full overflow-hidden rounded-[27px] bg-black p-8 sm:p-10">
                   <div className="flex items-center justify-between">
                     <span className="bg-brand-gradient lift-lg flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-[0_16px_30px_-12px_rgba(240,90,0,0.7)]">
                       <IconSuitcase className="h-6 w-6" />

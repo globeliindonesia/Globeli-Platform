@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import { IconCheck } from "@/components/site/icons";
+import { IconArrowRight, IconCheck, IconUser } from "@/components/site/icons";
 import { Eyebrow } from "@/components/site/ui";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { getActiveRoutes } from "@/lib/countries";
 import { getCustomerProfile } from "@/lib/customer";
 import { formatAddress } from "@/lib/intl-formats";
 import { SITE, formatList } from "@/lib/site";
-import { RequestForm, type RequestDefaults } from "./request-form";
+import { RequestForm, type AccountData } from "./request-form";
 
 export const metadata: Metadata = {
   title: "Titip Beli",
@@ -14,24 +15,26 @@ export const metadata: Metadata = {
     `Ajukan titip beli: kirim link atau detail barang dari ${formatList(SITE.routes)}, atau dari Indonesia. Kami beri penawaran harga all-in termasuk ongkir.`,
 };
 
-export default async function TitipBeliPage() {
+export default async function TitipBeliPage({ searchParams }: PageProps<"/titip-beli">) {
+  const asGuest = (await searchParams).tamu === "1";
   const [routes, profile] = await Promise.all([getActiveRoutes(), getCustomerProfile()]);
-  const userId = profile?.customer.id;
-  const incomplete = Boolean(profile && !profile.customer.profile_completed_at);
-  const defaults: RequestDefaults | undefined = profile
+  const signedIn = Boolean(profile);
+  // Signed-in customers finish their profile first, then just pick saved data.
+  if (profile && !profile.customer.profile_completed_at) redirect("/akun/lengkapi?next=/titip-beli");
+  const account: AccountData | undefined = profile
     ? {
         full_name: profile.customer.full_name ?? "",
         email: profile.customer.email ?? "",
-        phones: profile.phones.map((p) => p.phone),
+        phones: profile.phones.map((p) => ({ id: p.id, phone: p.phone, primary: p.is_primary, verified: Boolean(p.verified_at) })),
         addresses: profile.addresses.map((a) => ({
           id: a.id,
           label: a.label,
           recipient: a.recipient_name,
           line: formatAddress(a.country_code, a),
-          city: a.city ?? a.district ?? "",
         })),
       }
     : undefined;
+  const showChooser = !signedIn && !asGuest;
 
   return (
     <div className="surface-silver">
@@ -70,39 +73,67 @@ export default async function TitipBeliPage() {
         </aside>
 
         <div className="relative">
-          {routes.length > 0 ? (
+          {routes.length === 0 ? (
+            <p className="rounded-2xl bg-white p-8 text-silver-600 ring-1 ring-silver-200">
+              Form sedang tidak tersedia. Silakan coba beberapa saat lagi.
+            </p>
+          ) : showChooser ? (
+            <Chooser />
+          ) : (
             <>
-              {!userId && (
+              {!signedIn && (
                 <div data-reveal className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[22px] border border-brand-200 bg-white/80 px-5 py-4 backdrop-blur">
                   <p className="min-w-[16rem] flex-1 text-sm text-ink-700">
-                    <span className="font-semibold text-ink-900">Punya akun?</span> Masuk dengan Google atau Facebook
-                    agar data terisi otomatis dan status permintaan bisa dipantau.
+                    <span className="font-semibold text-ink-900">Belanja sebagai tamu.</span> Isi data lengkap di bawah. Punya
+                    akun? Masuk agar cukup memilih alamat dan nomor yang tersimpan.
                   </p>
                   <Link href="/masuk?next=/titip-beli" className="btn-secondary shrink-0">
                     Masuk
                   </Link>
                 </div>
               )}
-              {incomplete && (
-                <div data-reveal className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-[22px] border border-brand-200 bg-white/80 px-5 py-4 backdrop-blur">
-                  <p className="min-w-[16rem] flex-1 text-sm text-ink-700">
-                    <span className="font-semibold text-ink-900">Akun Anda belum lengkap.</span> Lengkapi sekali, lalu nomor HP
-                    dan alamat bisa langsung dipilih di sini.
-                  </p>
-                  <Link href="/akun/lengkapi?next=/titip-beli" className="btn-secondary shrink-0">
-                    Lengkapi akun
-                  </Link>
-                </div>
-              )}
-              <RequestForm countries={routes.map((r) => ({ code: r.code, name: r.name }))} defaults={defaults} />
+              <RequestForm countries={routes.map((r) => ({ code: r.code, name: r.name }))} account={account} />
             </>
-          ) : (
-            <p className="rounded-2xl bg-white p-8 text-silver-600 ring-1 ring-silver-200">
-              Form sedang tidak tersedia. Silakan coba beberapa saat lagi.
-            </p>
           )}
         </div>
       </div>
+    </div>
+  );
+}
+
+/** Signed-out visitors choose: sign in (pick saved data) or continue as a guest (type everything). */
+function Chooser() {
+  return (
+    <div className="grid gap-5 sm:grid-cols-2">
+      <div data-reveal className="card-float flex flex-col rounded-[28px] p-7 sm:p-8">
+        <span className="bg-brand-gradient flex h-12 w-12 items-center justify-center rounded-2xl text-white shadow-[0_14px_30px_-12px_rgba(240,90,0,0.75)]">
+          <IconUser className="h-6 w-6" />
+        </span>
+        <h2 className="mt-6 text-xl font-bold text-ink-900">Masuk atau daftar</h2>
+        <p className="mt-2 flex-1 text-sm leading-relaxed text-silver-600">
+          Dengan Google atau Facebook. Alamat dan nomor HP tersimpan, riwayat pesanan tercatat, dan Anda bisa chat
+          langsung dengan tim kami.
+        </p>
+        <Link href="/masuk?next=/titip-beli" className="btn-accent mt-7 self-start">
+          Masuk / Daftar
+          <IconArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
+      <div data-reveal style={{ "--reveal-delay": "120ms" } as React.CSSProperties} className="flex flex-col rounded-[28px] border border-silver-300 bg-white/70 p-7 backdrop-blur sm:p-8">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-silver-100 text-ink-700">
+          <IconArrowRight className="h-6 w-6" />
+        </span>
+        <h2 className="mt-6 text-xl font-bold text-ink-900">Lanjut sebagai tamu</h2>
+        <p className="mt-2 flex-1 text-sm leading-relaxed text-silver-600">
+          Tanpa akun. Isi nama, email, nomor WhatsApp, dan alamat lengkap di form. Kami hubungi lewat WhatsApp atau email.
+        </p>
+        <Link href="/titip-beli?tamu=1" className="btn-secondary mt-7 self-start">
+          Isi form sebagai tamu
+        </Link>
+      </div>
+      <p data-reveal className="text-sm text-silver-600 sm:col-span-2">
+        Pernah pesan sebagai tamu? Riwayatnya otomatis masuk ke akun Anda setelah nomor HP utama yang sama diverifikasi.
+      </p>
     </div>
   );
 }

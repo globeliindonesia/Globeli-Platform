@@ -57,7 +57,7 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
 
   if (fullName.length < 2 || fullName.length > 120) errors.full_name = "Isi nama lengkap Anda.";
   if (bio.length > 160) errors.bio = "Bio maksimal 160 karakter.";
-  if (!email || email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) errors.email = "Isi email yang valid.";
+  if (onboarding && (!email || email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) errors.email = "Isi email yang valid.";
   if (!birthPlace) errors.birth_place = "Isi tempat lahir.";
   else if (birthPlace.length > 120) errors.birth_place = "Terlalu panjang.";
   const d = new Date(`${birthDate}T00:00:00Z`);
@@ -66,8 +66,9 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
   }
 
   // Phones
-  const phoneInput = parseJson<PhoneInput>(text(formData, "phones_json")).slice(0, MAX_PHONES + 1);
-  if (phoneInput.length === 0) errors["phones.0"] = "Isi minimal satu nomor HP.";
+  // After onboarding, phones are managed one by one with OTP (account-actions.ts).
+  const phoneInput = onboarding ? parseJson<PhoneInput>(text(formData, "phones_json")).slice(0, MAX_PHONES + 1) : [];
+  if (onboarding && phoneInput.length === 0) errors["phones.0"] = "Isi minimal satu nomor HP.";
   if (phoneInput.length > MAX_PHONES) errors["phones.0"] = `Maksimal ${MAX_PHONES} nomor HP.`;
   const phones: string[] = [];
   phoneInput.slice(0, MAX_PHONES).forEach((p, i) => {
@@ -134,7 +135,8 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
     .update({
       full_name: fullName,
       bio: bio || null,
-      email,
+      // Email is locked after onboarding (DB trigger too); changes go through admin approval.
+      ...(onboarding ? { email } : {}),
       birth_date: birthDate,
       birth_place: birthPlace,
       profile_completed_at: current?.profile_completed_at ?? new Date().toISOString(),
@@ -142,7 +144,8 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
     .eq("id", userId);
   if (custErr) return fail("customer", custErr.message);
 
-  // 2. Phones: matched by number, so an unchanged number keeps its verification.
+  // 2. Phones (onboarding only): matched by number, so an unchanged number keeps its verification.
+  if (onboarding) {
   const { data: oldPhones } = await supabase.from("customer_phones").select("id, phone").eq("customer_id", userId);
   const removePhones = (oldPhones ?? []).filter((p) => !phones.includes(p.phone)).map((p) => p.id);
   if (removePhones.length) {
@@ -162,6 +165,7 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
     .eq("customer_id", userId)
     .eq("phone", phones[0]);
   if (setPrimary) return fail("set primary", setPrimary.message);
+  }
 
   // 3. Addresses: matched by id.
   const { data: oldAddrs } = await supabase.from("customer_addresses").select("id").eq("customer_id", userId);

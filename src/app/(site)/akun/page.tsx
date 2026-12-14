@@ -10,6 +10,8 @@ import { getCustomerProfile } from "@/lib/customer";
 import { REQUEST_STATUS_LABELS, STATUS_STYLES } from "@/lib/requests";
 import type { RequestItem } from "@/types/database";
 import { signOutCustomer } from "../masuk/actions";
+import { verificationConfig } from "@/lib/verification";
+import { ContactSettings } from "./contact-settings";
 import { ProfileEditor, VerifiedBadge } from "./profile-editor";
 
 export const metadata: Metadata = { title: "Akun saya", robots: { index: false, follow: false } };
@@ -21,8 +23,14 @@ export default async function AccountPage() {
   if (!customer.profile_completed_at) redirect("/akun/lengkapi");
 
   const supabase = await createClient();
-  const [countries, { data: requests }] = await Promise.all([
+  const [countries, { data: pendingEmail }, { data: requests }] = await Promise.all([
     getCountries(),
+    supabase
+      .from("email_change_requests")
+      .select("new_email, created_at")
+      .eq("customer_id", customer.id)
+      .eq("status", "pending")
+      .maybeSingle(),
     supabase
       .from("shopping_requests")
       .select("code, status, created_at, origin_country, destination_country, items, shipping_method")
@@ -81,9 +89,22 @@ export default async function AccountPage() {
         </div>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[1.35fr_1fr]">
-          <section data-reveal className="card-float rounded-[28px] p-6 sm:p-9">
-            <ProfileEditor mode="edit" customer={customer} phones={phones} addresses={addresses} />
-          </section>
+          <div className="space-y-8">
+            <section data-reveal className="card-float rounded-[28px] p-6 sm:p-9">
+              <h2 className="font-display mb-8 text-2xl font-bold text-ink-900">Kontak & keamanan</h2>
+              <ContactSettings
+                email={customer.email ?? ""}
+                emailVerified={Boolean(customer.email_verified_at)}
+                pendingEmail={pendingEmail}
+                phones={phones.map((p) => ({ id: p.id, phone: p.phone, primary: p.is_primary, verified: Boolean(p.verified_at) }))}
+                config={verificationConfig()}
+              />
+            </section>
+            <section data-reveal className="card-float rounded-[28px] p-6 sm:p-9">
+              <h2 className="font-display mb-8 text-2xl font-bold text-ink-900">Profil & alamat</h2>
+              <ProfileEditor mode="edit" customer={customer} phones={phones} addresses={addresses} />
+            </section>
+          </div>
 
           <section data-reveal style={{ "--reveal-delay": "120ms" } as React.CSSProperties} className="space-y-4">
             <div className="flex items-center justify-between">
@@ -97,7 +118,11 @@ export default async function AccountPage() {
                 {requests.map((r) => {
                   const items = (r.items as unknown as RequestItem[]) ?? [];
                   return (
-                    <li key={r.code} className="card-float rounded-[22px] p-5">
+                    <li key={r.code}>
+                      <Link
+                        href={`/akun/permintaan/${r.code}`}
+                        className="card-float block rounded-[22px] p-5 transition duration-500 ease-premium hover:-translate-y-0.5 hover:shadow-[0_30px_60px_-36px_rgba(22,22,23,0.45)]"
+                      >
                       <div className="flex items-center justify-between gap-3">
                         <span className="font-mono text-sm font-semibold text-ink-900">{r.code}</span>
                         <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_STYLES[r.status]}`}>
@@ -112,6 +137,8 @@ export default async function AccountPage() {
                         {r.shipping_method === "handcarry" ? "Handcarry" : "Ekspedisi"} ·{" "}
                         {new Date(r.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
                       </p>
+                      <p className="mt-3 text-xs font-semibold text-brand-600">Lihat detail & chat →</p>
+                      </Link>
                     </li>
                   );
                 })}

@@ -30,7 +30,7 @@ export async function updateRequestStatus(
 
   if (error) return { error: "Gagal menyimpan. Coba lagi." };
 
-  revalidatePath("/admin/requests");
+  revalidatePath("/admin/requests", "layout");
   revalidatePath("/admin");
   return { ok: true };
 }

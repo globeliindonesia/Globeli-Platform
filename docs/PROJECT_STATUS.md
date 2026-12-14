@@ -106,6 +106,7 @@ Migration files:
 - `supabase/migrations/20261214090000_customers_settings_handover_rule.sql` (applied as `customers_settings_handover_rule`).
 - `supabase/migrations/20261214120000_customer_profile_details_and_avatars.sql` (applied as `customer_profile_details_and_avatars`): birth date/place, address line 2, district, province on `customers`; public Storage bucket `avatars` (2 MB, webp/jpeg/png) with per-user folder policies.
 - `supabase/migrations/20261214150000_customer_onboarding_phones_addresses_otp.sql` (applied as `customer_onboarding_phones_addresses_otp`): moved phone/address off `customers` (table was empty) into `customer_phones` (max 2) and `customer_addresses` (max 5); `customers.bio`, `email_verified_at`, `profile_completed_at`; server-only `verification_codes`; guard triggers so only the service role sets verified timestamps.
+- `supabase/migrations/20261214180000_guest_orders_chat_email_change.sql` (applied as `guest_orders_chat_email_change`): `site_settings.threads_url`; `shopping_requests.photo_folder`; private bucket `request-photos` (3 MB, insert-only path policy for anon/authenticated, read for staff + owner); `request_messages` (chat, realtime); email lock after onboarding + `email_change_requests` + `review_email_change()`; verified phones only deletable via server; `claim_guest_requests()`.
 
 | Object | Details |
 |---|---|
@@ -121,8 +122,11 @@ Migration files:
 | `public.customers` | One row per auth user: `full_name`, `email`, `avatar_url`, `bio`, `birth_date`, `birth_place`, `email_verified_at` (server-only), `profile_completed_at`. RLS: owner reads/inserts/updates own row; staff read |
 | `public.customer_phones` | 1-2 per customer, E.164, `is_primary`, `verified_at` (server-only). RLS: owner CRUD, staff read. Trigger limit 2 |
 | `public.customer_addresses` | 1-5 per customer, ID/SG/TW/AU fields, `label`, `recipient_name`, `is_default`. RLS: owner CRUD, staff read. Trigger limit 5 |
+| `public.request_messages` | Chat per request: `sender_role` customer/staff, `sender_id`, `body` 1-2000. RLS: owner of the request + staff read/insert. In publication `supabase_realtime` |
+| `public.email_change_requests` | `old_email`, `new_email`, `reason`, `status` pending/approved/rejected, one pending per customer. Customer inserts/cancels; admin decides via `public.review_email_change(id, approve)` |
+| `public.claim_guest_requests()` | Security definer: links guest requests (`user_id` null) whose `whatsapp` equals the caller's verified primary phone. Returns count |
 | `public.verification_codes` | OTP log/hashes. RLS on, no policies: service role only |
-| `public.site_settings` | Single row (`id = 1`): `contact_email`, `whatsapp` (digits), `instagram_url`, `tiktok_url`, `facebook_url`, `youtube_url`. Anyone reads; admins update (CMS → Pengaturan) |
+| `public.site_settings` | Single row (`id = 1`): `contact_email`, `whatsapp` (digits), `tiktok_url`, `instagram_url`, `facebook_url`, `threads_url`, `youtube_url`. Anyone reads; admins update (CMS → Pengaturan) |
 
 RLS on `shopping_requests`: anon/authenticated may **insert only** a fresh row (`status = 'new'`,
 staff fields null, `user_id` null or the caller); a signed-in customer reads only their own rows; staff (admin/editor) read and update; admins delete.
@@ -155,7 +159,15 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
       prefilled Titip Beli form
 - [x] CMS → Pengaturan: contact email, WhatsApp, Instagram, TikTok, Facebook, YouTube (icons in the footer)
 - [x] CMS restyled in the same character as the website
-- [ ] Products module (catalogue), quotes UI, payment
+- [x] Guest ordering (`/titip-beli?tamu=1`): full contact + address form, 1-5 photos per item, variant/description;
+      confirmation email to customer + notice to CMS contact email (Resend)
+- [x] Account ordering: pick saved address + phone; request detail `/akun/permintaan/[code]` with realtime chat
+- [x] CMS request detail with photos + chat reply (emails the customer); "Menunggu balasan" badge in the list
+- [x] Account phone management (add/verify/primary/delete with OTP), email change via admin approval (CMS → Pelanggan)
+- [x] Guest history linked to an account via verified primary phone (`claim_guest_requests`)
+- [ ] Products module (catalogue): must reuse the Titip Beli guest/account flow (guest fills the full form,
+      account picks saved address/phone)
+- [ ] Quotes UI, payment
 
 ### v0.1 (commit `c5f6681` + docs)
 
@@ -248,3 +260,7 @@ Email and phone verification stay "sedang disiapkan" until these server-only env
 | `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API keys → secret key |
 | `RESEND_API_KEY`, `EMAIL_FROM` | resend.com: add + verify the sending domain, create an API key. `EMAIL_FROM="b'OrderLink <noreply@domain>"` |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | twilio.com → Verify → create a service; enable SMS and WhatsApp channels |
+| `NEXT_PUBLIC_SITE_URL` | Optional; defaults to the Vercel production URL. Used for links in chat notification emails |
+
+Without `RESEND_API_KEY` the Titip Beli confirmation and chat notification emails are skipped silently
+(requests are still saved). Set the team inbox in CMS → Pengaturan → email to receive new-request notices.

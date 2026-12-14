@@ -60,14 +60,19 @@ src/
     icon.png, apple-icon.png  Favicon / app icon (Next.js file convention)
     (site)/                   Public website with header + footer (layout.tsx)
       page.tsx                Homepage: hero, services, shipping, how it works, routes, FAQ, CTA
-      titip-beli/             Request form: page, request-form (client), actions (public Server Action), terkirim/ (confirmation)
+      titip-beli/             Request flow. page = chooser (Masuk vs "Lanjut sebagai tamu" via ?tamu=1); request-form (client,
+                              mode guest = full contact + address form, mode account = pick saved address/phone);
+                              photo-picker (client: compress to WebP, upload 1-5 photos per item to bucket request-photos);
+                              actions (public Server Action, validates photo paths, sends confirmation + team email); terkirim/
       katalog/                Catalogue (coming soon until the products module exists)
       syarat-ketentuan/       Terms (review with the owner before launch)
     (auth)/login/             Staff login page, form (client), signIn Server Action
     (site)/masuk/             Customer login (Google / Facebook), signInWithProvider + signOutCustomer actions
     (site)/akun/              Customer account: page (edit profile + "Permintaan saya"), profile-editor (client, shared with
                               onboarding), avatar-uploader, actions (saveProfile, setAvatar); lengkapi/ = first-login
-                              onboarding; verifikasi/ = email + phone OTP (verify-card client, actions)
+                              onboarding; verifikasi/ = email + phone OTP (verify-card client, actions);
+                              contact-settings (client) + account-actions: add/remove/primary phones with OTP, email change
+                              request; permintaan/[code]/ = request detail + chat (sendCustomerMessage)
     auth/callback/route.ts    OAuth code exchange, safe `next` redirect
     actions/auth.ts           signOut Server Action
     no-access/                Page for signed-in users with role "viewer"
@@ -75,13 +80,16 @@ src/
       layout.tsx              Admin shell: requireStaff(), sidebar, header, sign-out
       page.tsx                Dashboard
       users/                  User list + role change (admin only): page, role-form (client), actions
-      requests/               Titip Beli requests: list, filter by status, update status + internal notes
+      requests/               Titip Beli requests: list (filter, "Menunggu balasan" badge) → [code]/ detail: items + photos,
+                              contact, status form, chat (sendStaffMessage, emails the customer once per reply round)
+      customers/              Customer accounts (phones, addresses) + approve/reject email changes (admin)
       settings/               Contact email, WhatsApp and social links (site_settings), admin only
       content/ products/ media/   Placeholder pages (ComingSoon component)
   components/motion.tsx       MotionRoot (Lenis smooth scroll, scroll reveal, progress bar), Tilt (3D), Parallax
   components/site/            Public site: header, footer, icons (inline SVG), ui (Eyebrow, SectionHeading), boarding-pass,
                               globe (canvas 3D globe) + land-dots (generated data), social-links,
-                              phone-field (country code select + number)
+                              phone-field (country code select + number), address-fields (country tabs + per-country fields)
+  components/request-chat.tsx Realtime chat (customer + staff), components/request-items.tsx (items + photo thumbnails)
   components/admin/
     nav.ts                    Single source of truth for admin menu: label, icon, roles, ready flag
     sidebar.tsx               Client sidebar (active state via usePathname)
@@ -96,7 +104,9 @@ src/
     customer.ts               getUserId(), getCurrentCustomer(), safeNextPath()
     intl-formats.ts           Phone (ID/SG/TW/AU, stored as E.164) + address formats per country, validateAddress(), formatAddress(), MAX_PHONES/MAX_ADDRESSES
     verification.ts           Server-only OTP: email codes (HMAC in verification_codes, sent with Resend), phone via Twilio Verify
-    supabase/admin.ts         Service-role client (server-only). ONLY for OTP + setting verified_at
+    supabase/admin.ts         Service-role client (server-only). ONLY for OTP, setting verified_at, deleting a verified phone
+    email.ts                  Server-only sendEmail() via Resend (never throws), emailLayout(), escapeHtml()
+    request-photos.ts         photoUrls(): 1-hour signed URLs for item photos with the caller's session (RLS)
     countries.ts              getCountries(), getActiveRoutes(), hub codes; static fallback if DB is unreachable
     requests.ts               Request status labels and badge styles
   types/database.ts           Supabase generated types + helper types/constants at the bottom
@@ -116,6 +126,17 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   them pick a saved address/phone. Helpers: `src/lib/customer.ts` (`getCustomerProfile()`).
 - `email_verified_at` / `customer_phones.verified_at` can only be set by the service role (DB trigger
   resets them for everyone else, and on email/number change). Limits (2 phones, 5 addresses) are DB triggers.
+- **Guests** can order without an account (Titip Beli `?tamu=1`): full name, email, WhatsApp and address are
+  required; `shopping_requests.user_id` stays null. `public.claim_guest_requests()` links guest requests whose
+  `whatsapp` equals the caller's **verified primary phone**; it runs after a phone OTP succeeds and after
+  "Jadikan utama". Chat exists only for requests with a `user_id`.
+- **Phones**: a verified number can't be edited (trigger), only deleted, and only via an email code
+  (`removeVerifiedPhone`, service role); the primary can't be deleted. **Email** is locked once the profile is
+  complete (trigger reverts changes): customers file `email_change_requests`, an admin approves in CMS →
+  Pelanggan via `public.review_email_change()` (sets the new email, resets `email_verified_at`).
+- Item photos: private bucket `request-photos`, anon/authenticated may only INSERT paths matching
+  `<uuid>/<n>-<n>-<rand>.(webp|jpg|png)`; staff and the request owner read via signed URLs.
+- Chat: `request_messages` (RLS: owner + staff), in publication `supabase_realtime`.
 - Roles live in `public.profiles.role` (enum `app_role`): `admin`, `editor`, `viewer`.
   - `admin`: everything, incl. `/admin/users` and `/admin/settings`
   - `editor`: content, products, media
@@ -138,7 +159,7 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 3. Use `supabase.auth.getClaims()` (validates the JWT) for identity on the server.
    Never trust `getSession()` on the server.
 4. Never use the Supabase **service role key** unless there is no RLS-based option (today: only
-   `src/lib/verification.ts` via `src/lib/supabase/admin.ts`).
+   `src/lib/verification.ts` via `src/lib/supabase/admin.ts`: OTP codes, verified flags, verified-phone removal).
    If needed: server-only env var `SUPABASE_SECRET_KEY` (no `NEXT_PUBLIC_` prefix),
    type "sensitive" in Vercel, used only in files that `import "server-only"`.
 5. Validate all Server Action input on the server (types, enums via `APP_ROLES`-style

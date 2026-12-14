@@ -4,15 +4,13 @@ import { useActionState, useState, type ReactNode } from "react";
 import type { Customer, CustomerAddress, CustomerPhone } from "@/types/database";
 import { IconArrowRight, IconCheck } from "@/components/site/icons";
 import { PhoneField } from "@/components/site/phone-field";
+import { AddressFields, CountryTabs, switchCountry } from "@/components/site/address-fields";
 import {
-  ADDRESS_FORMATS,
   MAX_ADDRESSES,
   MAX_PHONES,
-  SUPPORTED_COUNTRIES,
   formatAddress,
   isSupportedCountry,
   parseE164,
-  toE164,
   type AddressKey,
   type SupportedCountry,
 } from "@/lib/intl-formats";
@@ -20,10 +18,13 @@ import { saveProfile, type ProfileState } from "./actions";
 import { AvatarUploader } from "./avatar-uploader";
 
 type PhoneRow = { key: string; country: SupportedCountry; number: string };
-type AddressRow = { key: string; id?: string; label: string; recipient_name: string; country: SupportedCountry } & Record<
-  AddressKey,
-  string
->;
+type AddressRow = {
+  key: string;
+  id?: string;
+  label: string;
+  recipient_name: string;
+  country: SupportedCountry;
+} & Record<AddressKey, string>;
 
 const LABELS = ["Rumah", "Kantor", "Kos", "Apartemen"];
 let seq = 0;
@@ -74,17 +75,19 @@ export function ProfileEditor({
   const [birthPlace, setBirthPlace] = useState(customer.birth_place ?? "");
   const [birthDate, setBirthDate] = useState(customer.birth_date ?? "");
   const today = new Date().toISOString().slice(0, 10);
-  const emailVerified = Boolean(customer.email_verified_at) && email.trim().toLowerCase() === customer.email;
 
   /* ---------------------------------------------------------------- Phones */
   const [phones, setPhones] = useState<PhoneRow[]>(() => {
     const rows = savedPhones.map((p) => {
       const parsed = parseE164(p.phone);
-      return { key: p.id, country: parsed?.country ?? "ID", number: parsed?.national ?? p.phone };
+      return {
+        key: p.id,
+        country: parsed?.country ?? "ID",
+        number: parsed?.national ?? p.phone,
+      };
     });
     return rows.length ? rows : [{ key: newKey(), country: "ID", number: "" }];
   });
-  const verifiedPhones = new Set(savedPhones.filter((p) => p.verified_at).map((p) => p.phone));
 
   /* ---------------------------------------------------------------- Addresses */
   const [addresses, setAddresses] = useState<AddressRow[]>(() => {
@@ -123,25 +126,29 @@ export function ProfileEditor({
     if (defaultKey === key) setDefaultKey(rest[0]?.key);
   }
 
-  const defaultIndex = Math.max(0, addresses.findIndex((a) => a.key === defaultKey));
+  const defaultIndex = Math.max(
+    0,
+    addresses.findIndex((a) => a.key === defaultKey),
+  );
 
   function goToAddresses() {
     setStep(1);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  const personalReady = fullName.trim().length >= 2 && birthPlace.trim() && birthDate && email.includes("@") && phones[0]?.number.trim();
+  const personalReady =
+    fullName.trim().length >= 2 && birthPlace.trim() && birthDate && email.includes("@") && phones[0]?.number.trim();
 
   return (
     <form action={action} noValidate>
       <input type="hidden" name="mode" value={mode} />
       <input type="hidden" name="next" value={next} />
-      <input type="hidden" name="phones_json" value={JSON.stringify(phones.map(({ country, number }) => ({ country, number })))} />
       <input
         type="hidden"
-        name="addresses_json"
-        value={JSON.stringify(addresses, (k, v) => (k === "key" ? undefined : v))}
+        name="phones_json"
+        value={JSON.stringify(phones.map(({ country, number }) => ({ country, number })))}
       />
+      <input type="hidden" name="addresses_json" value={JSON.stringify(addresses, (k, v) => (k === "key" ? undefined : v))} />
       <input type="hidden" name="default_address" value={defaultIndex} />
 
       {onboarding && <Steps step={step} onStep={(s) => s === 0 && setStep(0)} />}
@@ -182,70 +189,80 @@ export function ProfileEditor({
                 className="input"
               />
             </Field>
-            <Field
-              label="Email"
-              error={err.email}
-              className="sm:col-span-2"
-              badge={!onboarding && email ? <VerifiedBadge verified={emailVerified} /> : null}
-              hint="Kami kirim kode verifikasi ke email ini."
-            >
-              <input
-                name="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoComplete="email"
-                className="input"
-                maxLength={200}
-              />
-            </Field>
-          </div>
-
-          <div className="mt-6 space-y-4">
-            {phones.map((p, i) => {
-              const e164 = toE164(p.country, p.number);
-              return (
-                <Field
-                  key={p.key}
-                  label={i === 0 ? "Nomor HP utama (WhatsApp)" : "Nomor HP cadangan"}
-                  optional={i > 0}
-                  error={err[`phones.${i}`]}
-                  hint={i === 0 ? "Indonesia, Singapura, Taiwan, atau Australia." : undefined}
-                  badge={!onboarding && e164 ? <VerifiedBadge verified={verifiedPhones.has(e164)} /> : null}
-                  as="div"
-                >
-                  <div className="flex gap-2">
-                    <div className="min-w-0 flex-1">
-                      <PhoneField
-                        name={`phone_${i}`}
-                        value={{ country: p.country, number: p.number }}
-                        onChange={(v) => setPhones((list) => list.map((x) => (x.key === p.key ? { ...x, ...v } : x)))}
-                        invalid={Boolean(err[`phones.${i}`])}
-                      />
-                    </div>
-                    {i > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => setPhones((list) => list.filter((x) => x.key !== p.key))}
-                        className="shrink-0 rounded-xl px-3 text-sm font-semibold text-silver-600 transition hover:bg-silver-100 hover:text-ink-900"
-                      >
-                        Hapus
-                      </button>
-                    )}
-                  </div>
-                </Field>
-              );
-            })}
-            {phones.length < MAX_PHONES && (
-              <button
-                type="button"
-                onClick={() => setPhones((list) => [...list, { key: newKey(), country: list[0]?.country ?? "ID", number: "" }])}
-                className="text-sm font-semibold text-brand-600 transition hover:text-brand-700"
+            {onboarding && (
+              <Field
+                label="Email"
+                error={err.email}
+                className="sm:col-span-2"
+                hint="Kami kirim kode verifikasi ke email ini. Setelah tersimpan, email hanya bisa diganti dengan persetujuan admin."
               >
-                + Tambah nomor cadangan
-              </button>
+                <input
+                  name="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  autoComplete="email"
+                  className="input"
+                  maxLength={200}
+                />
+              </Field>
             )}
           </div>
+
+          {onboarding && (
+            <div className="mt-6 space-y-4">
+              {phones.map((p, i) => {
+                return (
+                  <Field
+                    key={p.key}
+                    label={i === 0 ? "Nomor HP utama (WhatsApp)" : "Nomor HP cadangan"}
+                    optional={i > 0}
+                    error={err[`phones.${i}`]}
+                    hint={i === 0 ? "Indonesia, Singapura, Taiwan, atau Australia." : undefined}
+                    as="div"
+                  >
+                    <div className="flex gap-2">
+                      <div className="min-w-0 flex-1">
+                        <PhoneField
+                          name={`phone_${i}`}
+                          value={{ country: p.country, number: p.number }}
+                          onChange={(v) => setPhones((list) => list.map((x) => (x.key === p.key ? { ...x, ...v } : x)))}
+                          invalid={Boolean(err[`phones.${i}`])}
+                        />
+                      </div>
+                      {i > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => setPhones((list) => list.filter((x) => x.key !== p.key))}
+                          className="shrink-0 rounded-xl px-3 text-sm font-semibold text-silver-600 transition hover:bg-silver-100 hover:text-ink-900"
+                        >
+                          Hapus
+                        </button>
+                      )}
+                    </div>
+                  </Field>
+                );
+              })}
+              {phones.length < MAX_PHONES && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setPhones((list) => [
+                      ...list,
+                      {
+                        key: newKey(),
+                        country: list[0]?.country ?? "ID",
+                        number: "",
+                      },
+                    ])
+                  }
+                  className="text-sm font-semibold text-brand-600 transition hover:text-brand-700"
+                >
+                  + Tambah nomor cadangan
+                </button>
+              )}
+            </div>
+          )}
         </Section>
 
         <Section title="Foto & bio" subtitle="Opsional. Membantu tim kami mengenali Anda.">
@@ -273,7 +290,9 @@ export function ProfileEditor({
               Lanjut ke alamat
               <IconArrowRight className="h-4 w-4" />
             </button>
-            {!personalReady && <span className="text-sm text-silver-600">Lengkapi nama, tempat & tanggal lahir, email, dan nomor HP.</span>}
+            {!personalReady && (
+              <span className="text-sm text-silver-600">Lengkapi nama, tempat & tanggal lahir, email, dan nomor HP.</span>
+            )}
           </div>
         )}
       </div>
@@ -284,7 +303,8 @@ export function ProfileEditor({
           <div>
             <h2 className="font-display text-xl font-bold text-ink-900">Alamat pengiriman</h2>
             <p className="mt-1 text-sm text-silver-600">
-              Simpan hingga {MAX_ADDRESSES} alamat di Indonesia, Singapura, Taiwan, atau Australia. Pilih saat mengirim permintaan.
+              Simpan hingga {MAX_ADDRESSES} alamat di Indonesia, Singapura, Taiwan, atau Australia. Pilih saat mengirim
+              permintaan.
             </p>
           </div>
           <span className="rounded-full bg-silver-100 px-3 py-1 text-xs font-semibold tabular-nums text-silver-600">
@@ -322,7 +342,11 @@ export function ProfileEditor({
                 </div>
                 <div className="flex items-center gap-1">
                   {!isDefault && (
-                    <button type="button" onClick={() => setDefaultKey(a.key)} className="rounded-full px-3 py-1.5 text-xs font-semibold text-silver-600 transition hover:bg-silver-100 hover:text-ink-900">
+                    <button
+                      type="button"
+                      onClick={() => setDefaultKey(a.key)}
+                      className="rounded-full px-3 py-1.5 text-xs font-semibold text-silver-600 transition hover:bg-silver-100 hover:text-ink-900"
+                    >
                       Jadikan utama
                     </button>
                   )}
@@ -338,11 +362,13 @@ export function ProfileEditor({
                     !onboarding && (
                       <button
                         type="button"
-                        onClick={() => setOpen((s) => {
-                          const n = new Set(s);
-                          n.delete(a.key);
-                          return n;
-                        })}
+                        onClick={() =>
+                          setOpen((s) => {
+                            const n = new Set(s);
+                            n.delete(a.key);
+                            return n;
+                          })
+                        }
                         className="rounded-full px-3 py-1.5 text-xs font-semibold text-silver-600 transition hover:bg-silver-100"
                       >
                         Tutup
@@ -350,7 +376,11 @@ export function ProfileEditor({
                     )
                   )}
                   {addresses.length > 1 && (
-                    <button type="button" onClick={() => removeAddress(a.key)} className="rounded-full px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50">
+                    <button
+                      type="button"
+                      onClick={() => removeAddress(a.key)}
+                      className="rounded-full px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50"
+                    >
                       Hapus
                     </button>
                   )}
@@ -363,7 +393,11 @@ export function ProfileEditor({
                     <Field label="Label" error={err[`${prefix}label`]} as="div">
                       <input
                         value={a.label}
-                        onChange={(e) => updateAddress(a.key, { label: e.target.value.slice(0, 40) })}
+                        onChange={(e) =>
+                          updateAddress(a.key, {
+                            label: e.target.value.slice(0, 40),
+                          })
+                        }
                         className="input"
                         placeholder="Rumah"
                         aria-label="Label alamat"
@@ -386,7 +420,11 @@ export function ProfileEditor({
                     <Field label="Nama penerima" error={err[`${prefix}recipient_name`]} as="div">
                       <input
                         value={a.recipient_name}
-                        onChange={(e) => updateAddress(a.key, { recipient_name: e.target.value })}
+                        onChange={(e) =>
+                          updateAddress(a.key, {
+                            recipient_name: e.target.value,
+                          })
+                        }
                         className="input"
                         autoComplete="name"
                         aria-label="Nama penerima"
@@ -394,8 +432,22 @@ export function ProfileEditor({
                       />
                     </Field>
                   </div>
-                  <CountryTabs value={a.country} onChange={(c) => updateAddress(a.key, switchCountry(a, c))} />
-                  <AddressFields row={a} errors={err} prefix={prefix} onChange={(patch) => updateAddress(a.key, patch)} />
+                  <CountryTabs
+                    value={a.country}
+                    onChange={(c) =>
+                      updateAddress(a.key, {
+                        country: c,
+                        ...switchCountry(a, c),
+                      })
+                    }
+                  />
+                  <AddressFields
+                    country={a.country}
+                    values={a}
+                    errors={err}
+                    prefix={prefix}
+                    onChange={(patch) => updateAddress(a.key, patch)}
+                  />
                 </div>
               )}
             </div>
@@ -414,7 +466,9 @@ export function ProfileEditor({
       </div>
 
       {/* ------------------------------------------------------------ Submit */}
-      <div className={`${onboarding && step !== 1 ? "hidden" : "flex"} mt-10 flex-wrap items-center gap-4 border-t border-silver-200 pt-6`}>
+      <div
+        className={`${onboarding && step !== 1 ? "hidden" : "flex"} mt-10 flex-wrap items-center gap-4 border-t border-silver-200 pt-6`}
+      >
         {onboarding && (
           <button type="button" onClick={() => setStep(0)} className="btn-secondary px-6 py-3">
             Kembali
@@ -442,98 +496,6 @@ export function ProfileEditor({
 
 /* ------------------------------------------------------------------ Address parts */
 
-function switchCountry(a: AddressRow, next: SupportedCountry): Partial<AddressRow> {
-  const f = ADDRESS_FORMATS[next];
-  const patch: Partial<AddressRow> = { country: next };
-  // Drop picks that only exist in the previous country's lists.
-  for (const key of ["city", "province"] as const) {
-    const field = f.fields.find((x) => x.key === key);
-    if (!field || (field.options && !field.options.includes(a[key]))) patch[key] = "";
-  }
-  if (!f.fields.some((x) => x.key === "district")) patch.district = "";
-  return patch;
-}
-
-function CountryTabs({ value, onChange }: { value: SupportedCountry; onChange: (c: SupportedCountry) => void }) {
-  return (
-    <div role="radiogroup" aria-label="Negara" className="grid grid-cols-2 gap-1.5 rounded-2xl bg-silver-100 p-1.5 sm:grid-cols-4">
-      {SUPPORTED_COUNTRIES.map((code) => {
-        const active = code === value;
-        return (
-          <button
-            key={code}
-            type="button"
-            role="radio"
-            aria-checked={active}
-            onClick={() => onChange(code)}
-            className={`flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold transition duration-500 ease-premium ${
-              active ? "bg-white text-ink-900 shadow-[0_8px_20px_-12px_rgba(22,22,23,0.45)]" : "text-silver-600 hover:text-ink-900"
-            }`}
-          >
-            <span className={`font-mono text-[11px] ${active ? "text-brand-600" : "text-silver-500"}`}>{code}</span>
-            {ADDRESS_FORMATS[code].name}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-function AddressFields({
-  row,
-  errors,
-  prefix,
-  onChange,
-}: {
-  row: AddressRow;
-  errors: Record<string, string>;
-  prefix: string;
-  onChange: (patch: Partial<AddressRow>) => void;
-}) {
-  const format = ADDRESS_FORMATS[row.country];
-  return (
-    <div key={row.country} className="page-enter grid gap-5 sm:grid-cols-2">
-      {format.fields.map((f) => (
-        <Field
-          key={f.key}
-          label={f.label}
-          optional={!f.required}
-          error={errors[prefix + f.key]}
-          hint={f.hint}
-          className={f.half ? "" : "sm:col-span-2"}
-        >
-          {f.options ? (
-            <select value={row[f.key]} onChange={(e) => onChange({ [f.key]: e.target.value })} className="input">
-              <option value="">Pilih…</option>
-              {f.options.map((o) => (
-                <option key={o} value={o}>
-                  {o}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <input
-              value={row[f.key]}
-              onChange={(e) => onChange({ [f.key]: e.target.value })}
-              placeholder={f.placeholder}
-              inputMode={f.key === "postal_code" ? "numeric" : undefined}
-              autoComplete={
-                f.key === "address" ? "address-line1" : f.key === "address_line2" ? "address-line2" : f.key === "postal_code" ? "postal-code" : undefined
-              }
-              className="input"
-            />
-          )}
-        </Field>
-      ))}
-      {format.fixedCity && (
-        <Field label="Kota">
-          <input value={format.fixedCity} disabled className="input" />
-        </Field>
-      )}
-    </div>
-  );
-}
-
 /* ------------------------------------------------------------------ Small parts */
 
 function Steps({ step, onStep }: { step: number; onStep: (s: number) => void }) {
@@ -553,7 +515,9 @@ function Steps({ step, onStep }: { step: number; onStep: (s: number) => void }) 
             >
               <span
                 className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold transition duration-500 ease-premium ${
-                  active || done ? "bg-brand-gradient text-white shadow-[0_10px_22px_-10px_rgba(240,90,0,0.8)]" : "bg-silver-100 text-silver-500"
+                  active || done
+                    ? "bg-brand-gradient text-white shadow-[0_10px_22px_-10px_rgba(240,90,0,0.8)]"
+                    : "bg-silver-100 text-silver-500"
                 }`}
               >
                 {done ? <IconCheck className="h-4 w-4" strokeWidth={2.4} /> : i + 1}

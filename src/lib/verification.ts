@@ -75,9 +75,13 @@ async function checkRateLimit(userId: string, channel: Channel, target: string):
 
 /* ------------------------------------------------------------------ Email */
 
-export async function sendEmailCode(userId: string, email: string): Promise<Result> {
+/**
+ * Issues a 6-digit email code. `target` names what the code is for: the email address itself
+ * (verifying it) or an action key such as "remove-phone:<id>".
+ */
+async function issueEmailCode(userId: string, email: string, target: string, heading: string): Promise<Result> {
   if (!verificationConfig().email) return { error: NOT_READY };
-  const limited = await checkRateLimit(userId, "email", email);
+  const limited = await checkRateLimit(userId, "email", target);
   if (limited) return { error: limited };
 
   const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
@@ -85,12 +89,12 @@ export async function sendEmailCode(userId: string, email: string): Promise<Resu
   const { error } = await db.from("verification_codes").insert({
     user_id: userId,
     channel: "email",
-    target: email,
-    code_hash: hashCode(userId, email, code),
+    target,
+    code_hash: hashCode(userId, target, code),
     expires_at: new Date(Date.now() + CODE_TTL_MIN * 60 * 1000).toISOString(),
   });
   if (error) {
-    console.error("sendEmailCode insert failed", error.message);
+    console.error("issueEmailCode insert failed", error.message);
     return { error: "Kode belum terkirim. Silakan coba lagi." };
   }
 
@@ -100,19 +104,19 @@ export async function sendEmailCode(userId: string, email: string): Promise<Resu
     body: JSON.stringify({
       from: process.env.EMAIL_FROM,
       to: [email],
-      subject: `${code} adalah kode verifikasi ${SITE.brand} Anda`,
-      text: `Kode verifikasi email Anda: ${code}\n\nBerlaku ${CODE_TTL_MIN} menit. Jangan bagikan kode ini kepada siapa pun, termasuk tim kami.\n\n${SITE.brand} · ${SITE.tagline}`,
-      html: emailHtml(code),
+      subject: `${code} adalah kode ${SITE.brand} Anda`,
+      text: `${heading}: ${code}\n\nBerlaku ${CODE_TTL_MIN} menit. Jangan bagikan kode ini kepada siapa pun, termasuk tim kami.\n\n${SITE.brand} · ${SITE.tagline}`,
+      html: emailHtml(code, heading),
     }),
   });
   if (!res.ok) {
     console.error("Resend failed", res.status, await res.text().catch(() => ""));
-    return { error: "Email belum terkirim. Periksa alamat email Anda lalu coba lagi." };
+    return { error: "Email belum terkirim. Silakan coba lagi." };
   }
   return { ok: true };
 }
 
-export async function checkEmailCode(userId: string, email: string, code: string): Promise<Result> {
+async function consumeEmailCode(userId: string, target: string, code: string): Promise<Result> {
   if (!verificationConfig().email) return { error: NOT_READY };
   const db = createAdminClient()!;
   const { data: row } = await db
@@ -120,7 +124,7 @@ export async function checkEmailCode(userId: string, email: string, code: string
     .select("*")
     .eq("user_id", userId)
     .eq("channel", "email")
-    .eq("target", email)
+    .eq("target", target)
     .is("consumed_at", null)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -130,17 +134,44 @@ export async function checkEmailCode(userId: string, email: string, code: string
     return { error: "Kode sudah kedaluwarsa. Minta kode baru." };
   }
   if (row.attempts >= MAX_ATTEMPTS) return { error: "Terlalu banyak percobaan. Minta kode baru." };
-
-  if (!sameHash(row.code_hash, hashCode(userId, email, code))) {
+  if (!sameHash(row.code_hash, hashCode(userId, target, code))) {
     await db.from("verification_codes").update({ attempts: row.attempts + 1 }).eq("id", row.id);
     return { error: "Kode salah. Periksa lagi email Anda." };
   }
-
-  const now = new Date().toISOString();
-  await db.from("verification_codes").update({ consumed_at: now }).eq("id", row.id);
-  const { error } = await db.from("customers").update({ email_verified_at: now }).eq("id", userId).eq("email", email);
-  if (error) return { error: "Maaf, terjadi kendala. Silakan coba lagi." };
+  await db.from("verification_codes").update({ consumed_at: new Date().toISOString() }).eq("id", row.id);
   return { ok: true };
+}
+
+export function sendEmailCode(userId: string, email: string): Promise<Result> {
+  return issueEmailCode(userId, email, email, "Kode verifikasi email Anda");
+}
+
+export async function checkEmailCode(userId: string, email: string, code: string): Promise<Result> {
+  const res = await consumeEmailCode(userId, email, code);
+  if (!res.ok) return res;
+  const { error } = await createAdminClient()!
+    .from("customers")
+    .update({ email_verified_at: new Date().toISOString() })
+    .eq("id", userId)
+    .eq("email", email);
+  return error ? { error: "Maaf, terjadi kendala. Silakan coba lagi." } : { ok: true };
+}
+
+/** Removing a verified phone number is confirmed with a code sent to the (verified) account email. */
+export function sendPhoneRemovalCode(userId: string, email: string, phoneId: string): Promise<Result> {
+  return issueEmailCode(userId, email, `remove-phone:${phoneId}`, "Kode untuk menghapus nomor HP dari akun Anda");
+}
+
+export async function removeVerifiedPhone(userId: string, phoneId: string, code: string): Promise<Result> {
+  const res = await consumeEmailCode(userId, `remove-phone:${phoneId}`, code);
+  if (!res.ok) return res;
+  const { error } = await createAdminClient()!
+    .from("customer_phones")
+    .delete()
+    .eq("id", phoneId)
+    .eq("customer_id", userId)
+    .eq("is_primary", false);
+  return error ? { error: "Maaf, nomor belum terhapus. Silakan coba lagi." } : { ok: true };
 }
 
 /* ------------------------------------------------------------------ Phone (Twilio Verify) */
@@ -217,15 +248,15 @@ export async function checkPhoneCode(userId: string, phoneId: string, phone: str
 
 /* ------------------------------------------------------------------ Email template */
 
-function emailHtml(code: string) {
+function emailHtml(code: string, heading: string) {
   return `<!doctype html><html><body style="margin:0;background:#f4f4f5;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:#161617">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:40px 16px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:24px;overflow:hidden">
 <tr><td style="height:6px;background:linear-gradient(90deg,#ff9d01,#ff7401,#fe4b01)"></td></tr>
 <tr><td style="padding:36px 36px 8px">
 <p style="margin:0;font-size:12px;letter-spacing:4px;text-transform:uppercase;color:#ff7401;font-weight:700">${SITE.brand}</p>
-<h1 style="margin:16px 0 8px;font-size:22px;line-height:1.3">Kode verifikasi email Anda</h1>
-<p style="margin:0;font-size:15px;line-height:1.6;color:#55555c">Masukkan kode ini di halaman verifikasi. Berlaku ${CODE_TTL_MIN} menit.</p>
+<h1 style="margin:16px 0 8px;font-size:22px;line-height:1.3">${heading}</h1>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#55555c">Masukkan kode ini di halaman akun. Berlaku ${CODE_TTL_MIN} menit.</p>
 </td></tr>
 <tr><td style="padding:24px 36px"><div style="font-size:36px;letter-spacing:12px;font-weight:800;text-align:center;background:#fff4e6;border-radius:16px;padding:20px 0;color:#161617">${code}</div></td></tr>
 <tr><td style="padding:0 36px 36px"><p style="margin:0;font-size:13px;line-height:1.6;color:#8a8a93">Jangan bagikan kode ini kepada siapa pun, termasuk tim kami. Abaikan email ini jika Anda tidak merasa mendaftar.</p></td></tr>

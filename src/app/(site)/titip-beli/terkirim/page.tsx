@@ -10,7 +10,8 @@ export const metadata: Metadata = {
 };
 
 export default async function RequestSentPage({ searchParams }: PageProps<"/titip-beli/terkirim">) {
-  const { kode } = await searchParams;
+  const { kode, akun } = await searchParams;
+  const account = akun === "1";
   const code = typeof kode === "string" && /^BL-[A-Z0-9]{6}$/.test(kode) ? kode : null;
   const settings = await getSiteSettings();
   const wa = whatsappLink(settings.whatsapp, code ? `Halo ${SITE.company}, saya baru mengirim permintaan titip beli dengan kode ${code}.` : undefined);
@@ -25,8 +26,10 @@ export default async function RequestSentPage({ searchParams }: PageProps<"/titi
           Permintaan terkirim.
         </h1>
         <p className="mt-4 text-lg leading-relaxed text-silver-600">
-          Terima kasih. Tim kami akan memeriksa barang Anda dan mengirim penawaran harga all-in lewat WhatsApp.
+          Terima kasih. Tim {SITE.brand} akan menghubungi Anda <b className="text-ink-900">paling lama 1 hari kerja</b> lewat{" "}
+          {account ? "WhatsApp, email, atau chat di akun Anda" : "WhatsApp atau email yang Anda isi"} dengan penawaran harga all-in.
         </p>
+        <p className="mt-2 text-sm text-silver-500">Konfirmasi pengajuan juga kami kirim ke email Anda.</p>
 
         {code && (
           <div className="border-silver-sheen mt-10 w-full max-w-sm rounded-[24px] px-8 py-6">
@@ -41,6 +44,11 @@ export default async function RequestSentPage({ searchParams }: PageProps<"/titi
             <a href={wa} target="_blank" rel="noopener" className="btn-accent px-6 py-3">
               Hubungi via WhatsApp
             </a>
+          )}
+          {account && code && (
+            <Link href={`/akun/permintaan/${code}`} className="btn-primary px-6 py-3">
+              Lihat & chat
+            </Link>
           )}
           <Link href="/titip-beli" className="btn-secondary px-6 py-3">
             Ajukan barang lain

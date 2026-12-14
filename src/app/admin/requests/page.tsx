@@ -5,13 +5,8 @@ import { createClient } from "@/lib/supabase/server";
 import { REQUEST_STATUS_LABELS, REQUEST_STATUSES, STATUS_STYLES } from "@/lib/requests";
 import type { RequestItem, RequestStatus } from "@/types/database";
 import { AdminHeading } from "@/components/admin/ui";
-import { formatPhone } from "@/lib/intl-formats";
-import { StatusForm } from "./status-form";
 
 export const metadata: Metadata = { title: "Permintaan" };
-
-const SHIPPING_LABEL = { forwarder: "Reguler (ekspedisi)", handcarry: "Premium (handcarry)" } as const;
-const HANDOVER_LABEL = { delivery: "Diantar ke rumah", meetup: "Ketemuan (COD)" } as const;
 
 export default async function RequestsPage({ searchParams }: PageProps<"/admin/requests">) {
   await requireStaff();
@@ -30,12 +25,29 @@ export default async function RequestsPage({ searchParams }: PageProps<"/admin/r
   if (filter) query = query.eq("status", filter);
   const { data: requests, error } = await query;
 
+  // Requests whose latest chat message is from the customer.
+  const awaiting = new Set<string>();
+  if (requests && requests.length > 0) {
+    const { data: msgs } = await supabase
+      .from("request_messages")
+      .select("request_id, sender_role")
+      .in("request_id", requests.map((r) => r.id))
+      .order("created_at", { ascending: false })
+      .limit(1000);
+    const seen = new Set<string>();
+    for (const m of msgs ?? []) {
+      if (seen.has(m.request_id)) continue;
+      seen.add(m.request_id);
+      if (m.sender_role === "customer") awaiting.add(m.request_id);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <AdminHeading
         eyebrow="Permintaan"
         title="Permintaan Titip Beli"
-        description="Permintaan dari form website. Hubungi pelanggan lewat WhatsApp, kirim penawaran, lalu perbarui statusnya."
+        description="Permintaan dari form website. Buka permintaan untuk melihat foto barang, membalas chat, dan memperbarui status. Pesanan tamu dihubungi lewat WhatsApp atau email."
       />
 
       <nav className="flex flex-wrap gap-2">
@@ -58,89 +70,31 @@ export default async function RequestsPage({ searchParams }: PageProps<"/admin/r
       <div className="space-y-3">
         {requests?.map((r) => {
           const items = (Array.isArray(r.items) ? r.items : []) as unknown as RequestItem[];
-          const waNumber = r.whatsapp.replace(/[^0-9]/g, "").replace(/^0/, "62");
           return (
-            <details key={r.id} className="group card-float rounded-[22px]">
-              <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 p-5 [&::-webkit-details-marker]:hidden">
-                <span className="font-mono text-sm font-bold text-ink-900">{r.code}</span>
-                <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLES[r.status]}`}>
-                  {REQUEST_STATUS_LABELS[r.status]}
-                </span>
-                <span className="text-sm font-medium text-ink-800">{r.full_name}</span>
-                <span className="text-sm text-silver-600">
-                  {r.origin_country} → {r.destination_country} · {items.length} barang ·{" "}
-                  {r.shipping_method === "handcarry" ? "Handcarry" : "Reguler"}
-                </span>
-                <span className="ml-auto text-xs text-silver-500">
-                  {new Date(r.created_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
-                </span>
-              </summary>
-
-              <div className="grid gap-6 border-t border-silver-200 p-5 md:grid-cols-[1.5fr_1fr]">
-                <div className="space-y-5 text-sm">
-                  <div>
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-silver-500">Barang</p>
-                    <ol className="space-y-3">
-                      {items.map((it, i) => (
-                        <li key={i} className="rounded-xl bg-silver-50 p-3">
-                          <p className="font-semibold text-ink-900">
-                            {it.quantity}× {it.name}
-                          </p>
-                          {it.url && (
-                            <a href={it.url} target="_blank" rel="noopener noreferrer" className="break-all text-brand-700 underline">
-                              {it.url}
-                            </a>
-                          )}
-                          {it.description && <p className="mt-1 whitespace-pre-line text-silver-600">{it.description}</p>}
-                          {it.budget && <p className="mt-1 text-silver-600">Budget: {it.budget}</p>}
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                  <dl className="grid grid-cols-[140px_1fr] gap-x-4 gap-y-2">
-                    <dt className="text-silver-500">WhatsApp</dt>
-                    <dd>
-                      <a href={`https://wa.me/${waNumber}`} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline">
-                        {formatPhone(r.whatsapp)}
-                      </a>
-                    </dd>
-                    {r.email && (
-                      <>
-                        <dt className="text-silver-500">Email</dt>
-                        <dd>{r.email}</dd>
-                      </>
-                    )}
-                    <dt className="text-silver-500">Domisili</dt>
-                    <dd>{r.domicile_city}</dd>
-                    <dt className="text-silver-500">Pengiriman</dt>
-                    <dd>{SHIPPING_LABEL[r.shipping_method]}</dd>
-                    <dt className="text-silver-500">Serah terima</dt>
-                    <dd>{HANDOVER_LABEL[r.handover_method]}</dd>
-                    {r.delivery_address && (
-                      <>
-                        <dt className="text-silver-500">Alamat</dt>
-                        <dd className="whitespace-pre-line">{r.delivery_address}</dd>
-                      </>
-                    )}
-                    {r.meetup_location && (
-                      <>
-                        <dt className="text-silver-500">Lokasi ketemuan</dt>
-                        <dd>{r.meetup_location}</dd>
-                      </>
-                    )}
-                    {r.notes && (
-                      <>
-                        <dt className="text-silver-500">Catatan pelanggan</dt>
-                        <dd className="whitespace-pre-line">{r.notes}</dd>
-                      </>
-                    )}
-                  </dl>
-                </div>
-                <div className="rounded-xl bg-silver-50 p-4">
-                  <StatusForm id={r.id} status={r.status} staffNotes={r.staff_notes} />
-                </div>
-              </div>
-            </details>
+            <Link
+              key={r.id}
+              href={`/admin/requests/${r.code}`}
+              className="card-float flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[22px] p-5 transition hover:-translate-y-0.5"
+            >
+              <span className="font-mono text-sm font-bold text-ink-900">{r.code}</span>
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLES[r.status]}`}>
+                {REQUEST_STATUS_LABELS[r.status]}
+              </span>
+              {awaiting.has(r.id) && (
+                <span className="rounded-full bg-brand-gradient px-2.5 py-0.5 text-xs font-bold text-ink-900">Menunggu balasan</span>
+              )}
+              <span className="text-sm font-medium text-ink-800">
+                {r.full_name}
+                {!r.user_id && <span className="ml-1.5 text-xs font-normal text-silver-500">(tamu)</span>}
+              </span>
+              <span className="text-sm text-silver-600">
+                {r.origin_country} → {r.destination_country} · {items.length} barang ·{" "}
+                {r.shipping_method === "handcarry" ? "Handcarry" : "Reguler"}
+              </span>
+              <span className="ml-auto text-xs text-silver-500">
+                {new Date(r.created_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
+              </span>
+            </Link>
           );
         })}
       </div>

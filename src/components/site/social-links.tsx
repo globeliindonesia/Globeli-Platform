@@ -1,5 +1,5 @@
 import type { ContactLink } from "@/lib/settings";
-import { IconFacebook, IconInstagram, IconMail, IconTiktok, IconWhatsapp, IconYoutube } from "./icons";
+import { IconFacebook, IconInstagram, IconMail, IconThreads, IconTiktok, IconWhatsapp, IconYoutube } from "./icons";
 
 const ICONS = {
   whatsapp: IconWhatsapp,
@@ -7,6 +7,7 @@ const ICONS = {
   instagram_url: IconInstagram,
   tiktok_url: IconTiktok,
   facebook_url: IconFacebook,
+  threads_url: IconThreads,
   youtube_url: IconYoutube,
 } as const;
 

@@ -7,6 +7,7 @@ import {
   IconFacebook,
   IconInstagram,
   IconMail,
+  IconThreads,
   IconTiktok,
   IconWhatsapp,
   IconYoutube,
@@ -14,9 +15,10 @@ import {
 import { updateSettings, type SettingsState } from "./actions";
 
 const SOCIAL_FIELDS = [
-  { name: "instagram_url", label: "Instagram", icon: IconInstagram, placeholder: "https://instagram.com/borderlink" },
   { name: "tiktok_url", label: "TikTok", icon: IconTiktok, placeholder: "https://tiktok.com/@borderlink" },
+  { name: "instagram_url", label: "Instagram", icon: IconInstagram, placeholder: "https://instagram.com/borderlink" },
   { name: "facebook_url", label: "Facebook", icon: IconFacebook, placeholder: "https://facebook.com/borderlink" },
+  { name: "threads_url", label: "Threads", icon: IconThreads, placeholder: "https://threads.net/@borderlink" },
   { name: "youtube_url", label: "YouTube", icon: IconYoutube, placeholder: "https://youtube.com/@borderlink" },
 ] as const;
 

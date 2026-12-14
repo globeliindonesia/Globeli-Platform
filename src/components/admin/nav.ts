@@ -28,6 +28,14 @@ export const NAV_ITEMS: readonly NavItem[] = [
     ready: true,
   },
   {
+    href: "/admin/customers",
+    label: "Pelanggan",
+    description: "Akun pelanggan, ganti email",
+    icon: "☺",
+    roles: ["admin", "editor"],
+    ready: true,
+  },
+  {
     href: "/admin/content",
     label: "Konten",
     description: "Halaman, banner, artikel",

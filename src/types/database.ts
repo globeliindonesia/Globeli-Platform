@@ -234,6 +234,7 @@ export type Database = {
           status: Database["public"]["Enums"]["request_status"];
           updated_at: string;
           user_id: string | null;
+          photo_folder: string | null;
           whatsapp: string;
         };
         Insert: {
@@ -258,6 +259,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["request_status"];
           updated_at?: string;
           user_id?: string | null;
+          photo_folder?: string | null;
           whatsapp: string;
         };
         Update: {
@@ -282,6 +284,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["request_status"];
           updated_at?: string;
           user_id?: string | null;
+          photo_folder?: string | null;
           whatsapp?: string;
         };
         Relationships: [
@@ -301,6 +304,69 @@ export type Database = {
           },
         ];
       };
+      email_change_requests: {
+        Row: {
+          created_at: string;
+          customer_id: string;
+          id: string;
+          new_email: string;
+          old_email: string | null;
+          reason: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          status: "pending" | "approved" | "rejected";
+        };
+        Insert: {
+          created_at?: string;
+          customer_id: string;
+          id?: string;
+          new_email: string;
+          old_email?: string | null;
+          reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: "pending" | "approved" | "rejected";
+        };
+        Update: {
+          created_at?: string;
+          customer_id?: string;
+          id?: string;
+          new_email?: string;
+          old_email?: string | null;
+          reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: "pending" | "approved" | "rejected";
+        };
+        Relationships: [];
+      };
+      request_messages: {
+        Row: {
+          body: string;
+          created_at: string;
+          id: string;
+          request_id: string;
+          sender_id: string | null;
+          sender_role: "customer" | "staff";
+        };
+        Insert: {
+          body: string;
+          created_at?: string;
+          id?: string;
+          request_id: string;
+          sender_id?: string | null;
+          sender_role: "customer" | "staff";
+        };
+        Update: {
+          body?: string;
+          created_at?: string;
+          id?: string;
+          request_id?: string;
+          sender_id?: string | null;
+          sender_role?: "customer" | "staff";
+        };
+        Relationships: [];
+      };
       site_settings: {
         Row: {
           contact_email: string | null;
@@ -308,6 +374,7 @@ export type Database = {
           facebook_url: string | null;
           id: number;
           instagram_url: string | null;
+          threads_url: string | null;
           tiktok_url: string | null;
           updated_at: string;
           whatsapp: string | null;
@@ -319,6 +386,7 @@ export type Database = {
           facebook_url?: string | null;
           id?: number;
           instagram_url?: string | null;
+          threads_url?: string | null;
           tiktok_url?: string | null;
           updated_at?: string;
           whatsapp?: string | null;
@@ -330,6 +398,7 @@ export type Database = {
           facebook_url?: string | null;
           id?: number;
           instagram_url?: string | null;
+          threads_url?: string | null;
           tiktok_url?: string | null;
           updated_at?: string;
           whatsapp?: string | null;
@@ -375,7 +444,10 @@ export type Database = {
       };
     };
     Views: { [_ in never]: never };
-    Functions: { [_ in never]: never };
+    Functions: {
+      claim_guest_requests: { Args: Record<PropertyKey, never>; Returns: number };
+      review_email_change: { Args: { p_request_id: string; p_approve: boolean }; Returns: undefined };
+    };
     Enums: {
       app_role: "admin" | "editor" | "viewer";
       handover_method: "delivery" | "meetup";
@@ -404,6 +476,8 @@ export type Country = PublicSchema["Tables"]["countries"]["Row"];
 export type Customer = PublicSchema["Tables"]["customers"]["Row"];
 export type CustomerPhone = PublicSchema["Tables"]["customer_phones"]["Row"];
 export type CustomerAddress = PublicSchema["Tables"]["customer_addresses"]["Row"];
+export type RequestMessage = PublicSchema["Tables"]["request_messages"]["Row"];
+export type EmailChangeRequest = PublicSchema["Tables"]["email_change_requests"]["Row"];
 export type SiteSettings = PublicSchema["Tables"]["site_settings"]["Row"];
 export type ShoppingRequest = PublicSchema["Tables"]["shopping_requests"]["Row"];
 export type RequestStatus = PublicSchema["Enums"]["request_status"];
@@ -418,7 +492,11 @@ export const HANDOVER_METHODS: readonly HandoverMethod[] = ["delivery", "meetup"
 export type RequestItem = {
   name: string;
   url: string | null;
+  /** Colour, size, model… */
+  variant?: string | null;
   description: string | null;
   quantity: number;
   budget: string | null;
+  /** Storage paths in bucket request-photos (1–5). Older requests have none. */
+  photos?: string[];
 };

@@ -75,6 +75,11 @@ export async function confirmPhoneCode(phoneId: unknown, code: unknown): Promise
   const row = await ownPhone(userId, phoneId);
   if (!row) return { error: "Nomor tidak ditemukan." };
   const res = await checkPhoneCode(userId, row.id, row.phone, code);
-  if (res.ok) revalidatePath("/akun", "layout");
+  if (res.ok) {
+    // Guest orders made with this (primary) number now show up in the account.
+    const supabase = await createClient();
+    await supabase.rpc("claim_guest_requests");
+    revalidatePath("/akun", "layout");
+  }
   return res;
 }
