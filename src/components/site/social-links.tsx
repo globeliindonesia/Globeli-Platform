@@ -23,20 +23,20 @@ export function SocialLinks({
 }) {
   const base =
     tone === "dark"
-      ? "border-white/15 bg-white/[0.06] text-white/80 hover:border-transparent hover:text-white"
+      ? "border-white/30 bg-white/10 text-white hover:border-transparent hover:text-white"
       : "border-silver-300 bg-white text-ink-800 hover:border-transparent hover:text-white";
   return (
     <ul className={`flex flex-wrap gap-2.5 ${className}`}>
       {links.map(({ key, label, href }) => {
         const Icon = ICONS[key];
         if (!href) {
-          // Not filled in the CMS yet: show the icon, not clickable.
+          // Not filled in the CMS yet: same look, just not clickable.
           return (
             <li key={key}>
               <span
                 aria-label={`${label} (segera)`}
                 title={`${label} (segera)`}
-                className={`flex h-11 w-11 items-center justify-center rounded-full border opacity-40 ${base}`}
+                className={`flex h-11 w-11 cursor-default items-center justify-center rounded-full border ${base}`}
               >
                 <Icon className="h-[18px] w-[18px]" />
               </span>

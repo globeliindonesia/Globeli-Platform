@@ -144,7 +144,7 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 - Customer service: `inquiries` (anon/authenticated insert only, max 5 per contact per hour via trigger; staff read/update)
   and `inquiry_replies` (staff only). Request flow has 5 steps: kirim → diskusi (status `discussing`) → penawaran → bayar → sampai.
 - Routes serve **whole countries**: visuals use ISO alpha-3 codes (`iso3()`: SGP, TWN, AUS, IDN), never airports or cities.
-- Footer always shows email, TikTok, Instagram, Facebook, Threads, YouTube icons (dimmed until set in CMS → Pengaturan).
+- Footer always shows email, TikTok, Instagram, Facebook, Threads, YouTube icons (not clickable until set in CMS → Pengaturan).
 - Roles live in `public.profiles.role` (enum `app_role`): `admin`, `editor`, `viewer`.
   - `admin`: everything, incl. `/admin/users` and `/admin/settings`
   - `editor`: content, products, media

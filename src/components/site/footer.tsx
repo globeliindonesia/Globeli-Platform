@@ -23,7 +23,7 @@ export async function SiteFooter() {
               {SITE.company} membantu orang Indonesia belanja lintas negara, dari {formatList(SITE.routes)} ke
               Indonesia, dan dari Indonesia untuk diaspora di luar negeri.
             </p>
-            <p className="mt-8 text-[11px] font-semibold uppercase tracking-[0.3em] text-white/40">Hubungi kami</p>
+            <p className="mt-8 text-xs font-bold uppercase tracking-[0.3em] text-white">Hubungi kami</p>
             <SocialLinks links={links} className="mt-4" />
           </div>
 
