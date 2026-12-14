@@ -70,7 +70,7 @@ function Hero({ routeNames }: { routeNames: string }) {
 
           <div className="mt-9 flex flex-wrap items-center gap-3">
             <Link href="/titip-beli" className="btn-accent px-7 py-3.5 text-base">
-              Mulai Titip Beli
+              Mau Beli Apa?
               <IconArrowRight className="h-5 w-5" />
             </Link>
             <Link href="/katalog" className="btn-secondary px-6 py-3.5 text-base">
