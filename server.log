@@ -1,9 +1,0 @@
-▲ Next.js 16.5.1
-- Local:         http://localhost:3100
-- Network:       http://192.0.2.2:3100
-✓ Ready in 80ms
-✓ Running next.config.ts took 24ms
-Failed to load site settings TypeError: fetch failed
-Failed to load countries TypeError: fetch failed
-Failed to load site settings TypeError: fetch failed
-Failed to load countries TypeError: fetch failed
