@@ -26,10 +26,10 @@ export function switchCountry(values: AddressValues, next: SupportedCountry): Pa
   return patch;
 }
 
-/** Indonesia / Singapura / Taiwan / Australia segmented control. */
+/** Indonesia / Singapura / Taiwan / Australia / Hong Kong segmented control. */
 export function CountryTabs({ value, onChange }: { value: SupportedCountry; onChange: (c: SupportedCountry) => void }) {
   return (
-    <div role="radiogroup" aria-label="Negara" className="grid grid-cols-2 gap-1.5 rounded-2xl bg-silver-100 p-1.5 sm:grid-cols-4">
+    <div role="radiogroup" aria-label="Negara" className="grid grid-cols-3 gap-1.5 rounded-2xl bg-silver-100 p-1.5 sm:grid-cols-5">
       {SUPPORTED_COUNTRIES.map((code) => {
         const active = code === value;
         return (
@@ -43,7 +43,7 @@ export function CountryTabs({ value, onChange }: { value: SupportedCountry; onCh
               active ? "bg-white text-ink-900 shadow-[0_8px_20px_-12px_rgba(22,22,23,0.45)]" : "text-silver-600 hover:text-ink-900"
             }`}
           >
-            <span className={`font-mono text-[11px] ${active ? "text-brand-600" : "text-silver-500"}`}>{code}</span>
+            <span className={`hidden font-mono text-[11px] lg:inline ${active ? "text-brand-600" : "text-silver-500"}`}>{code}</span>
             {ADDRESS_FORMATS[code].name}
           </button>
         );

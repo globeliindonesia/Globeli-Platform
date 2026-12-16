@@ -7,7 +7,7 @@ import { handoverAirport } from "@/lib/airports";
 import { HOME_COUNTRY } from "@/lib/countries";
 import { getCustomerId } from "@/lib/customer";
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
-import { formatAddress, formatPhone, isSupportedCountry, toE164, validateAddress } from "@/lib/intl-formats";
+import { formatAddress, formatPhone, isSupportedCountry, toE164, usesPostalCode, validateAddress } from "@/lib/intl-formats";
 import { getSiteSettings } from "@/lib/settings";
 import { SITE } from "@/lib/site";
 import { MAX_ITEMS, MAX_PHOTOS } from "./constants";
@@ -179,7 +179,7 @@ export async function submitRequest(_prev: RequestFormState, formData: FormData)
         const keys = ["address", "address_line2", "district", "city", "province", "postal_code"] as const;
         const { errors: aErr, values } = validateAddress(addrCountry, Object.fromEntries(keys.map((k) => [k, str(raw[k])])));
         if (!values.address) aErr.address ??= "Isi alamat.";
-        if (!values.postal_code) aErr.postal_code ??= "Isi kode pos.";
+        if (!values.postal_code && usesPostalCode(addrCountry)) aErr.postal_code ??= "Isi kode pos.";
         for (const [k, m] of Object.entries(aErr)) errors[`addr.${k}`] = m;
         address = `${fullName}, ${formatAddress(addrCountry, values)}`;
         city = values.city ?? values.district ?? "";

@@ -1,10 +1,10 @@
 /**
  * Phone numbers and postal addresses for the countries we serve: Indonesia plus the
- * open routes Singapura, Taiwan, Australia (always in that order). Shared by client
+ * open routes Singapura, Taiwan, Australia, Hong Kong (always in that order). Shared by client
  * forms and Server Actions, so it has no server-only imports.
  */
 
-export const SUPPORTED_COUNTRIES = ["ID", "SG", "TW", "AU"] as const;
+export const SUPPORTED_COUNTRIES = ["ID", "SG", "TW", "AU", "HK"] as const;
 export type SupportedCountry = (typeof SUPPORTED_COUNTRIES)[number];
 
 export const isSupportedCountry = (v: unknown): v is SupportedCountry =>
@@ -28,6 +28,7 @@ export const PHONE_COUNTRIES: PhoneCountry[] = [
   { code: "SG", name: "Singapura", dial: "65", example: "8123 4567", pattern: /^[3689]\d{7}$/, groups: [4, 4] },
   { code: "TW", name: "Taiwan", dial: "886", example: "912 345 678", pattern: /^9\d{8}$/, groups: [3, 3, 3] },
   { code: "AU", name: "Australia", dial: "61", example: "412 345 678", pattern: /^4\d{8}$/, groups: [3, 3, 3] },
+  { code: "HK", name: "Hong Kong", dial: "852", example: "5123 4567", pattern: /^[4-9]\d{7}$/, groups: [4, 4] },
 ];
 
 export const phoneCountry = (code: string) => PHONE_COUNTRIES.find((c) => c.code === code) ?? PHONE_COUNTRIES[0];
@@ -53,7 +54,7 @@ export function toE164(country: string, raw: string): string | null {
 export function parseE164(phone: string | null | undefined): { country: SupportedCountry; national: string } | null {
   if (!phone?.startsWith("+")) return null;
   const digits = phone.slice(1);
-  // Longest dial code first (886 before 61/62/65).
+  // Longest dial code first (886/852 before 61/62/65).
   const match = [...PHONE_COUNTRIES].sort((a, b) => b.dial.length - a.dial.length).find((c) => digits.startsWith(c.dial));
   return match ? { country: match.code, national: digits.slice(match.dial.length) } : null;
 }
@@ -120,6 +121,8 @@ export const AU_STATES = [
   "South Australia (SA)", "Tasmania (TAS)", "Australian Capital Territory (ACT)", "Northern Territory (NT)",
 ];
 
+export const HK_REGIONS = ["Hong Kong Island", "Kowloon", "New Territories"];
+
 export const ADDRESS_FORMATS: Record<SupportedCountry, AddressFormat> = {
   ID: {
     country: "ID",
@@ -173,7 +176,25 @@ export const ADDRESS_FORMATS: Record<SupportedCountry, AddressFormat> = {
       { key: "postal_code", label: "Postcode", placeholder: "2150", required: true, half: true },
     ],
   },
+  HK: {
+    country: "HK",
+    name: "Hong Kong",
+    // Hong Kong has no postal codes; the field is not shown.
+    postal: /^$/,
+    postalError: "",
+    fixedCity: "Hong Kong",
+    fields: [
+      { key: "address_line2", label: "Flat, lantai, blok & gedung", placeholder: "Flat A, 12/F, Block 3, Sino Centre", required: true, hint: "Hong Kong tidak memakai kode pos." },
+      { key: "address", label: "Nomor & nama jalan", placeholder: "582 Nathan Road", required: true },
+      { key: "district", label: "Distrik", placeholder: "Mong Kok", required: true, half: true },
+      { key: "province", label: "Wilayah", required: true, options: HK_REGIONS, half: true },
+    ],
+  },
 };
+
+/** False for countries without postal codes (Hong Kong). */
+export const usesPostalCode = (country: SupportedCountry) =>
+  ADDRESS_FORMATS[country].fields.some((f) => f.key === "postal_code");
 
 export type AddressValues = Partial<Record<AddressKey, string | null>>;
 
@@ -225,6 +246,8 @@ export function formatAddress(country: string | null, v: AddressValues): string 
         [v.district, v.province?.match(/\((\w+)\)/)?.[1] ?? v.province, v.postal_code].filter(Boolean).join(" "),
         "Australia",
       ].filter(Boolean).join(", ");
+    case "HK":
+      return [...parts(["address_line2", "address", "district", "province"]), "Hong Kong"].join(", ");
     default:
       return [...parts(["address", "address_line2", "district", "city", "province"]), v.postal_code].filter(Boolean).join(", ");
   }

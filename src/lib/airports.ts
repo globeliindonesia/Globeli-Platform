@@ -9,6 +9,7 @@ export const HANDOVER_AIRPORTS: Record<string, { name: string; short: string }> 
   SG: { name: "Bandara Changi (SIN), Singapura", short: "Bandara Changi" },
   TW: { name: "Bandara Internasional Taoyuan (TPE), Taiwan", short: "Bandara Taoyuan" },
   AU: { name: "Bandara Sydney Kingsford Smith (SYD), Australia", short: "Bandara Sydney" },
+  HK: { name: "Bandara Internasional Hong Kong (HKG), Chek Lap Kok", short: "Bandara Hong Kong" },
 };
 
 export const handoverAirport = (countryCode: string) => HANDOVER_AIRPORTS[countryCode] ?? null;

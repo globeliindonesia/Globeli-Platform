@@ -10,6 +10,7 @@ import {
   MAX_PHONES,
   isSupportedCountry,
   toE164,
+  usesPostalCode,
   validateAddress,
   type AddressKey,
 } from "@/lib/intl-formats";
@@ -103,7 +104,7 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
     const { errors: addrErrors, values } = validateAddress(country, input);
     // Every saved address must be complete.
     for (const f of ["address", "postal_code"] as const) {
-      if (!values[f]) addrErrors[f] ??= f === "address" ? "Isi alamat." : "Isi kode pos.";
+      if (!values[f] && (f === "address" || usesPostalCode(country))) addrErrors[f] ??= f === "address" ? "Isi alamat." : "Isi kode pos.";
     }
     if (values.address && values.address.length < 5) addrErrors.address ??= "Alamat terlalu pendek.";
     for (const [k, msg] of Object.entries(addrErrors)) errors[prefix + k] = msg;

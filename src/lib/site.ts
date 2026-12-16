@@ -4,12 +4,12 @@ export const SITE = {
   brand: "b'OrderLink",
   tagline: "Shop Beyond Borders",
   /** Open routes for static copy (metadata etc.). Live pages read public.countries. Order: SG, TW, AU. */
-  routes: ["Singapura", "Taiwan", "Australia"],
+  routes: ["Singapura", "Taiwan", "Australia", "Hong Kong"],
   description:
-    "Barang yang sulit dicari atau telat masuk Indonesia? Kami belikan dari Singapura, Taiwan, dan Australia lalu kirim ke rumah Anda. Diaspora di luar negeri juga bisa titip beli produk Indonesia. Harga all-in termasuk ongkir.",
+    "Barang yang sulit dicari atau telat masuk Indonesia? Kami belikan dari Singapura, Taiwan, Australia, dan Hong Kong lalu kirim ke rumah Anda. Diaspora di luar negeri juga bisa titip beli produk Indonesia. Harga all-in termasuk ongkir.",
 } as const;
 
-/** "Singapura, Taiwan, dan Australia" */
+/** "Singapura, Taiwan, Australia, dan Hong Kong" */
 export function formatList(items: readonly string[]): string {
   return new Intl.ListFormat("id", { type: "conjunction" }).format(items);
 }

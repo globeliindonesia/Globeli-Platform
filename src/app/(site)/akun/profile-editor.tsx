@@ -218,7 +218,7 @@ export function ProfileEditor({
                     label={i === 0 ? "Nomor HP utama (WhatsApp)" : "Nomor HP cadangan"}
                     optional={i > 0}
                     error={err[`phones.${i}`]}
-                    hint={i === 0 ? "Indonesia, Singapura, Taiwan, atau Australia." : undefined}
+                    hint={i === 0 ? "Indonesia, Singapura, Taiwan, Australia, atau Hong Kong." : undefined}
                     as="div"
                   >
                     <div className="flex gap-2">
@@ -303,7 +303,7 @@ export function ProfileEditor({
           <div>
             <h2 className="font-display text-xl font-bold text-ink-900">Alamat pengiriman</h2>
             <p className="mt-1 text-sm text-silver-600">
-              Simpan hingga {MAX_ADDRESSES} alamat di Indonesia, Singapura, Taiwan, atau Australia. Pilih saat mengirim
+              Simpan hingga {MAX_ADDRESSES} alamat di Indonesia, Singapura, Taiwan, Australia, atau Hong Kong. Pilih saat mengirim
               permintaan.
             </p>
           </div>

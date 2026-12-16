@@ -392,7 +392,7 @@ function Shipping() {
         </div>
 
         <p data-reveal className="mt-8 text-center text-sm text-white/50">
-          Ambil langsung hanya di bandara tujuan dan hanya untuk Handcarry: Soekarno-Hatta di Indonesia, Changi di Singapura, Taoyuan di Taiwan, Sydney di Australia. Pengiriman ekspedisi selalu diantar ke alamat Anda. Semua pembayaran lunas di awal, tidak ada COD.
+          Ambil langsung hanya di bandara tujuan dan hanya untuk Handcarry: Soekarno-Hatta di Indonesia, Changi di Singapura, Taoyuan di Taiwan, Sydney di Australia, Chek Lap Kok di Hong Kong. Pengiriman ekspedisi selalu diantar ke alamat Anda. Semua pembayaran lunas di awal, tidak ada COD.
         </p>
       </div>
     </section>
@@ -497,7 +497,7 @@ function Routes({
           description="Setiap rute mencakup seluruh negeri, bukan hanya satu kota, dan berjalan dua arah: belanja dari luar negeri ke Indonesia, atau kirim produk Indonesia untuk diaspora."
         />
 
-        <div className="mt-16 grid gap-6 lg:grid-cols-3">
+        <div className={`mt-16 grid gap-6 ${routes.length % 3 === 0 ? "lg:grid-cols-3" : "md:grid-cols-2"}`}>
           {routes.map((r, i) => {
             return (
               <div key={r.code} data-reveal="tilt" style={delay(i * 130)}>
@@ -702,7 +702,7 @@ function Faq({ routeNames, upcoming }: { routeNames: string; upcoming: string[] 
     },
     {
       q: "Bisakah saya mengambil barang langsung?",
-      a: "Bisa, khusus layanan Handcarry, dan hanya di bandara tujuan: Soekarno-Hatta (Indonesia), Changi (Singapura), Taoyuan (Taiwan), atau Sydney (Australia). Pilih “Ambil di bandara” di form; waktu dan titik temunya kami atur bersama sesuai jadwal penerbangan tim. Kalau tidak bisa ke bandara, pilih “Diteruskan ke ekspedisi lokal”: dari bandara kami kirim ke alamat Anda. Ini bukan COD, pembayaran tetap lunas di awal. Pengiriman reguler lewat ekspedisi selalu diantar ke alamat Anda.",
+      a: "Bisa, khusus layanan Handcarry, dan hanya di bandara tujuan: Soekarno-Hatta (Indonesia), Changi (Singapura), Taoyuan (Taiwan), Sydney (Australia), atau Chek Lap Kok (Hong Kong). Pilih “Ambil di bandara” di form; waktu dan titik temunya kami atur bersama sesuai jadwal penerbangan tim. Kalau tidak bisa ke bandara, pilih “Diteruskan ke ekspedisi lokal”: dari bandara kami kirim ke alamat Anda. Ini bukan COD, pembayaran tetap lunas di awal. Pengiriman reguler lewat ekspedisi selalu diantar ke alamat Anda.",
     },
     {
       q: "Barang apa yang tidak bisa dikirim?",
