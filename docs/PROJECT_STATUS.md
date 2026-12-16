@@ -72,14 +72,20 @@ _Last updated: 2026-12-16. Update this file whenever infrastructure, schema or s
 
 | What | URL |
 |---|---|
-| Production (Vercel) | https://globeli-platform.vercel.app |
+| Live site + CMS (Vercel, branch `claude/borderlink-website`) | https://borderlinkdevelopment.vercel.app (CMS at `/login`) |
+| Production (Vercel, branch `main`) | https://globeli-platform.vercel.app |
 | Supabase API | https://ubxqvrwxuczhtxmoqddo.supabase.co |
 | Supabase dashboard | https://supabase.com/dashboard/project/ubxqvrwxuczhtxmoqddo |
 | Vercel dashboard | https://vercel.com/globeliindonesia-8598/globeli-platform |
 
 Vercel Authentication (deployment protection) was **turned off** on 2026-12-14 at the owner's request: every
-`*.vercel.app` URL, previews included, is public. Stable preview URL for the working branch:
-https://globeli-platform-git-claude-border-1c4bbf-globeliindonesia-8598.vercel.app (CMS at `/login`).
+`*.vercel.app` URL, previews included, is public.
+
+**The link the owner uses and shares is https://borderlinkdevelopment.vercel.app** (added 2026-12-16; the owner
+wants no "claude" or "globeliindonesia" in the URL). It is a project domain bound to the git branch
+`claude/borderlink-website`, so it always serves that branch's latest deployment. When the work is merged to `main`
+(owner approval needed), move the domain to production in Vercel → Project → Settings → Domains (clear the branch).
+The long branch URL https://globeli-platform-git-claude-border-1c4bbf-globeliindonesia-8598.vercel.app still works.
 
 ### How the pieces connect
 
@@ -105,6 +111,7 @@ Set in Vercel for **Production, Preview and Development**:
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | plain | Supabase API URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | plain | Supabase publishable key (`sb_publishable_…`). Safe in the browser **because every table has RLS** |
+| `NEXT_PUBLIC_SITE_URL` | plain | `https://borderlinkdevelopment.vercel.app` (Production + Preview). Public base URL for referral links, email links, the OAuth return URL and `metadataBase`. Inlined at build time: redeploy after changing it. Without it the code falls back to `VERCEL_PROJECT_PRODUCTION_URL` |
 
 Not set yet (add only when a feature needs it):
 
@@ -282,12 +289,12 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
      secret into Supabase → Authentication → Sign In / Providers → Google.
    - Meta for Developers → create app → Facebook Login → Valid OAuth Redirect URI: the same
      Supabase callback URL. Paste App ID + App Secret into Supabase → Providers → Facebook.
-   - Supabase → Authentication → URL Configuration: Site URL = production URL; Redirect URLs:
-     `https://globeli-platform.vercel.app/**`, `https://*-globeliindonesia-8598.vercel.app/**`,
-     `http://localhost:3000/**` (and the custom domain later).
+   - Supabase → Authentication → URL Configuration: Site URL = `https://borderlinkdevelopment.vercel.app`;
+     Redirect URLs: `https://borderlinkdevelopment.vercel.app/**`, `https://globeli-platform.vercel.app/**`,
+     `https://*-globeliindonesia-8598.vercel.app/**`, `http://localhost:3000/**` (and the custom domain later).
 4. **Make the GitHub repo private**: GitHub → repo Settings → General → Danger Zone →
    Change visibility → Private. (It is public right now.)
-5. Log in at `https://globeli-platform.vercel.app/login` and confirm the dashboard and `/admin/users` work.
+5. Log in at `https://borderlinkdevelopment.vercel.app/login` and confirm the dashboard and `/admin/users` work.
 6. Later: custom domain (Vercel → Project → Settings → Domains), brand colours/logo.
 
 ## 6. Decisions still open (ask the owner before building)
@@ -343,7 +350,6 @@ Email and phone verification stay "sedang disiapkan" until these server-only env
 | `SUPABASE_SECRET_KEY` | Supabase → Project Settings → API keys → secret key |
 | `RESEND_API_KEY`, `EMAIL_FROM` | resend.com: add + verify the sending domain, create an API key. `EMAIL_FROM="b'OrderLink <noreply@domain>"` |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | twilio.com → Verify → create a service; enable SMS and WhatsApp channels |
-| `NEXT_PUBLIC_SITE_URL` | Optional; defaults to the Vercel production URL. Used for links in chat notification emails |
 
 Without `RESEND_API_KEY` the Titip Beli confirmation and chat notification emails are skipped silently
 (requests are still saved). Set the team inbox in CMS → Pengaturan → email to receive new-request notices.
