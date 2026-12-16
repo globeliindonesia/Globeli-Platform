@@ -20,7 +20,9 @@ Australia** (that is the `sort_order`; static copy uses `SITE.routes` + `formatL
 2. **Titip Beli** (personal shopper): customer submits a request form, staff sends an all-in
    quote, customer pays 100% upfront, staff buys and ships via **ekspedisi** (regular; DB value
    `forwarder`, never write "forwarder" in the UI) or **handcarry** (premium). Handover: ekspedisi is
-   always **delivery** to the address; **meetup (ketemuan langsung, in person) only with handcarry** (DB check constraint).
+   always **delivery** to the address. **Handcarry** ends at the destination country's airport
+   (`src/lib/airports.ts`: Soekarno-Hatta, Changi, Taoyuan, Sydney): either **"Ambil di bandara"** (DB `meetup`, only at that
+   airport, set server-side, never typed) or **"Diteruskan ke ekspedisi lokal"** (DB `delivery`). Meetup only with handcarry (DB check).
    **No COD**: every order is paid 100% upfront, including meetups. Use "COD" in the UI only to say there is none.
 Full business context: docs/PROJECT_STATUS.md section 0.
 
@@ -111,6 +113,7 @@ src/
     supabase/admin.ts         Service-role client (server-only). ONLY for OTP, setting verified_at, deleting a verified phone
     email.ts                  Server-only sendEmail() via Resend (never throws), emailLayout(), escapeHtml()
     request-photos.ts         photoUrls(): 1-hour signed URLs for item photos with the caller's session (RLS)
+    airports.ts               HANDOVER_AIRPORTS + handoverAirport(): handcarry handover airport per country
     countries.ts              getCountries(), getActiveRoutes(), iso3() country codes for visuals (whole countries, never cities); static fallback if DB is unreachable
     requests.ts               Request status labels and badge styles
   types/database.ts           Supabase generated types + helper types/constants at the bottom

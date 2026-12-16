@@ -372,7 +372,7 @@ function Shipping() {
                     atau yang Anda perlukan lebih cepat.
                   </p>
                   <ul className="mt-8 space-y-3 text-sm text-white/85">
-                    {["Ditangani pribadi, dari toko sampai tangan Anda", "Ideal untuk barang bernilai dan rapuh", "Mengikuti jadwal perjalanan tim kami"].map((p) => (
+                    {["Ditangani pribadi, dari toko sampai bandara tujuan", "Ideal untuk barang bernilai dan rapuh", "Mengikuti jadwal perjalanan tim kami"].map((p) => (
                       <li key={p} className="flex items-center gap-3">
                         <IconCheck className="h-4 w-4 text-brand-400" strokeWidth={2.4} />
                         {p}
@@ -381,8 +381,8 @@ function Shipping() {
                   </ul>
                   <Handover
                     options={[
-                      { icon: IconHome, title: "Diantar ke rumah", text: "Oleh tim kami atau kurir." },
-                      { icon: IconPin, title: "Ketemuan langsung", text: "Di titik temu yang disepakati, sudah lunas." },
+                      { icon: IconPin, title: "Ambil di bandara", text: "Langsung di bandara tujuan, misalnya Soekarno-Hatta atau Taoyuan." },
+                      { icon: IconTruck, title: "Ekspedisi lokal", text: "Dari bandara, kami teruskan ke alamat Anda." },
                     ]}
                   />
                 </div>
@@ -392,7 +392,7 @@ function Shipping() {
         </div>
 
         <p data-reveal className="mt-8 text-center text-sm text-white/50">
-          Ketemuan langsung hanya tersedia untuk layanan Handcarry. Pengiriman ekspedisi selalu diantar ke alamat Anda. Semua pembayaran dilakukan penuh di awal, tidak ada COD.
+          Ambil langsung hanya di bandara tujuan dan hanya untuk Handcarry: Soekarno-Hatta di Indonesia, Changi di Singapura, Taoyuan di Taiwan, Sydney di Australia. Pengiriman ekspedisi selalu diantar ke alamat Anda. Semua pembayaran lunas di awal, tidak ada COD.
         </p>
       </div>
     </section>
@@ -426,7 +426,7 @@ function HowItWorks() {
     { icon: IconChat, title: "Diskusi dengan tim kami", text: "Tim kami menghubungi Anda lewat WhatsApp, email, atau chat untuk membahas detail barang pesanan." },
     { icon: IconReceipt, title: "Terima penawaran all-in", text: "Setelah detail jelas, kami kirim satu harga final: barang, jasa, dan ongkir." },
     { icon: IconWallet, title: "Bayar di awal", text: "Setuju dengan penawaran? Lakukan pembayaran penuh, lalu kami belikan barangnya." },
-    { icon: IconBox, title: "Barang sampai", text: "Diantar ke alamat Anda. Untuk Handcarry, bisa juga ketemuan langsung." },
+    { icon: IconBox, title: "Barang sampai", text: "Diantar ke alamat Anda. Untuk Handcarry, bisa juga diambil langsung di bandara tujuan." },
   ];
   return (
     <section id="cara-kerja" className="scroll-mt-20 bg-silver-50 py-24 sm:py-32">
@@ -701,8 +701,8 @@ function Faq({ routeNames, upcoming }: { routeNames: string; upcoming: string[] 
       a: "Handcarry adalah layanan premium: barang dibawa langsung oleh tim Borderlink dalam perjalanan kami, bukan lewat ekspedisi. Cocok untuk barang bernilai tinggi atau rapuh. Waktunya mengikuti jadwal perjalanan tim.",
     },
     {
-      q: "Bisakah saya ketemuan langsung untuk mengambil barang?",
-      a: "Bisa, khusus untuk layanan Handcarry. Pilih “Ketemuan langsung” di form dan tulis kota atau lokasi yang Anda inginkan, lalu titik temu kami sepakati bersama. Ini bukan COD: pembayaran tetap lunas di awal, saat ketemuan Anda tinggal menerima barang. Pengiriman reguler lewat ekspedisi selalu diantar kurir ke alamat Anda.",
+      q: "Bisakah saya mengambil barang langsung?",
+      a: "Bisa, khusus layanan Handcarry, dan hanya di bandara tujuan: Soekarno-Hatta (Indonesia), Changi (Singapura), Taoyuan (Taiwan), atau Sydney (Australia). Pilih “Ambil di bandara” di form; waktu dan titik temunya kami atur bersama sesuai jadwal penerbangan tim. Kalau tidak bisa ke bandara, pilih “Diteruskan ke ekspedisi lokal”: dari bandara kami kirim ke alamat Anda. Ini bukan COD, pembayaran tetap lunas di awal. Pengiriman reguler lewat ekspedisi selalu diantar ke alamat Anda.",
     },
     {
       q: "Barang apa yang tidak bisa dikirim?",

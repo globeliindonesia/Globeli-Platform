@@ -56,7 +56,7 @@ export default async function RequestDetailPage({ params }: PageProps<"/akun/per
           <section data-reveal className="space-y-6">
             <RequestItems items={items} photoUrls={urls} />
             <div className="rounded-2xl bg-white p-5 text-sm ring-1 ring-silver-200">
-              <p className="font-semibold text-ink-900">{r.handover_method === "meetup" ? "Ketemuan langsung" : "Dikirim ke"}</p>
+              <p className="font-semibold text-ink-900">{r.handover_method === "meetup" ? "Ambil di bandara" : "Dikirim ke"}</p>
               <p className="mt-1 text-silver-600">{r.handover_method === "meetup" ? r.meetup_location : r.delivery_address}</p>
               <p className="mt-3 text-silver-600">
                 Kontak: {formatPhone(r.whatsapp)}

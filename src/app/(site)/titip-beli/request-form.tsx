@@ -1,5 +1,6 @@
 "use client";
 
+import { handoverAirport } from "@/lib/airports";
 import Link from "next/link";
 import { useActionState, useMemo, useState, type ReactNode } from "react";
 import {
@@ -68,7 +69,6 @@ export function RequestForm({ countries, account }: { countries: CountryOption[]
   const [shipping, setShipping] = useState<"forwarder" | "handcarry">("forwarder");
   const [handover, setHandover] = useState<"delivery" | "meetup">("delivery");
   const [items, setItems] = useState<Item[]>(() => [emptyItem()]);
-  const [meetup, setMeetup] = useState("");
   const [notes, setNotes] = useState("");
   const [agreed, setAgreed] = useState(false);
 
@@ -84,8 +84,10 @@ export function RequestForm({ countries, account }: { countries: CountryOption[]
 
   const countryName = countries.find((c) => c.code === country)?.name ?? "luar negeri";
 
-  // Meetup (in person, prepaid like everything else) is only possible when our team carries the item.
+  // Handcarry ends at the destination country's airport: pick up there, or a local courier delivers.
+  // Pick-up (DB "meetup", prepaid like everything else) is only possible with handcarry.
   const meetupAllowed = shipping === "handcarry";
+  const airport = handoverAirport(direction === "import" ? "ID" : country);
   function chooseShipping(value: "forwarder" | "handcarry") {
     setShipping(value);
     if (value === "forwarder") setHandover("delivery");
@@ -298,7 +300,7 @@ export function RequestForm({ countries, account }: { countries: CountryOption[]
             onSelect={() => chooseShipping("handcarry")}
             icon={<IconSuitcase className="h-5 w-5" />}
             title="Handcarry"
-            text="Dibawa langsung oleh tim kami. Bisa diantar ke rumah atau ketemuan langsung."
+            text="Dibawa langsung oleh tim kami sampai bandara tujuan. Ambil sendiri di bandara, atau kami teruskan ke ekspedisi lokal."
             badge="Premium"
           />
         </div>
@@ -311,16 +313,24 @@ export function RequestForm({ countries, account }: { countries: CountryOption[]
             selected={handover === "delivery"}
             onSelect={() => setHandover("delivery")}
             icon={<IconHome className="h-5 w-5" />}
-            title="Diantar ke rumah"
-            text={meetupAllowed ? "Diantar tim kami atau kurir sampai alamat Anda." : "Dikirim kurir atau jasa ekspedisi sampai alamat Anda."}
+            title={meetupAllowed ? "Diteruskan ke ekspedisi lokal" : "Diantar ke alamat"}
+            text={
+              meetupAllowed
+                ? `Kami bawa sampai ${airport?.short ?? "bandara tujuan"}, lalu dikirim ekspedisi lokal ke alamat Anda.`
+                : "Dikirim kurir atau jasa ekspedisi sampai alamat Anda."
+            }
           />
           <ChoiceCard
             selected={handover === "meetup"}
             onSelect={() => setHandover("meetup")}
             disabled={!meetupAllowed}
             icon={<IconPin className="h-5 w-5" />}
-            title="Ketemuan langsung"
-            text={meetupAllowed ? "Serah terima di titik temu yang disepakati. Pembayaran tetap lunas di awal." : "Hanya tersedia untuk layanan Handcarry."}
+            title="Ambil di bandara"
+            text={
+              meetupAllowed
+                ? `Serah terima langsung di ${airport?.short ?? "bandara tujuan"}. Pembayaran tetap lunas di awal.`
+                : "Hanya tersedia untuk layanan Handcarry."
+            }
             badge={meetupAllowed ? undefined : "Khusus Handcarry"}
           />
         </div>
@@ -328,16 +338,13 @@ export function RequestForm({ countries, account }: { countries: CountryOption[]
 
         <div className="mt-6">
           {handover === "meetup" ? (
-            <Field label="Kota atau lokasi ketemuan" error={err.meetup_location}>
-              <input
-                name="meetup_location"
-                value={meetup}
-                onChange={(e) => setMeetup(e.target.value)}
-                className="input"
-                placeholder="Contoh: Jakarta Selatan, atau Taipei Main Station"
-                maxLength={300}
-              />
-            </Field>
+            <div className="rounded-2xl border border-silver-200 bg-silver-50 p-4 text-sm">
+              <p className="font-semibold text-ink-900">Lokasi serah terima: {airport?.name ?? "bandara tujuan"}</p>
+              <p className="mt-1 text-silver-600">
+                Ambil langsung hanya di bandara ini. Waktu dan titik temu di bandara kami atur bersama Anda saat diskusi,
+                mengikuti jadwal penerbangan tim kami.
+              </p>
+            </div>
           ) : account ? (
             <div>
               <div className="flex items-center justify-between">

@@ -3,6 +3,7 @@
 import { randomInt } from "node:crypto";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { handoverAirport } from "@/lib/airports";
 import { HOME_COUNTRY } from "@/lib/countries";
 import { getCustomerId } from "@/lib/customer";
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
@@ -77,7 +78,6 @@ export async function submitRequest(_prev: RequestFormState, formData: FormData)
   const country = text(formData, "country");
   const shipping = text(formData, "shipping_method") as ShippingMethod;
   const handover = text(formData, "handover_method") as HandoverMethod;
-  const meetup = text(formData, "meetup_location");
   const notes = text(formData, "notes");
   const agreed = formData.get("agreed_terms") === "on";
   const photoFolder = text(formData, "photo_folder");
@@ -87,8 +87,11 @@ export async function submitRequest(_prev: RequestFormState, formData: FormData)
   if (!SHIPPING_METHODS.includes(shipping)) errors.shipping_method = "Pilih metode pengiriman.";
   if (!HANDOVER_METHODS.includes(handover)) errors.handover_method = "Pilih cara terima barang.";
   else if (handover === "meetup" && shipping !== "handcarry")
-    errors.handover_method = "Ketemuan langsung hanya tersedia untuk layanan Handcarry.";
-  if (handover === "meetup" && (meetup.length < 2 || meetup.length > 300)) errors.meetup_location = "Tulis kota atau lokasi ketemuan.";
+    errors.handover_method = "Ambil di bandara hanya tersedia untuk layanan Handcarry.";
+  // Pick-up happens only at the destination country's handover airport (set here, never typed by the customer).
+  const airport = handoverAirport(direction === "export" ? country : HOME_COUNTRY);
+  if (handover === "meetup" && !airport) errors.handover_method = "Ambil di bandara belum tersedia untuk negara ini.";
+  const meetup = handover === "meetup" && airport ? airport.name : "";
   if (notes.length > 2000) errors.notes = "Catatan terlalu panjang (maks. 2000 karakter).";
   if (!agreed) errors.agreed_terms = "Anda perlu menyetujui syarat & ketentuan.";
   if (!UUID_V4.test(photoFolder)) return { error: "Form kedaluwarsa. Muat ulang halaman lalu coba lagi." };
@@ -156,7 +159,7 @@ export async function submitRequest(_prev: RequestFormState, formData: FormData)
       else address = `${a.recipient_name}, ${formatAddress(a.country_code, a)}`;
     }
     city = a?.city ?? a?.district ?? (a?.country_code === "SG" ? "Singapore" : "");
-    if (city.length < 2) city = meetup.slice(0, 120) || "Belum diisi";
+    if (city.length < 2) city = airport?.short ?? "Belum diisi";
   } else {
     fullName = text(formData, "full_name");
     email = text(formData, "email").toLowerCase();
