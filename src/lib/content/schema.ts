@@ -83,7 +83,7 @@ export const CONTENT = {
       t("titleAccent", "Judul, bagian oranye", { max: 80 }),
       ta("intro", "Paragraf 1", { max: 400 }),
       ta("diaspora", "Paragraf 2", { max: 400, optional: true }),
-      t("ctaPrimary", "Tombol utama (ke Titip Beli)", { max: 40 }),
+      t("ctaPrimary", "Tombol utama (ke Minta Beliin)", { max: 40 }),
       t("ctaSecondary", "Tombol kedua (ke Katalog)", { max: 40 }),
       { name: "checks", label: "Poin singkat di bawah tombol", type: "strings", itemLabel: "Poin", min: 1, maxItems: 4, max: 40 },
       t("globeHint", "Petunjuk di bawah globe", { max: 120 }),
@@ -97,7 +97,7 @@ export const CONTENT = {
       ctaPrimary: "Mau Beli Apa?",
       ctaSecondary: "Lihat Katalog",
       checks: ["Harga all-in", "Dibelikan tim kami", "Ekspedisi atau handcarry"],
-      globeHint: "Geser untuk memutar globe. Klik negara untuk langsung titip beli.",
+      globeHint: "Geser untuk memutar globe. Klik negara untuk langsung minta beliin.",
     },
   }),
 
@@ -131,7 +131,7 @@ export const CONTENT = {
   "home.services": section({
     page: "Beranda",
     label: "Layanan",
-    description: "Dua kartu layanan: Katalog dan Titip Beli.",
+    description: "Dua kartu layanan: Katalog dan Minta Beliin.",
     href: "/#layanan",
     tokens: ROUTES,
     fields: [
@@ -141,10 +141,10 @@ export const CONTENT = {
       ta("katalogText", "Kartu Katalog: teks", { max: 300 }),
       { name: "katalogPoints", label: "Kartu Katalog: poin", type: "strings", itemLabel: "Poin", min: 1, maxItems: 5, max: 80 },
       t("katalogCta", "Kartu Katalog: tombol", { max: 40 }),
-      t("titipTitle", "Kartu Titip Beli: judul", { max: 60 }),
-      ta("titipText", "Kartu Titip Beli: teks", { max: 300 }),
-      { name: "titipPoints", label: "Kartu Titip Beli: poin", type: "strings", itemLabel: "Poin", min: 1, maxItems: 5, max: 80 },
-      t("titipCta", "Kartu Titip Beli: tombol", { max: 40 }),
+      t("titipTitle", "Kartu Minta Beliin: judul", { max: 60 }),
+      ta("titipText", "Kartu Minta Beliin: teks", { max: 300 }),
+      { name: "titipPoints", label: "Kartu Minta Beliin: poin", type: "strings", itemLabel: "Poin", min: 1, maxItems: 5, max: 80 },
+      t("titipCta", "Kartu Minta Beliin: tombol", { max: 40 }),
     ],
     defaults: {
       eyebrow: "Layanan",
@@ -155,11 +155,11 @@ export const CONTENT = {
       katalogText: "Barang pilihan yang kami kurasi langsung dari {negara}. Harga sudah final, termasuk ongkir ke Indonesia.",
       katalogPoints: ["Harga tetap, tanpa hitung-hitungan", "Produk dipilih dan dicek tim kami", "Pesan, bayar, tunggu di rumah"],
       katalogCta: "Lihat katalog",
-      titipTitle: "Titip Beli",
+      titipTitle: "Minta Beliin",
       titipText:
         "Ada barang incaran yang tidak ada di katalog? Kirim link atau detail barangnya. Kami belikan di negara asal dan kirim ke Anda.",
       titipPoints: ["Cukup kirim link atau deskripsi barang", "Penawaran harga all-in sebelum bayar", "Luar negeri ⇄ Indonesia, dua arah"],
-      titipCta: "Ajukan titip beli",
+      titipCta: "Ajukan Minta Beliin",
     },
   }),
 
@@ -249,8 +249,8 @@ export const CONTENT = {
           title: "Diskusi dengan tim kami",
           text: "Tim kami menghubungi Anda lewat WhatsApp, email, atau chat untuk membahas detail barang pesanan.",
         },
-        { title: "Terima penawaran all-in", text: "Setelah detail jelas, kami kirim satu harga final: barang, jasa, dan ongkir." },
-        { title: "Bayar di awal", text: "Setuju dengan penawaran? Lakukan pembayaran penuh, lalu kami belikan barangnya." },
+        { title: "Terima penawaran kami", text: "Setelah detail jelas, kami kirim satu harga final: barang, jasa, dan ongkir." },
+        { title: "Persetujuan dan pembayaran", text: "Setuju dengan penawaran? Lakukan pembayaran penuh, lalu kami belikan barangnya." },
         { title: "Barang sampai", text: "Diantar ke alamat Anda. Untuk Handcarry, bisa juga diambil langsung di bandara tujuan." },
       ],
       cta: "Ajukan permintaan sekarang",
@@ -356,15 +356,15 @@ export const CONTENT = {
     defaults: {
       eyebrow: "FAQ",
       title: "Pertanyaan yang sering diajukan.",
-      description: "Belum menemukan jawabannya? Tulis pertanyaan Anda di kolom catatan saat mengajukan titip beli.",
+      description: "Belum menemukan jawabannya? Tulis pertanyaan Anda di kolom catatan saat mengisi form Minta Beliin.",
       items: [
         {
-          q: "Apa bedanya Katalog dan Titip Beli?",
-          a: "Katalog berisi barang pilihan kami dengan harga final yang sudah termasuk ongkir, jadi Anda bisa langsung pesan. Titip Beli untuk barang lain yang Anda cari sendiri: kirim link atau deskripsinya, lalu kami beri penawaran harga.",
+          q: "Apa bedanya Katalog dan Minta Beliin?",
+          a: "Katalog berisi barang pilihan kami dengan harga final yang sudah termasuk ongkir, jadi Anda bisa langsung pesan. Minta Beliin untuk barang lain yang Anda cari sendiri: kirim link atau deskripsinya, lalu kami beri penawaran harga.",
         },
         {
           q: "Apakah harga sudah termasuk ongkos kirim?",
-          a: "Ya. Harga katalog dan penawaran titip beli adalah harga all-in: harga barang, jasa Borderlink, dan ongkos kirim. Rincian yang termasuk selalu dituliskan di penawaran sebelum Anda membayar.",
+          a: "Ya. Harga katalog dan penawaran Minta Beliin adalah harga all-in: harga barang, jasa Borderlink, dan ongkos kirim. Rincian yang termasuk selalu dituliskan di penawaran sebelum Anda membayar.",
         },
         {
           q: "Kapan saya membayar?",
@@ -407,7 +407,7 @@ export const CONTENT = {
       t("title", "Judul", { max: 80 }),
       t("titleAccent", "Judul, bagian gelap", { max: 80, optional: true }),
       ta("text", "Teks", { max: 300 }),
-      t("ctaPrimary", "Tombol utama (ke Titip Beli)", { max: 40 }),
+      t("ctaPrimary", "Tombol utama (ke Minta Beliin)", { max: 40 }),
       t("ctaSecondary", "Tombol kedua (ke Katalog)", { max: 40 }),
       t("watermark", "Tulisan besar transparan", { max: 30 }),
     ],
@@ -422,10 +422,10 @@ export const CONTENT = {
   }),
 
   "titip.intro": section({
-    page: "Titip Beli",
+    page: "Minta Beliin",
     label: "Teks samping form",
-    description: "Judul, penjelasan dan langkah di samping form titip beli.",
-    href: "/titip-beli?tamu=1",
+    description: "Judul, penjelasan dan langkah di samping form Minta Beliin.",
+    href: "/minta-beliin?tamu=1",
     fields: [
       ...heading(),
       ta("intro", "Penjelasan", { max: 400 }),
@@ -440,7 +440,7 @@ export const CONTENT = {
       },
     ],
     defaults: {
-      eyebrow: "Titip Beli",
+      eyebrow: "Minta Beliin",
       title: "Barang apa yang",
       titleAccent: "Anda cari?",
       intro:
@@ -448,8 +448,8 @@ export const CONTENT = {
       steps: [
         { title: "Kirim permintaan", text: "Sekarang, lewat form ini." },
         { title: "Diskusi dengan tim kami", text: "Kami hubungi Anda untuk membahas detail barang pesanan." },
-        { title: "Terima penawaran all-in", text: "Harga barang, jasa, dan ongkir dalam satu angka." },
-        { title: "Setuju, lalu bayar penuh", text: "Baru setelah itu kami belikan." },
+        { title: "Terima penawaran kami", text: "Harga barang, jasa, dan ongkir dalam satu angka." },
+        { title: "Persetujuan dan pembayaran", text: "Baru setelah itu kami belikan." },
         { title: "Barang sampai", text: "Diantar ke alamat. Handcarry: ambil di bandara atau lewat ekspedisi lokal." },
       ],
     },
@@ -464,15 +464,15 @@ export const CONTENT = {
     fields: [
       ...heading(),
       ta("text", "Teks", { max: 400 }),
-      t("ctaPrimary", "Tombol utama (ke Titip Beli)", { max: 40 }),
+      t("ctaPrimary", "Tombol utama (ke Minta Beliin)", { max: 40 }),
       t("ctaSecondary", "Tombol kedua (ke beranda)", { max: 40 }),
     ],
     defaults: {
       eyebrow: "Katalog b'OrderLink",
       title: "Kurasi pertama kami",
       titleAccent: "sedang disiapkan.",
-      text: "Barang pilihan dari {negara}, dengan harga final yang sudah termasuk ongkir ke Indonesia. Sambil menunggu, Anda bisa langsung titip beli barang apa pun.",
-      ctaPrimary: "Titip beli sekarang",
+      text: "Barang pilihan dari {negara}, dengan harga final yang sudah termasuk ongkir ke Indonesia. Sambil menunggu, Anda bisa langsung minta beliin barang apa pun.",
+      ctaPrimary: "Minta beliin sekarang",
       ctaSecondary: "Kembali ke beranda",
     },
   }),
@@ -503,7 +503,7 @@ export const CONTENT = {
       title: "Teman Anda mengajak belanja",
       titleAccent: "lintas negara.",
       intro:
-        "{brand} membelikan barang dari {negara}, lalu mengirimnya ke rumah Anda. Tinggal di luar negeri? Titip beli produk Indonesia juga bisa.",
+        "{brand} membelikan barang dari {negara}, lalu mengirimnya ke rumah Anda. Tinggal di luar negeri? Minta beliin produk Indonesia juga bisa.",
       benefits: [
         { title: "{poin_daftar} poin untuk Anda", text: "Masuk setelah Anda daftar dan melengkapi data diri. 1 poin = {nilai_poin}." },
         { title: "Poin dari setiap belanja", text: "1 poin setiap kelipatan {belanja_per_poin}. Pakai sebagai potongan harga kapan saja." },
@@ -545,11 +545,11 @@ export const CONTENT = {
       sections: [
         {
           title: "1. Layanan",
-          body: "{perusahaan} ({brand}) menyediakan dua layanan: Katalog, yaitu barang pilihan dengan harga final, dan Titip Beli, yaitu pembelian barang atas permintaan pelanggan dari negara asal yang dilayani.",
+          body: "{perusahaan} ({brand}) menyediakan dua layanan: Katalog, yaitu barang pilihan dengan harga final, dan Minta Beliin, yaitu pembelian barang atas permintaan pelanggan dari negara asal yang dilayani.",
         },
         {
           title: "2. Permintaan dan penawaran",
-          body: "Mengirim form titip beli tidak dikenai biaya dan tidak mengikat.\n\nSetelah memeriksa permintaan, kami mengirim penawaran harga all-in yang mencakup harga barang, jasa, dan ongkos kirim sesuai metode yang dipilih. Rincian yang termasuk dan masa berlaku penawaran dicantumkan di penawaran.\n\nKami dapat menolak permintaan, misalnya untuk barang yang dilarang atau dibatasi oleh negara asal atau tujuan.",
+          body: "Mengirim form Minta Beliin tidak dikenai biaya dan tidak mengikat.\n\nSetelah memeriksa permintaan, kami mengirim penawaran harga all-in yang mencakup harga barang, jasa, dan ongkos kirim sesuai metode yang dipilih. Rincian yang termasuk dan masa berlaku penawaran dicantumkan di penawaran.\n\nKami dapat menolak permintaan, misalnya untuk barang yang dilarang atau dibatasi oleh negara asal atau tujuan.",
         },
         {
           title: "3. Pembayaran",
@@ -596,7 +596,7 @@ export const CONTENT = {
     fields: [ta("description", "Deskripsi situs", { max: 300, hint: "Idealnya 120–160 karakter." })],
     defaults: {
       description:
-        "Barang yang sulit dicari atau telat masuk Indonesia? Kami belikan dari Singapura, Taiwan, Australia, Hong Kong, dan Jepang lalu kirim ke rumah Anda. Diaspora di luar negeri juga bisa titip beli produk Indonesia. Harga all-in termasuk ongkir.",
+        "Barang yang sulit dicari atau telat masuk Indonesia? Kami belikan dari Singapura, Taiwan, Australia, Hong Kong, dan Jepang lalu kirim ke rumah Anda. Diaspora di luar negeri juga bisa minta beliin produk Indonesia. Harga all-in termasuk ongkir.",
     },
   }),
 };

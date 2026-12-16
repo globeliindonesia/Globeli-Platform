@@ -49,7 +49,7 @@ export async function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link href="/titip-beli" className="btn-accent hidden sm:inline-flex">
+          <Link href="/minta-beliin" className="btn-accent hidden sm:inline-flex">
             Min, Beliin Ini Dong!
             <IconArrowRight className="h-4 w-4" />
           </Link>
@@ -102,7 +102,7 @@ export async function SiteHeader() {
               >
                 {kind === "customer" ? "Akun saya" : "Masuk / Daftar"}
               </Link>
-              <Link href="/titip-beli" className="btn-accent mt-2 w-full">
+              <Link href="/minta-beliin" className="btn-accent mt-2 w-full">
                 Min, Beliin Ini Dong!
               </Link>
             </div>

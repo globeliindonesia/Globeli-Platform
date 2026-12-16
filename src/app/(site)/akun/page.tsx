@@ -116,7 +116,7 @@ export default async function AccountPage() {
           <section data-reveal style={{ "--reveal-delay": "120ms" } as React.CSSProperties} className="space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-xl font-bold tracking-tight text-ink-900">Riwayat pesanan</h2>
-              <Link href="/titip-beli" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
+              <Link href="/minta-beliin" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
                 + Baru
               </Link>
             </div>
@@ -165,7 +165,7 @@ export default async function AccountPage() {
                   Pesanan dari akun ini muncul di sini, termasuk pesanan tamu dengan email atau nomor HP utama yang sudah
                   terverifikasi.
                 </p>
-                <Link href="/titip-beli" className="btn-accent mt-5">
+                <Link href="/minta-beliin" className="btn-accent mt-5">
                   Mau Beli Apa?
                   <IconArrowRight className="h-4 w-4" />
                 </Link>

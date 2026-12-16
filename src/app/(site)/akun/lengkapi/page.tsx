@@ -32,7 +32,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/akun/
             Selamat datang di <span className="text-gradient-brand">{SITE.brand}</span>.
           </h1>
           <p className="mt-3 max-w-xl text-silver-600">
-            Lengkapi data Anda sekali saja. Setelah itu form titip beli terisi otomatis dan Anda tinggal memilih alamat pengiriman.
+            Lengkapi data Anda sekali saja. Setelah itu form Minta Beliin terisi otomatis dan Anda tinggal memilih alamat pengiriman.
           </p>
         </div>
         <section data-reveal className="card-float mt-10 rounded-[28px] p-6 sm:p-10">

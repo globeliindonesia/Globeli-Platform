@@ -55,7 +55,7 @@ export default async function HomePage() {
       getContent("home.faq"),
       getContent("home.cta"),
     ]);
-  const askLink = whatsappLink(settings.whatsapp, `Halo ${SITE.brand}, apakah bisa titip beli dari/ke negara lain? Negara: `);
+  const askLink = whatsappLink(settings.whatsapp, `Halo ${SITE.brand}, apakah bisa minta beliin dari/ke negara lain? Negara: `);
 
   return (
     <>
@@ -108,7 +108,7 @@ function Hero({ routes, c, tokens }: { routes: Country[]; c: ContentOf<"home.her
           </div>
 
           <div data-reveal style={delay(380)} className="mt-9 flex flex-wrap items-center gap-3">
-            <Link href="/titip-beli" className="btn-accent px-7 py-3.5 text-base">
+            <Link href="/minta-beliin" className="btn-accent px-7 py-3.5 text-base">
               {c.ctaPrimary}
               <IconArrowRight className="h-5 w-5" />
             </Link>
@@ -138,7 +138,7 @@ function Hero({ routes, c, tokens }: { routes: Country[]; c: ContentOf<"home.her
           <div className="relative mx-auto aspect-square w-full">
             <Globe
               home={{ code: HOME_COUNTRY, name: "Indonesia" }}
-              places={routes.map((r) => ({ code: r.code, name: r.name, href: `/titip-beli?negara=${r.code}` }))}
+              places={routes.map((r) => ({ code: r.code, name: r.name, href: `/minta-beliin?negara=${r.code}` }))}
             />
           </div>
           <p className="mt-1 text-center text-xs font-medium text-silver-500">
@@ -229,7 +229,7 @@ function Services({ c, tokens }: { c: ContentOf<"home.services">; tokens: Tokens
               title={fill(c.titipTitle, tokens)}
               text={<Rich text={c.titipText} tokens={tokens} />}
               points={c.titipPoints.map((p) => fill(p, tokens))}
-              href="/titip-beli"
+              href="/minta-beliin"
               cta={c.titipCta}
             />
           </div>
@@ -459,7 +459,7 @@ function HowItWorks({ c, tokens }: { c: ContentOf<"home.how">; tokens: Tokens })
         </ol>
 
         <div data-reveal className="mt-12 text-center">
-          <Link href="/titip-beli" className="btn-primary px-7 py-3.5 text-base">
+          <Link href="/minta-beliin" className="btn-primary px-7 py-3.5 text-base">
             {c.cta}
             <IconArrowRight className="h-5 w-5" />
           </Link>
@@ -766,7 +766,7 @@ function FinalCta({ c, tokens }: { c: ContentOf<"home.cta">; tokens: Tokens }) {
                 <Rich text={c.text} tokens={tokens} strong="font-semibold text-white" />
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
-                <Link href="/titip-beli" className="btn-primary px-7 py-3.5 text-base">
+                <Link href="/minta-beliin" className="btn-primary px-7 py-3.5 text-base">
                   {c.ctaPrimary}
                   <IconArrowRight className="h-5 w-5" />
                 </Link>

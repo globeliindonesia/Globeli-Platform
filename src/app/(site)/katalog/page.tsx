@@ -36,7 +36,7 @@ export default async function CatalogPage() {
           <Rich text={c.text} tokens={tokens} />
         </p>
         <div className="mt-10 flex flex-wrap justify-center gap-3">
-          <Link href="/titip-beli" className="btn-accent px-7 py-3.5 text-base">
+          <Link href="/minta-beliin" className="btn-accent px-7 py-3.5 text-base">
             {c.ctaPrimary}
             <IconArrowRight className="h-5 w-5" />
           </Link>

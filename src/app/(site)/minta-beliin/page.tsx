@@ -12,12 +12,12 @@ import { SITE, formatList } from "@/lib/site";
 import { RequestForm, type AccountData } from "./request-form";
 
 export const metadata: Metadata = {
-  title: "Titip Beli",
+  title: "Minta Beliin",
   description:
-    `Ajukan titip beli: kirim link atau detail barang dari ${formatList(SITE.routes)}, atau dari Indonesia. Kami beri penawaran harga all-in termasuk ongkir.`,
+    `Ajukan Minta Beliin: kirim link atau detail barang dari ${formatList(SITE.routes)}, atau dari Indonesia. Kami beri penawaran harga all-in termasuk ongkir.`,
 };
 
-export default async function TitipBeliPage({ searchParams }: PageProps<"/titip-beli">) {
+export default async function MintaBeliinPage({ searchParams }: PageProps<"/minta-beliin">) {
   const { tamu, negara } = await searchParams;
   const asGuest = tamu === "1";
   const [routes, profile, c, tokens] = await Promise.all([
@@ -28,7 +28,7 @@ export default async function TitipBeliPage({ searchParams }: PageProps<"/titip-
   ]);
   // ?negara=JP preselects the route country (e.g. from the globe on the home page).
   const picked = typeof negara === "string" ? routes.find((r) => r.code === negara.toUpperCase())?.code : undefined;
-  const self = picked ? `/titip-beli?negara=${picked}` : "/titip-beli";
+  const self = picked ? `/minta-beliin?negara=${picked}` : "/minta-beliin";
   const signedIn = Boolean(profile);
   // Signed-in customers finish their profile first, then just pick saved data.
   if (profile && !profile.customer.profile_completed_at) redirect(`/akun/lengkapi?next=${encodeURIComponent(self)}`);
@@ -140,7 +140,7 @@ function Chooser({ self, picked }: { self: string; picked?: string }) {
         <p className="mt-2 flex-1 text-sm leading-relaxed text-silver-600">
           Tanpa akun. Isi nama, email, nomor WhatsApp, dan alamat lengkap di form. Kami hubungi lewat WhatsApp atau email.
         </p>
-        <Link href={`/titip-beli?tamu=1${picked ? `&negara=${picked}` : ""}`} className="btn-secondary mt-7 self-start">
+        <Link href={`/minta-beliin?tamu=1${picked ? `&negara=${picked}` : ""}`} className="btn-secondary mt-7 self-start">
           Isi form sebagai tamu
         </Link>
       </div>

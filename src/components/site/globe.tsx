@@ -75,7 +75,7 @@ const SHADES = 10;
 
 /**
  * Dotted 3D globe on a canvas: shaded land dots, open routes as arcs to Indonesia with a travelling
- * light, and HTML labels (flag + country name) that follow their country and link to the Titip Beli
+ * light, and HTML labels (flag + country name) that follow their country and link to the Minta Beliin
  * form. Drag to spin it all the way round (with inertia); it drifts back to Asia-Pacific when left
  * alone. Pauses off-screen; no automatic motion when reduced motion is on.
  */
@@ -427,7 +427,7 @@ export function Globe({ places, home, className = "" }: { places: GlobePlace[]; 
             {p.href ? (
               <Link
                 href={p.href}
-                aria-label={`Titip beli dari atau ke ${p.name}`}
+                aria-label={`Minta beliin dari atau ke ${p.name}`}
                 className={`${chip} group bg-white/95 text-ink-900 ring-silver-200 transition-colors duration-300 hover:bg-ink-900 hover:text-white hover:ring-ink-900`}
               >
                 {inner}

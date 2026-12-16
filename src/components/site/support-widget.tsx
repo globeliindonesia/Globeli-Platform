@@ -153,7 +153,7 @@ function SupportForm({ pagePath, onAgain }: { pagePath: string; onAgain: () => v
           required
           rows={3}
           maxLength={2000}
-          placeholder="Contoh: Bisa titip beli sepatu dari Taiwan? Berapa lama sampai?"
+          placeholder="Contoh: Bisa minta beliin sepatu dari Taiwan? Berapa lama sampai?"
           className="input resize-none"
         />
         {err.message && <span className="mt-1 block text-xs font-medium text-red-600">{err.message}</span>}

@@ -66,7 +66,7 @@ const isEmail = (v: string) => v.length <= 200 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.t
  */
 export async function submitRequest(_prev: RequestFormState, formData: FormData): Promise<RequestFormState> {
   // Honeypot: real visitors never fill this hidden field.
-  if (text(formData, "website")) redirect("/titip-beli/terkirim");
+  if (text(formData, "website")) redirect("/minta-beliin/terkirim");
 
   const errors: Record<string, string> = {};
   const supabase = await createClient();
@@ -240,7 +240,7 @@ export async function submitRequest(_prev: RequestFormState, formData: FormData)
     account: accountMode,
   });
 
-  redirect(`/titip-beli/terkirim?kode=${code}${accountMode ? "&akun=1" : ""}`);
+  redirect(`/minta-beliin/terkirim?kode=${code}${accountMode ? "&akun=1" : ""}`);
 }
 
 /** Confirmation to the customer and a heads-up to the team (CMS → Pengaturan → email). */
@@ -265,10 +265,10 @@ async function notify(r: {
         to: r.email,
         subject: `Permintaan ${r.code} kami terima`,
         replyTo: settings.contact_email ?? undefined,
-        text: `Halo ${r.fullName},\n\nTerima kasih, permintaan titip beli Anda (${r.code}, ${r.route}) sudah kami terima:\n${list.map((l) => `- ${l}`).join("\n")}\n\nTim ${SITE.brand} akan menghubungi Anda lewat ${contact} paling lama 1 hari kerja untuk berdiskusi tentang barang pesanan Anda. Setelah detailnya jelas, kami kirim penawaran harga all-in.\n\nSalam,\nTim ${SITE.brand}`,
+        text: `Halo ${r.fullName},\n\nTerima kasih, permintaan Minta Beliin Anda (${r.code}, ${r.route}) sudah kami terima:\n${list.map((l) => `- ${l}`).join("\n")}\n\nTim ${SITE.brand} akan menghubungi Anda lewat ${contact} paling lama 1 hari kerja untuk berdiskusi tentang barang pesanan Anda. Setelah detailnya jelas, kami kirim penawaran harga all-in.\n\nSalam,\nTim ${SITE.brand}`,
         html: emailLayout(
           `Permintaan ${escapeHtml(r.code)} kami terima`,
-          `<p>Halo ${escapeHtml(r.fullName)},</p><p>Terima kasih, permintaan titip beli Anda (<b>${escapeHtml(r.route)}</b>) sudah kami terima:</p>${listHtml}<p>Tim ${SITE.brand} akan menghubungi Anda lewat ${contact} <b>paling lama 1 hari kerja</b> untuk berdiskusi tentang barang pesanan Anda. Setelah detailnya jelas, kami kirim penawaran harga all-in.</p><p style="margin-top:24px">Salam,<br>Tim ${SITE.brand}</p>`,
+          `<p>Halo ${escapeHtml(r.fullName)},</p><p>Terima kasih, permintaan Minta Beliin Anda (<b>${escapeHtml(r.route)}</b>) sudah kami terima:</p>${listHtml}<p>Tim ${SITE.brand} akan menghubungi Anda lewat ${contact} <b>paling lama 1 hari kerja</b> untuk berdiskusi tentang barang pesanan Anda. Setelah detailnya jelas, kami kirim penawaran harga all-in.</p><p style="margin-top:24px">Salam,<br>Tim ${SITE.brand}</p>`,
         ),
       }),
     );

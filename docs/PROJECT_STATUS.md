@@ -17,7 +17,7 @@ _Last updated: 2026-12-16. Update this file whenever infrastructure, schema or s
   South Korea, Saudi Arabia, China, New Zealand, US, UK, Canada, Malaysia, Thailand. Stored in `public.countries` (`is_active` opens a route).
 - **Service 1, Katalog:** products the owner finds and sells directly. Price is final: markup +
   shipping to Indonesia already included.
-- **Service 2, Titip Beli:** customer fills a form (identity, items, link or specific description,
+- **Service 2, Minta Beliin** (named "Titip Beli" until 2026-12-16; old `/titip-beli` links redirect to `/minta-beliin`): customer fills a form (identity, items, link or specific description,
   country, shipping method, delivery or meetup). Staff contacts the customer to **discuss the items** (WhatsApp, email or chat), then sends an **all-in quote** (item +
   fee + shipping), customer accepts and **pays 100% upfront**, staff buys and ships.
 - **Shipping:** regular via **ekspedisi** (shipping company; DB value `forwarder`, never shown as
@@ -55,7 +55,7 @@ _Last updated: 2026-12-16. Update this file whenever infrastructure, schema or s
 3. Import duty / taxes: included in the all-in price or billed separately?
 4. Quote validity (24h? 48h?).
 5. Payment method: manual bank transfer first, or a payment gateway (QRIS / VA)? Do diaspora pay in IDR or TWD/SGD?
-6. Fee model for Titip Beli (percentage, flat, or per request).
+6. Fee model for Minta Beliin (percentage, flat, or per request).
 7. Meetup cities.
 8. Customs rules for handcarry goods that are resold (personal-goods exemption may not apply): get advice.
 9. Contact details for the site: WhatsApp number, email, Instagram (set in `src/lib/site.ts`).
@@ -166,7 +166,7 @@ Migration files:
 | `public.countries` | `code` (ISO-2, PK), `name` (Indonesian), `currency`, `is_active`, `sort_order`. Active: ID, SG, TW, AU, HK, JP (sort 0/10/20/30/40/50); 9 upcoming inactive. Anyone can read; admins insert/update |
 | `public.request_status` (enum) | `new`, `quoted`, `accepted`, `paid`, `purchased`, `in_transit`, `arrived`, `completed`, `cancelled`, `rejected` |
 | `public.shipping_method` / `public.handover_method` (enums) | `forwarder`, `handcarry` / `delivery`, `meetup` |
-| `public.shopping_requests` | Titip Beli form: `code` (`BL-XXXXXX`), `status`, contact fields, `origin_country`/`destination_country` (one must be `ID`), `items` jsonb array (name, url, description, quantity, budget), shipping/handover + address or meetup location, `notes`, `agreed_terms`, `user_id` (signed-in customer, nullable); staff fields `quoted_total_idr`, `quote_valid_until`, `staff_notes`. Check constraint `shopping_requests_meetup_requires_handcarry` |
+| `public.shopping_requests` | Minta Beliin form: `code` (`BL-XXXXXX`), `status`, contact fields, `origin_country`/`destination_country` (one must be `ID`), `items` jsonb array (name, url, description, quantity, budget), shipping/handover + address or meetup location, `notes`, `agreed_terms`, `user_id` (signed-in customer, nullable); staff fields `quoted_total_idr`, `quote_valid_until`, `staff_notes`. Check constraint `shopping_requests_meetup_requires_handcarry` |
 | `public.customers` | One row per auth user: `full_name`, `email`, `avatar_url`, `bio`, `birth_date`, `birth_place`, `email_verified_at` (server-only), `profile_completed_at`. RLS: owner reads/inserts/updates own row; staff read |
 | `public.customer_phones` | 1-2 per customer, E.164, `is_primary`, `verified_at` (server-only). RLS: owner CRUD, staff read. Trigger limit 2 |
 | `public.customer_addresses` | 1-5 per customer, ID/SG/TW/AU/HK/JP fields (HK: no postal code, stored as ""), `label`, `recipient_name`, `is_default`. RLS: owner CRUD, staff read. Trigger limit 5 |
@@ -212,18 +212,18 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 
 ### v0.2 (branch `claude/borderlink-website`): Borderlink website
 - [x] Rebrand to b'OrderLink: logos, favicon/app icon, palette (white/silver + charcoal + orange), Plus Jakarta Sans
-- [x] Public homepage: hero, promises, services (Katalog / Titip Beli), shipping (forwarder / handcarry premium),
+- [x] Public homepage: hero, promises, services (Katalog / Minta Beliin), shipping (forwarder / handcarry premium),
       how it works, routes (from `countries`), audience, FAQ, CTA, footer
-- [x] `/titip-beli` form → `shopping_requests`, confirmation page with request code
+- [x] `/minta-beliin` form → `shopping_requests`, confirmation page with request code
 - [x] `/katalog` (coming soon), `/syarat-ketentuan` (draft terms, review before launch)
 - [x] CMS `/admin/requests`: list, status filter, status + internal notes update; dashboard shows new requests
 - [x] Motion layer (`src/components/motion.tsx`): Lenis smooth scroll, scroll reveal (`data-reveal`), 3D tilt cards,
       pointer parallax, scroll progress bar, page enter animation; canvas 3D globe in the hero (`globe.tsx`)
 - [x] Customer login with Google / Facebook (`/masuk`, `/auth/callback`), account page `/akun` (profile + my requests),
-      prefilled Titip Beli form
+      prefilled Minta Beliin form
 - [x] CMS → Pengaturan: contact email, WhatsApp, Instagram, TikTok, Facebook, YouTube (icons in the footer)
 - [x] CMS restyled in the same character as the website
-- [x] Guest ordering (`/titip-beli?tamu=1`): full contact + address form, 1-5 photos per item, variant/description;
+- [x] Guest ordering (`/minta-beliin?tamu=1`): full contact + address form, 1-5 photos per item, variant/description;
       confirmation email to customer + notice to CMS contact email (Resend)
 - [x] Account ordering: pick saved address + phone; request detail `/akun/permintaan/[code]` with realtime chat
 - [x] CMS request detail with photos + chat reply (emails the customer); "Menunggu balasan" badge in the list
@@ -231,7 +231,7 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 - [x] Guest history linked to an account via verified primary phone (`claim_guest_requests`)
 - [x] Customer-service widget "Tanya kami" (name + WhatsApp/email + question) → CMS → Pesan masuk (reply by email/WhatsApp, notes, status)
 - [x] Five-step flow with a discussion step before the quote (status "Sedang didiskusikan")
-- [ ] Products module (catalogue): must reuse the Titip Beli guest/account flow (guest fills the full form,
+- [ ] Products module (catalogue): must reuse the Minta Beliin guest/account flow (guest fills the full form,
       account picks saved address/phone)
 - [x] Purchase system phase 1 (2026-12-16): staff quote (total + validity, emailed) and payment recording on the CMS request
       page; customer accepts/declines the quote on `/akun/permintaan/[code]` and can pay part of it with Saldo; payment
@@ -242,7 +242,7 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
       staff, master flag, reset password, delete; Role & izin editor with permission checkboxes; optional company email
       domain; "Akun saya" (change own password); menus, pages, actions and RLS follow permissions
 - [x] Phase 3 (2026-12-16): CMS → Konten: every text on the homepage (hero, promises, services, shipping, steps, routes,
-      audience, FAQ, closing CTA), the Titip Beli intro, the Katalog page, Syarat & Ketentuan, the footer and the SEO
+      audience, FAQ, closing CTA), the Minta Beliin intro, the Katalog page, Syarat & Ketentuan, the footer and the SEO
       description are editable; lists (points, steps, FAQ, terms) can be added, removed and reordered; `**tebal**` and
       tokens (`{negara}`, `{negara_berikutnya}`, `{nama}`, `{brand}`, `{perusahaan}`); live preview of formatting;
       version history with restore; "Kembalikan ke teks bawaan". Images, products and articles are not part of it yet
@@ -351,5 +351,5 @@ Email and phone verification stay "sedang disiapkan" until these server-only env
 | `RESEND_API_KEY`, `EMAIL_FROM` | resend.com: add + verify the sending domain, create an API key. `EMAIL_FROM="b'OrderLink <noreply@domain>"` |
 | `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, `TWILIO_VERIFY_SERVICE_SID` | twilio.com → Verify → create a service; enable SMS and WhatsApp channels |
 
-Without `RESEND_API_KEY` the Titip Beli confirmation and chat notification emails are skipped silently
+Without `RESEND_API_KEY` the Minta Beliin confirmation and chat notification emails are skipped silently
 (requests are still saved). Set the team inbox in CMS → Pengaturan → email to receive new-request notices.

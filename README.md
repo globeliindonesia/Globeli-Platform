@@ -16,10 +16,10 @@ Website + CMS for **Borderlink** (b'OrderLink, "Shop Beyond Borders"): cross-bor
 ```
 src/
   app/
-    (site)/               Public website: homepage, titip-beli form, katalog, terms
+    (site)/               Public website: homepage, Minta Beliin form, katalog, terms
     (auth)/login/         CMS login (email + password)
     admin/                CMS, protected: admin & editor only
-      requests/           Titip Beli requests from the website
+      requests/           Minta Beliin requests from the website
       users/              Manage CMS users and roles (admin only)
       content/ products/ media/ settings/   Upcoming modules
     no-access/            Shown to signed-in users with the viewer role

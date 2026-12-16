@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Runs before /admin, /login, /akun and /titip-beli:
+ * Runs before /admin, /login, /akun and /minta-beliin:
  * 1. Refreshes the Supabase session cookie.
  * 2. Sends signed-out visitors of /admin to /login (staff, email + password).
  * 3. Sends signed-out visitors of /akun to /masuk (customers, Google / Facebook).
@@ -64,5 +64,5 @@ function redirectWithCookies(url: URL, from: NextResponse) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/login", "/akun/:path*", "/titip-beli"],
+  matcher: ["/admin/:path*", "/login", "/akun/:path*", "/minta-beliin"],
 };

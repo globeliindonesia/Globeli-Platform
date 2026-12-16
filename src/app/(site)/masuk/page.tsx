@@ -50,7 +50,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/masuk">) 
               </div>
               <ul className="lift-sm mt-8 space-y-3.5 text-[15px] font-medium">
                 {[
-                  "Form titip beli terisi otomatis",
+                  "Form Minta Beliin terisi otomatis",
                   "Pantau status setiap permintaan",
                   "Alamat dan nomor HP tersimpan aman",
                 ].map((t) => (

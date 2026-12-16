@@ -12,7 +12,7 @@ export type NavItem = {
 
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/admin", label: "Dashboard", description: "Ringkasan platform", icon: "▦", permission: null, ready: true },
-  { href: "/admin/requests", label: "Permintaan", description: "Titip beli dari website", icon: "✉", permission: "requests", ready: true },
+  { href: "/admin/requests", label: "Permintaan", description: "Minta Beliin dari website", icon: "✉", permission: "requests", ready: true },
   { href: "/admin/inbox", label: "Pesan masuk", description: "Pertanyaan dari website", icon: "✆", permission: "inbox", ready: true },
   {
     href: "/admin/customers",

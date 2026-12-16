@@ -47,7 +47,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/admin/r
     <div className="mx-auto max-w-5xl space-y-6">
       <AdminHeading
         eyebrow="Permintaan"
-        title="Permintaan Titip Beli"
+        title="Permintaan Minta Beliin"
         description="Permintaan dari form website. Buka permintaan untuk melihat foto barang, membalas chat, dan memperbarui status. Pesanan tamu dihubungi lewat WhatsApp atau email."
       />
 

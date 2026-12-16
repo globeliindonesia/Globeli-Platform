@@ -17,7 +17,7 @@ Borderlink is a cross-border shopping service for Indonesians, with the routes
 later, see `public.countries`). **Always list countries in the order Singapura, Taiwan,
 Australia, Hong Kong, Jepang** (that is the `sort_order`; static copy uses `SITE.routes` + `formatList()`). Two services:
 1. **Katalog**: curated products with a final all-in price (markup + shipping included).
-2. **Titip Beli** (personal shopper): customer submits a request form, staff sends an all-in
+2. **Minta Beliin** (personal shopper; called "Titip Beli" until 2026-12-16, route `/minta-beliin`, old `/titip-beli` links redirect in `next.config.ts`; the content key `titip.intro` and `titip*` field names stay so saved CMS copy is kept): customer submits a request form, staff sends an all-in
    quote, customer pays 100% upfront, staff buys and ships via **ekspedisi** (regular; DB value
    `forwarder`, never write "forwarder" in the UI) or **handcarry** (premium). Handover: ekspedisi is
    always **delivery** to the address. **Handcarry** ends at the destination country's airport
@@ -63,7 +63,7 @@ src/
     icon.png, apple-icon.png  Favicon / app icon (Next.js file convention)
     (site)/                   Public website with header + footer (layout.tsx)
       page.tsx                Homepage: hero, services, shipping, how it works, routes, FAQ, CTA
-      titip-beli/             Request flow (`?negara=JP` preselects the route country). page = chooser (Masuk vs "Lanjut sebagai tamu" via ?tamu=1); request-form (client,
+      minta-beliin/           Request flow (`?negara=JP` preselects the route country). page = chooser (Masuk vs "Lanjut sebagai tamu" via ?tamu=1); request-form (client,
                               mode guest = full contact + address form, mode account = pick saved address/phone);
                               photo-picker (client: compress to WebP, upload 1-5 photos per item to bucket request-photos);
                               actions (public Server Action, validates photo paths, sends confirmation + team email); terkirim/
@@ -91,7 +91,7 @@ src/
                               lib/staff-accounts.ts), role per staff, master flag, company email domain; roles/ = role editor
                               (permission checkboxes); forms (client), actions
       account/                "Akun saya" for every staff member: own access + change own password
-      requests/               Titip Beli requests: list (filter, "Menunggu balasan" badge) → [code]/ detail: items + photos,
+      requests/               Minta Beliin requests: list (filter, "Menunggu balasan" badge) → [code]/ detail: items + photos,
                               contact, quote + payment (money-forms: saveQuote emails the quote, recordPayment → "Lunas"),
                               status form, chat (sendStaffMessage, emails the customer once per reply round)
       customers/              Customer list (search) + approve/reject email changes (admin); [id]/ = profile, orders,
@@ -107,7 +107,7 @@ src/
       products/ media/        Placeholder pages (ComingSoon component)
   components/motion.tsx       MotionRoot (Lenis smooth scroll, scroll reveal, progress bar), Tilt (3D), Parallax
   components/site/            Public site: header, footer, icons (inline SVG), ui (Eyebrow, SectionHeading, Flag: SVGs in public/flags from flag-icons, MIT), boarding-pass,
-                              globe (canvas 3D globe: drag to spin, HTML labels with flag + name link to `/titip-beli?negara=XX`) + land-dots (generated, Natural Earth 50m), social-links,
+                              globe (canvas 3D globe: drag to spin, HTML labels with flag + name link to `/minta-beliin?negara=XX`) + land-dots (generated, Natural Earth 50m), social-links,
                               phone-field (country code select + number), address-fields (country tabs + per-country fields),
                               support-widget (floating "Tanya kami" form → app/actions/support.ts sendInquiry → inquiries),
                               rich-text (fill() tokens, <Rich> inline **bold**, <Paragraphs> for editable copy; never renders HTML)
@@ -152,11 +152,11 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   First sign-in → `/auth/callback` sends anyone without `customers.profile_completed_at` to `/akun/lengkapi`
   (name, birth place/date, email, 1-2 phones, 1-5 addresses in ID/SG/TW/AU/HK/JP, optional photo + bio), then
   `/akun/verifikasi` (6-digit codes for email and phones, auto-sent once). Data: `customers`,
-  `customer_phones` (E.164, first = primary), `customer_addresses` (one default); the Titip Beli form lets
+  `customer_phones` (E.164, first = primary), `customer_addresses` (one default); the Minta Beliin form lets
   them pick a saved address/phone. Helpers: `src/lib/customer.ts` (`getCustomerProfile()`).
 - `email_verified_at` / `customer_phones.verified_at` can only be set by the service role (DB trigger
   resets them for everyone else, and on email/number change). Limits (2 phones, 5 addresses) are DB triggers.
-- **Guests** can order without an account (Titip Beli `?tamu=1`): full name, email, WhatsApp and address are
+- **Guests** can order without an account (Minta Beliin `?tamu=1`): full name, email, WhatsApp and address are
   required; `shopping_requests.user_id` stays null. `public.claim_guest_requests()` links guest requests whose
   `whatsapp` equals the caller's **verified primary phone**; it runs after a phone OTP succeeds and after
   "Jadikan utama". Chat exists only for requests with a `user_id`.

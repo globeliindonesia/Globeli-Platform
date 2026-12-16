@@ -39,7 +39,7 @@ export async function SiteFooter() {
                 </li>
               ))}
               <li>
-                <Link href="/titip-beli" className="font-semibold text-brand-400 transition hover:text-brand-300">
+                <Link href="/minta-beliin" className="font-semibold text-brand-400 transition hover:text-brand-300">
                   Min, Beliin Ini Dong!
                 </Link>
               </li>

@@ -9,12 +9,12 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function RequestSentPage({ searchParams }: PageProps<"/titip-beli/terkirim">) {
+export default async function RequestSentPage({ searchParams }: PageProps<"/minta-beliin/terkirim">) {
   const { kode, akun } = await searchParams;
   const account = akun === "1";
   const code = typeof kode === "string" && /^BL-[A-Z0-9]{6}$/.test(kode) ? kode : null;
   const settings = await getSiteSettings();
-  const wa = whatsappLink(settings.whatsapp, code ? `Halo ${SITE.company}, saya baru mengirim permintaan titip beli dengan kode ${code}.` : undefined);
+  const wa = whatsappLink(settings.whatsapp, code ? `Halo ${SITE.company}, saya baru mengirim permintaan Minta Beliin dengan kode ${code}.` : undefined);
 
   return (
     <div className="surface-silver">
@@ -51,7 +51,7 @@ export default async function RequestSentPage({ searchParams }: PageProps<"/titi
               Lihat & chat
             </Link>
           )}
-          <Link href="/titip-beli" className="btn-secondary px-6 py-3">
+          <Link href="/minta-beliin" className="btn-secondary px-6 py-3">
             Ajukan barang lain
           </Link>
           <Link href="/" className="btn-secondary px-6 py-3">

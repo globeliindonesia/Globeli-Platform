@@ -297,7 +297,7 @@ export function validateAddress(
   return { errors, values };
 }
 
-/** One-line address in the local order, for the Titip Beli form and admin. */
+/** One-line address in the local order, for the Minta Beliin form and admin. */
 export function formatAddress(country: string | null, v: AddressValues): string {
   const parts = (keys: AddressKey[]) => keys.map((k) => v[k]?.trim()).filter(Boolean) as string[];
   switch (country) {
