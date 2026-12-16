@@ -77,6 +77,9 @@ export function emptyCustomer(id: string): Customer {
     birth_place: null,
     email_verified_at: null,
     profile_completed_at: null,
+    referral_code: null,
+    signup_email: null,
+    signup_provider: null,
     created_at: "",
     updated_at: "",
   };

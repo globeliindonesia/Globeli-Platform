@@ -1,35 +1,48 @@
 import type { Metadata } from "next";
 import { AdminHeading } from "@/components/admin/ui";
 import { requireStaff } from "@/lib/auth";
-import { formatAddress, formatPhone } from "@/lib/intl-formats";
+import Link from "next/link";
+import { formatPhone } from "@/lib/intl-formats";
 import { createClient } from "@/lib/supabase/server";
 import { ReviewForm } from "./review-form";
 
 export const metadata: Metadata = { title: "Pelanggan" };
 
+const PROVIDERS: Record<string, string> = { google: "Google", facebook: "Facebook" };
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 
-export default async function CustomersPage() {
+export default async function CustomersPage({ searchParams }: PageProps<"/admin/customers">) {
   const profile = await requireStaff();
+  const { q: rawQ } = await searchParams;
+  const q = typeof rawQ === "string" ? rawQ.trim().slice(0, 80) : "";
+  // Strip characters that have meaning in PostgREST filter syntax.
+  const term = q.replace(/[%_,()*\\:."']/g, " ").trim();
   const supabase = await createClient();
+  let customerQuery = supabase
+    .from("customers")
+    .select("id, full_name, email, signup_email, signup_provider, email_verified_at, profile_completed_at, created_at, customer_phones(phone, is_primary)")
+    .order("created_at", { ascending: false })
+    .limit(200);
+  if (term) {
+    customerQuery = customerQuery.or(`full_name.ilike.%${term}%,email.ilike.%${term}%,signup_email.ilike.%${term}%,referral_code.ilike.%${term}%`);
+  }
 
   const [{ data: changes }, { data: customers, error }] = await Promise.all([
     supabase.from("email_change_requests").select("*").eq("status", "pending").order("created_at"),
-    supabase
-      .from("customers")
-      .select("*, customer_phones(*), customer_addresses(*)")
-      .not("profile_completed_at", "is", null)
-      .order("created_at", { ascending: false })
-      .limit(200),
+    customerQuery,
   ]);
-  const nameOf = new Map((customers ?? []).map((c) => [c.id, c.full_name]));
+  const ids = (changes ?? []).map((c) => c.customer_id);
+  const { data: changeNames } = ids.length
+    ? await supabase.from("customers").select("id, full_name").in("id", ids)
+    : { data: [] as { id: string; full_name: string }[] };
+  const nameOf = new Map((changeNames ?? []).map((c) => [c.id, c.full_name]));
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
       <AdminHeading
         eyebrow="Pelanggan"
         title="Akun pelanggan"
-        description="Pelanggan yang sudah melengkapi profil. Email hanya bisa diganti lewat persetujuan admin di sini."
+        description="Semua akun pembeli (daftar lewat Google / Facebook). Klik untuk melihat profil, riwayat pesanan, poin, saldo dan referral."
       />
 
       <section className="space-y-3">
@@ -54,62 +67,52 @@ export default async function CustomersPage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg font-bold text-ink-900">Daftar pelanggan</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-bold text-ink-900">Daftar pelanggan</h2>
+          <form className="flex gap-2" action="/admin/customers">
+            <input name="q" defaultValue={q} placeholder="Cari nama, email, kode referral" className="input w-64 py-2 text-sm" />
+            <button type="submit" className="btn-secondary py-2 text-sm">
+              Cari
+            </button>
+          </form>
+        </div>
         {error && <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">Gagal memuat data: {error.message}</p>}
         {customers && customers.length === 0 && (
-          <p className="rounded-xl border border-dashed border-silver-300 bg-white p-6 text-sm text-silver-600">Belum ada pelanggan.</p>
+          <p className="rounded-xl border border-dashed border-silver-300 bg-white p-6 text-sm text-silver-600">
+            {q ? "Tidak ada yang cocok." : "Belum ada pelanggan."}
+          </p>
         )}
-        {customers?.map((c) => (
-          <details key={c.id} className="card-float rounded-[22px]">
-            <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 p-5 [&::-webkit-details-marker]:hidden">
-              <span className="font-semibold text-ink-900">{c.full_name}</span>
-              <span className="text-sm text-silver-600">{c.email}</span>
-              {c.email_verified_at ? (
-                <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">Email terverifikasi</span>
-              ) : (
-                <span className="rounded-full bg-silver-100 px-2 py-0.5 text-xs font-semibold text-silver-600">Email belum verifikasi</span>
-              )}
-              <span className="ml-auto text-xs text-silver-500">Bergabung {fmtDate(c.created_at)}</span>
-            </summary>
-            <div className="grid gap-5 border-t border-silver-200 p-5 text-sm md:grid-cols-2">
-              <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-silver-500">Nomor HP</p>
-                <ul className="space-y-1">
-                  {c.customer_phones.map((p) => (
-                    <li key={p.id}>
-                      {formatPhone(p.phone)}
-                      {p.is_primary && <span className="ml-2 text-xs font-semibold text-ink-900">Utama</span>}
-                      <span className={`ml-2 text-xs ${p.verified_at ? "text-emerald-700" : "text-silver-500"}`}>
-                        {p.verified_at ? "terverifikasi" : "belum verifikasi"}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                {(c.birth_place || c.birth_date) && (
-                  <p className="mt-4 text-silver-600">
-                    TTL: {c.birth_place}
-                    {c.birth_date ? `, ${fmtDate(c.birth_date)}` : ""}
-                  </p>
-                )}
-              </div>
-              <div>
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-silver-500">Alamat</p>
-                <ul className="space-y-2">
-                  {c.customer_addresses.map((a) => (
-                    <li key={a.id}>
-                      <span className="font-semibold text-ink-900">{a.label}</span>
-                      {a.is_default && <span className="ml-2 text-xs text-silver-500">utama</span>}
-                      <br />
-                      <span className="text-silver-600">
-                        {a.recipient_name}, {formatAddress(a.country_code, a)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            </div>
-          </details>
-        ))}
+        <div className="card-float divide-y divide-silver-100 overflow-hidden rounded-[22px]">
+          {customers?.map((c) => {
+            const primary = c.customer_phones.find((p) => p.is_primary);
+            return (
+              <Link
+                key={c.id}
+                href={`/admin/customers/${c.id}`}
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-4 text-sm transition hover:bg-silver-50"
+              >
+                <span className="min-w-0">
+                  <span className="block font-semibold text-ink-900">{c.full_name || "Tanpa nama"}</span>
+                  <span className="block truncate text-silver-600">
+                    {c.email ?? c.signup_email ?? "-"}
+                    {primary && ` · ${formatPhone(primary.phone)}`}
+                  </span>
+                </span>
+                <span className="ml-auto flex flex-wrap items-center gap-2">
+                  {!c.profile_completed_at && (
+                    <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800">Profil belum lengkap</span>
+                  )}
+                  {c.profile_completed_at && !c.email_verified_at && (
+                    <span className="rounded-full bg-silver-100 px-2 py-0.5 text-xs font-semibold text-silver-600">Email belum verifikasi</span>
+                  )}
+                  {c.signup_provider && <span className="text-xs text-silver-500">{PROVIDERS[c.signup_provider] ?? c.signup_provider}</span>}
+                  <span className="text-xs text-silver-500">{fmtDate(c.created_at)}</span>
+                  <span aria-hidden className="text-silver-400">→</span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
       </section>
     </div>
   );

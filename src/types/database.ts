@@ -144,6 +144,9 @@ export type Database = {
       };
       customers: {
         Row: {
+          referral_code: string | null;
+          signup_email: string | null;
+          signup_provider: string | null;
           avatar_url: string | null;
           bio: string | null;
           birth_date: string | null;
@@ -157,6 +160,9 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          referral_code?: string | null;
+          signup_email?: string | null;
+          signup_provider?: string | null;
           avatar_url?: string | null;
           bio?: string | null;
           birth_date?: string | null;
@@ -170,6 +176,9 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          referral_code?: string | null;
+          signup_email?: string | null;
+          signup_provider?: string | null;
           avatar_url?: string | null;
           bio?: string | null;
           birth_date?: string | null;
@@ -183,6 +192,93 @@ export type Database = {
           updated_at?: string;
         };
         Relationships: [];
+      };
+      loyalty_settings: {
+        Row: {
+          created_at: string;
+          id: number;
+          idr_per_point: number;
+          min_withdrawal_idr: number;
+          points_enabled: boolean;
+          referral_enabled: boolean;
+          referral_purchase_bonus_idr: number;
+          referral_signup_bonus_idr: number;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          id?: number;
+          idr_per_point?: number;
+          min_withdrawal_idr?: number;
+          points_enabled?: boolean;
+          referral_enabled?: boolean;
+          referral_purchase_bonus_idr?: number;
+          referral_signup_bonus_idr?: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          id?: number;
+          idr_per_point?: number;
+          min_withdrawal_idr?: number;
+          points_enabled?: boolean;
+          referral_enabled?: boolean;
+          referral_purchase_bonus_idr?: number;
+          referral_signup_bonus_idr?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      point_entries: {
+        Row: {
+          created_at: string;
+          created_by: string | null;
+          customer_id: string;
+          id: string;
+          kind: string;
+          note: string | null;
+          points: number;
+          redemption_id: string | null;
+          request_id: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          created_by?: string | null;
+          customer_id: string;
+          id?: string;
+          kind: string;
+          note?: string | null;
+          points: number;
+          redemption_id?: string | null;
+          request_id?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          created_by?: string | null;
+          customer_id?: string;
+          id?: string;
+          kind?: string;
+          note?: string | null;
+          points?: number;
+          redemption_id?: string | null;
+          request_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "point_entries_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "point_entries_request_id_fkey";
+            columns: ["request_id"];
+            isOneToOne: false;
+            referencedRelation: "shopping_requests";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       profiles: {
         Row: {
@@ -211,8 +307,115 @@ export type Database = {
         };
         Relationships: [];
       };
+      reward_redemptions: {
+        Row: {
+          created_at: string;
+          customer_id: string;
+          id: string;
+          points: number;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          reward_id: string | null;
+          reward_title: string;
+          staff_note: string | null;
+          status: string;
+          target_phone: string | null;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          customer_id: string;
+          id?: string;
+          points: number;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          reward_id?: string | null;
+          reward_title: string;
+          staff_note?: string | null;
+          status?: string;
+          target_phone?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          customer_id?: string;
+          id?: string;
+          points?: number;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          reward_id?: string | null;
+          reward_title?: string;
+          staff_note?: string | null;
+          status?: string;
+          target_phone?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reward_redemptions_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reward_redemptions_reward_id_fkey";
+            columns: ["reward_id"];
+            isOneToOne: false;
+            referencedRelation: "rewards";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      rewards: {
+        Row: {
+          category: string;
+          created_at: string;
+          description: string | null;
+          id: string;
+          is_active: boolean;
+          needs_phone: boolean;
+          points_cost: number;
+          sort_order: number;
+          stock: number | null;
+          title: string;
+          updated_at: string;
+        };
+        Insert: {
+          category?: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          is_active?: boolean;
+          needs_phone?: boolean;
+          points_cost: number;
+          sort_order?: number;
+          stock?: number | null;
+          title: string;
+          updated_at?: string;
+        };
+        Update: {
+          category?: string;
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          is_active?: boolean;
+          needs_phone?: boolean;
+          points_cost?: number;
+          sort_order?: number;
+          stock?: number | null;
+          title?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       shopping_requests: {
         Row: {
+          wallet_used_idr: number;
+          paid_amount_idr: number | null;
+          accepted_at: string | null;
+          paid_at: string | null;
+          completed_at: string | null;
           agreed_terms: boolean;
           code: string;
           created_at: string;
@@ -238,6 +441,11 @@ export type Database = {
           whatsapp: string;
         };
         Insert: {
+          wallet_used_idr?: number;
+          paid_amount_idr?: number | null;
+          accepted_at?: string | null;
+          paid_at?: string | null;
+          completed_at?: string | null;
           agreed_terms: boolean;
           code: string;
           created_at?: string;
@@ -263,6 +471,11 @@ export type Database = {
           whatsapp: string;
         };
         Update: {
+          wallet_used_idr?: number;
+          paid_amount_idr?: number | null;
+          accepted_at?: string | null;
+          paid_at?: string | null;
+          completed_at?: string | null;
           agreed_terms?: boolean;
           code?: string;
           created_at?: string;
@@ -417,6 +630,48 @@ export type Database = {
         };
         Relationships: [];
       };
+      referrals: {
+        Row: {
+          code: string;
+          created_at: string;
+          purchase_bonus_at: string | null;
+          referee_id: string;
+          referrer_id: string;
+          signup_bonus_at: string | null;
+        };
+        Insert: {
+          code: string;
+          created_at?: string;
+          purchase_bonus_at?: string | null;
+          referee_id: string;
+          referrer_id: string;
+          signup_bonus_at?: string | null;
+        };
+        Update: {
+          code?: string;
+          created_at?: string;
+          purchase_bonus_at?: string | null;
+          referee_id?: string;
+          referrer_id?: string;
+          signup_bonus_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "referrals_referee_id_fkey";
+            columns: ["referee_id"];
+            isOneToOne: true;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "referrals_referrer_id_fkey";
+            columns: ["referrer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       request_messages: {
         Row: {
           body: string;
@@ -452,6 +707,7 @@ export type Database = {
           id: number;
           instagram_url: string | null;
           threads_url: string | null;
+          payment_instructions: string | null;
           tiktok_url: string | null;
           updated_at: string;
           whatsapp: string | null;
@@ -464,6 +720,7 @@ export type Database = {
           id?: number;
           instagram_url?: string | null;
           threads_url?: string | null;
+          payment_instructions?: string | null;
           tiktok_url?: string | null;
           updated_at?: string;
           whatsapp?: string | null;
@@ -476,6 +733,7 @@ export type Database = {
           id?: number;
           instagram_url?: string | null;
           threads_url?: string | null;
+          payment_instructions?: string | null;
           tiktok_url?: string | null;
           updated_at?: string;
           whatsapp?: string | null;
@@ -519,11 +777,155 @@ export type Database = {
         };
         Relationships: [];
       };
+      wallet_entries: {
+        Row: {
+          amount_idr: number;
+          created_at: string;
+          created_by: string | null;
+          customer_id: string;
+          id: string;
+          kind: string;
+          note: string | null;
+          referee_id: string | null;
+          request_id: string | null;
+          withdrawal_id: string | null;
+        };
+        Insert: {
+          amount_idr: number;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id: string;
+          id?: string;
+          kind: string;
+          note?: string | null;
+          referee_id?: string | null;
+          request_id?: string | null;
+          withdrawal_id?: string | null;
+        };
+        Update: {
+          amount_idr?: number;
+          created_at?: string;
+          created_by?: string | null;
+          customer_id?: string;
+          id?: string;
+          kind?: string;
+          note?: string | null;
+          referee_id?: string | null;
+          request_id?: string | null;
+          withdrawal_id?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "wallet_entries_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "wallet_entries_request_id_fkey";
+            columns: ["request_id"];
+            isOneToOne: false;
+            referencedRelation: "shopping_requests";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      withdrawal_requests: {
+        Row: {
+          account_name: string;
+          account_number: string;
+          amount_idr: number;
+          created_at: string;
+          customer_id: string;
+          id: string;
+          method: string;
+          provider: string;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          staff_note: string | null;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          account_name: string;
+          account_number: string;
+          amount_idr: number;
+          created_at?: string;
+          customer_id: string;
+          id?: string;
+          method: string;
+          provider: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          staff_note?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          account_name?: string;
+          account_number?: string;
+          amount_idr?: number;
+          created_at?: string;
+          customer_id?: string;
+          id?: string;
+          method?: string;
+          provider?: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          staff_note?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "withdrawal_requests_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: { [_ in never]: never };
     Functions: {
+      accept_quote: { Args: { p_request_id: string; p_use_wallet?: number }; Returns: number };
+      adjust_points: { Args: { p_customer: string; p_note: string; p_points: number }; Returns: undefined };
+      adjust_wallet: { Args: { p_amount: number; p_customer: string; p_note: string }; Returns: undefined };
+      apply_referral_code: { Args: { p_code: string }; Returns: string };
       claim_guest_requests: { Args: Record<PropertyKey, never>; Returns: number };
+      customer_loyalty: {
+        Args: { p_customer: string };
+        Returns: { cashable_idr: number; has_completed_order: boolean; points: number; wallet_idr: number }[];
+      };
+      decline_quote: { Args: { p_request_id: string }; Returns: undefined };
+      loyalty_overview: {
+        Args: Record<PropertyKey, never>;
+        Returns: { points_outstanding: number; referral_count: number; wallet_outstanding_idr: number }[];
+      };
+      my_loyalty: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          cashable_idr: number;
+          has_completed_order: boolean;
+          points: number;
+          referral_code: string;
+          wallet_idr: number;
+        }[];
+      };
+      my_referrals: {
+        Args: Record<PropertyKey, never>;
+        Returns: { friend: string; joined_at: string; purchase_bonus: boolean; signup_bonus: boolean }[];
+      };
+      redeem_reward: { Args: { p_reward_id: string; p_target_phone?: string }; Returns: string };
+      request_withdrawal: {
+        Args: { p_account_name: string; p_account_number: string; p_amount: number; p_method: string; p_provider: string };
+        Returns: string;
+      };
       review_email_change: { Args: { p_request_id: string; p_approve: boolean }; Returns: undefined };
+      review_redemption: { Args: { p_fulfill: boolean; p_id: string; p_note?: string }; Returns: undefined };
+      review_withdrawal: { Args: { p_id: string; p_note?: string; p_paid: boolean }; Returns: undefined };
     };
     Enums: {
       app_role: "admin" | "editor" | "viewer";
@@ -560,6 +962,13 @@ export type InquiryReply = PublicSchema["Tables"]["inquiry_replies"]["Row"];
 export type EmailChangeRequest = PublicSchema["Tables"]["email_change_requests"]["Row"];
 export type SiteSettings = PublicSchema["Tables"]["site_settings"]["Row"];
 export type ShoppingRequest = PublicSchema["Tables"]["shopping_requests"]["Row"];
+export type LoyaltySettings = PublicSchema["Tables"]["loyalty_settings"]["Row"];
+export type WalletEntry = PublicSchema["Tables"]["wallet_entries"]["Row"];
+export type PointEntry = PublicSchema["Tables"]["point_entries"]["Row"];
+export type Referral = PublicSchema["Tables"]["referrals"]["Row"];
+export type Reward = PublicSchema["Tables"]["rewards"]["Row"];
+export type RewardRedemption = PublicSchema["Tables"]["reward_redemptions"]["Row"];
+export type WithdrawalRequest = PublicSchema["Tables"]["withdrawal_requests"]["Row"];
 export type RequestStatus = PublicSchema["Enums"]["request_status"];
 export type ShippingMethod = PublicSchema["Enums"]["shipping_method"];
 export type HandoverMethod = PublicSchema["Enums"]["handover_method"];

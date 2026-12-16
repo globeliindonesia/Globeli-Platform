@@ -1,6 +1,6 @@
 # Borderlink Platform: project status and handoff
 
-_Last updated: 2026-12-14. Update this file whenever infrastructure, schema or status changes._
+_Last updated: 2026-12-16. Update this file whenever infrastructure, schema or status changes._
 
 ## 0. Business concept (from the owner)
 
@@ -28,6 +28,20 @@ _Last updated: 2026-12-14. Update this file whenever infrastructure, schema or s
   enforced in the form, the Server Action and a DB check constraint).
 - **Customer accounts** (optional): sign in with Google or Facebook; the account stores name,
   email, phone, address. Signed-in customers get a prefilled form and see their requests on `/akun`.
+  The email of the Google/Facebook login is kept in `customers.signup_email` (+ `signup_provider`).
+- **Loyalty (2026-12-16, owner's rules):**
+  - **Points:** 1 point per Rp10.000 of a completed order (rate editable in CMS → Loyalty), awarded when the
+    status becomes "Selesai" (also for guest orders claimed later). Points buy rewards (voucher, pulsa, paket data,
+    …) managed in CMS → Loyalty → Hadiah; staff fulfil each redemption by hand.
+  - **Referral:** every customer has a code (`BL` + 6 chars, link `/undang/CODE`). Inviter **and** invitee each get
+    Rp10.000 once the invitee has a complete profile and a verified primary phone (one bonus per phone number), and
+    Rp20.000 each when the invitee's first order is "Selesai". Codes only for accounts younger than 30 days
+    without a completed order.
+  - **Saldo Borderlink:** can always be used as a discount when accepting a quote; it can be **withdrawn** to a bank
+    account / e-wallet only once that account has a completed order (minimum Rp25.000, editable). Staff transfer by
+    hand and mark it paid in CMS → Loyalty → Pencairan saldo.
+- **Guests:** their WhatsApp and email are stored on the request; when they later create an account and verify the
+  same email or primary phone, the old requests move into the account (history, points).
 
 ### Business rules still to confirm with the owner
 1. Item out of stock / price rises after payment: refund or substitute? (Site currently says:
@@ -110,6 +124,15 @@ Migration files:
 - `supabase/migrations/20261214180000_guest_orders_chat_email_change.sql` (applied as `guest_orders_chat_email_change`): `site_settings.threads_url`; `shopping_requests.photo_folder`; private bucket `request-photos` (3 MB, insert-only path policy for anon/authenticated, read for staff + owner); `request_messages` (chat, realtime); email lock after onboarding + `email_change_requests` + `review_email_change()`; verified phones only deletable via server; `claim_guest_requests()`.
 - `supabase/migrations/20261214210000_inquiries_and_discussing_status.sql` (applied as `inquiries_and_discussing_status`): `request_status` value `discussing`; `inquiries` (website widget questions, flood guard trigger) and `inquiry_replies`.
 - `supabase/migrations/20261214230000_separate_staff_and_customer_accounts.sql` (applied as `separate_staff_and_customer_accounts`): email+password users get only a CMS `profiles` row, OAuth users only a `customers` row; staff cannot create a customers row; removed the empty shopper row of the CMS test account.
+- `20261216090000_activate_hong_kong.sql`, `20261216110000_activate_japan.sql` (data changes).
+- `supabase/migrations/20261216130000_loyalty_wallet_referrals.sql` (applied as `loyalty_wallet_referrals`): phase 1 of the
+  purchase system: `private.staff_can()`, `loyalty_settings`, referral code + signup email on `customers`, money columns on
+  `shopping_requests`, ledgers `wallet_entries` / `point_entries`, `referrals`, `rewards`, `reward_redemptions`,
+  `withdrawal_requests`, and the RPCs listed below. Guest claim by verified email.
+- `20261216133000_fix_customer_defaults_guard.sql`: `customer_defaults` trigger is SECURITY INVOKER (customers cannot
+  change their referral code / signup email); definer helpers `private.signup_info()`, `private.new_referral_code()`.
+- `20261216140000_payment_instructions.sql`: `site_settings.payment_instructions` (shown to the customer after accepting a quote).
+- `20261216150000_loyalty_staff_summaries.sql`: `loyalty_overview()` and `customer_loyalty(id)` for the CMS.
 
 | Object | Details |
 |---|---|
@@ -127,9 +150,19 @@ Migration files:
 | `public.customer_addresses` | 1-5 per customer, ID/SG/TW/AU/HK/JP fields (HK: no postal code, stored as ""), `label`, `recipient_name`, `is_default`. RLS: owner CRUD, staff read. Trigger limit 5 |
 | `public.request_messages` | Chat per request: `sender_role` customer/staff, `sender_id`, `body` 1-2000. RLS: owner of the request + staff read/insert. In publication `supabase_realtime` |
 | `public.email_change_requests` | `old_email`, `new_email`, `reason`, `status` pending/approved/rejected, one pending per customer. Customer inserts/cancels; admin decides via `public.review_email_change(id, approve)` |
-| `public.claim_guest_requests()` | Security definer: links guest requests (`user_id` null) whose `whatsapp` equals the caller's verified primary phone. Returns count |
+| `public.claim_guest_requests()` | Security definer: links guest requests (`user_id` null) whose `whatsapp` equals the caller's verified primary phone or whose `email` equals the caller's verified email. Returns count |
 | `public.verification_codes` | OTP log/hashes. RLS on, no policies: service role only |
-| `public.site_settings` | Single row (`id = 1`): `contact_email`, `whatsapp` (digits), `tiktok_url`, `instagram_url`, `facebook_url`, `threads_url`, `youtube_url`. Anyone reads; admins update (CMS → Pengaturan) |
+| `public.site_settings` | Single row (`id = 1`): `contact_email`, `whatsapp` (digits), `tiktok_url`, `instagram_url`, `facebook_url`, `threads_url`, `youtube_url`, `payment_instructions`. Anyone reads; admins update (CMS → Pengaturan) |
+| `private.staff_can(perm)` | CMS permission check used by loyalty RLS/RPCs. Today: admin = everything; editor = `requests`, `customers.view`, `inbox`; `loyalty` = admin only. Phase 2 makes this configurable per role |
+| `public.loyalty_settings` | Single row: `points_enabled`, `idr_per_point` (10000), `referral_enabled`, `referral_signup_bonus_idr` (10000), `referral_purchase_bonus_idr` (20000), `min_withdrawal_idr` (25000). Anyone reads; loyalty staff update |
+| `public.wallet_entries` | Saldo ledger (IDR, signed): `referral_signup`, `referral_purchase`, `order_payment`, `order_refund`, `withdrawal`, `withdrawal_refund`, `adjustment`. Owner + staff read; **only security definer functions write** |
+| `public.point_entries` | Points ledger: `purchase` (one per request), `redemption`, `redemption_refund`, `adjustment`. Same access as the wallet |
+| `public.referrals` | `referee_id` (PK), `referrer_id`, `code`, `signup_bonus_at`, `purchase_bonus_at` |
+| `public.rewards` / `public.reward_redemptions` | Reward catalogue (anon reads active) / redemptions `pending`→`fulfilled`/`rejected` (reject refunds points + stock) |
+| `public.withdrawal_requests` | Cash-out requests `pending`→`paid`/`rejected` (balance debited at request, refunded on reject) |
+| `shopping_requests` money columns | `wallet_used_idr` (only `accept_quote` sets it; trigger `guard_money` reverts other changes), `paid_amount_idr`, `accepted_at`, `paid_at`, `completed_at` (stamped by the trigger). Cancel/reject refunds the wallet; "completed" awards points + referral purchase bonus |
+| Customer RPCs | `apply_referral_code`, `my_referrals`, `my_loyalty`, `redeem_reward`, `request_withdrawal`, `accept_quote(id, wallet)`, `decline_quote`, `claim_guest_requests` |
+| Staff RPCs | `review_redemption`, `review_withdrawal`, `adjust_wallet`, `adjust_points`, `loyalty_overview`, `customer_loyalty` (all check `staff_can`) |
 
 RLS on `shopping_requests`: anon/authenticated may **insert only** a fresh row (`status = 'new'`,
 staff fields null, `user_id` null or the caller); a signed-in customer reads only their own rows; staff (admin/editor) read and update; admins delete.
@@ -172,7 +205,14 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 - [x] Five-step flow with a discussion step before the quote (status "Sedang didiskusikan")
 - [ ] Products module (catalogue): must reuse the Titip Beli guest/account flow (guest fills the full form,
       account picks saved address/phone)
-- [ ] Quotes UI, payment
+- [x] Purchase system phase 1 (2026-12-16): staff quote (total + validity, emailed) and payment recording on the CMS request
+      page; customer accepts/declines the quote on `/akun/permintaan/[code]` and can pay part of it with Saldo; payment
+      instructions from CMS → Pengaturan; points, rewards and redemptions (`/akun/poin`); referral code/link, invite page
+      `/undang/[code]`, saldo + withdrawals (`/akun/saldo`); CMS → Loyalty (settings, rewards, redemption and withdrawal
+      queues); CMS → Pelanggan detail (profile, orders, ledgers, referrals, manual adjustments)
+- [ ] Phase 2: CMS staff permissions configurable by the owner (master account), company-email login
+- [ ] Phase 3: website content editor in the CMS
+- [ ] Payment gateway (today: manual bank transfer, staff marks "Lunas")
 
 ### v0.1 (commit `c5f6681` + docs)
 
@@ -225,8 +265,7 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 
 ## 7. Suggested roadmap
 
-0. **Quotes for Titip Beli**: staff enters the all-in price and validity in `/admin/requests`;
-   customer sees it on a page by request code and accepts; then payment confirmation.
+0. **Staff permissions (phase 2)** and **content editor (phase 3)**: see section 4.
 1. **Products module**: `categories`, `products`, `product_images` tables + Storage bucket `products`;
    admin list / create / edit / delete with image upload; draft / published status.
 2. **Content module**: `pages` (slug, title, body, status, SEO fields), `banners`.

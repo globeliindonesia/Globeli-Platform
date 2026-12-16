@@ -11,6 +11,9 @@ import { REQUEST_STATUS_LABELS, STATUS_STYLES } from "@/lib/requests";
 import type { RequestItem } from "@/types/database";
 import { signOutCustomer } from "../masuk/actions";
 import { verificationConfig } from "@/lib/verification";
+import { getMyLoyalty } from "@/lib/loyalty";
+import { formatIDR } from "@/lib/money";
+import { AccountNav } from "./account-nav";
 import { ContactSettings } from "./contact-settings";
 import { ProfileEditor, VerifiedBadge } from "./profile-editor";
 
@@ -23,7 +26,8 @@ export default async function AccountPage() {
   if (!customer.profile_completed_at) redirect("/akun/lengkapi");
 
   const supabase = await createClient();
-  const [countries, { data: pendingEmail }, { data: requests }] = await Promise.all([
+  const [loyalty, countries, { data: pendingEmail }, { data: requests }] = await Promise.all([
+    getMyLoyalty(),
     getCountries(),
     supabase
       .from("email_change_requests")
@@ -33,10 +37,10 @@ export default async function AccountPage() {
       .maybeSingle(),
     supabase
       .from("shopping_requests")
-      .select("code, status, created_at, origin_country, destination_country, items, shipping_method")
+      .select("code, status, created_at, origin_country, destination_country, items, shipping_method, quoted_total_idr")
       .eq("user_id", customer.id)
       .order("created_at", { ascending: false })
-      .limit(20),
+      .limit(50),
   ]);
 
   const countryName = (code: string) => countries.find((c) => c.code === code)?.name ?? code;
@@ -88,6 +92,8 @@ export default async function AccountPage() {
           )}
         </div>
 
+        <AccountNav active="/akun" loyalty={loyalty} />
+
         <div className="mt-10 grid gap-8 lg:grid-cols-[1.35fr_1fr]">
           <div className="space-y-8">
             <section data-reveal className="card-float rounded-[28px] p-6 sm:p-9">
@@ -108,7 +114,7 @@ export default async function AccountPage() {
 
           <section data-reveal style={{ "--reveal-delay": "120ms" } as React.CSSProperties} className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-xl font-bold tracking-tight text-ink-900">Permintaan saya</h2>
+              <h2 className="font-display text-xl font-bold tracking-tight text-ink-900">Riwayat pesanan</h2>
               <Link href="/titip-beli" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
                 + Baru
               </Link>
@@ -137,7 +143,15 @@ export default async function AccountPage() {
                         {r.shipping_method === "handcarry" ? "Handcarry" : "Ekspedisi"} ·{" "}
                         {new Date(r.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
                       </p>
-                      <p className="mt-3 text-xs font-semibold text-brand-600">Lihat detail & chat →</p>
+                      {r.status === "quoted" ? (
+                        <p className="mt-3 text-xs font-semibold text-amber-700">
+                          Penawaran {formatIDR(r.quoted_total_idr)} menunggu persetujuan Anda →
+                        </p>
+                      ) : (
+                        <p className="mt-3 text-xs font-semibold text-brand-600">
+                          {r.quoted_total_idr ? `${formatIDR(r.quoted_total_idr)} · ` : ""}Lihat detail & chat →
+                        </p>
+                      )}
                       </Link>
                     </li>
                   );
@@ -145,8 +159,11 @@ export default async function AccountPage() {
               </ul>
             ) : (
               <div className="rounded-[22px] border-2 border-dashed border-silver-300 p-8 text-center">
-                <p className="font-semibold text-ink-800">Belum ada permintaan.</p>
-                <p className="mt-1 text-sm text-silver-600">Permintaan yang Anda kirim saat masuk akan muncul di sini.</p>
+                <p className="font-semibold text-ink-800">Belum ada pesanan.</p>
+                <p className="mt-1 text-sm text-silver-600">
+                  Pesanan dari akun ini muncul di sini, termasuk pesanan tamu dengan email atau nomor HP utama yang sudah
+                  terverifikasi.
+                </p>
                 <Link href="/titip-beli" className="btn-accent mt-5">
                   Mau Beli Apa?
                   <IconArrowRight className="h-4 w-4" />

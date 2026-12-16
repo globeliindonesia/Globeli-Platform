@@ -6,12 +6,14 @@ import { RequestChat } from "@/components/request-chat";
 import { RequestItems } from "@/components/request-items";
 import { requireStaff } from "@/lib/auth";
 import { formatPhone } from "@/lib/intl-formats";
+import { formatIDR, formatNumber } from "@/lib/money";
 import { photoUrls } from "@/lib/request-photos";
 import { REQUEST_STATUS_LABELS, STATUS_STYLES } from "@/lib/requests";
 import { createClient } from "@/lib/supabase/server";
 import type { RequestItem } from "@/types/database";
 import { StatusForm } from "../status-form";
 import { sendStaffMessage } from "./actions";
+import { PaymentForm, QuoteForm } from "./money-forms";
 
 export const metadata: Metadata = { title: "Detail permintaan" };
 
@@ -28,12 +30,18 @@ export default async function AdminRequestDetail({ params }: PageProps<"/admin/r
   if (!r) notFound();
 
   const items = (Array.isArray(r.items) ? r.items : []) as unknown as RequestItem[];
-  const [urls, { data: messages }] = await Promise.all([
+  const [urls, { data: messages }, { data: pointEntry }] = await Promise.all([
     photoUrls(supabase, items),
     supabase.from("request_messages").select("*").eq("request_id", r.id).order("created_at"),
+    supabase.from("point_entries").select("points").eq("request_id", r.id).eq("kind", "purchase").maybeSingle(),
   ]);
   const waNumber = r.whatsapp.replace(/[^0-9]/g, "");
   const isGuest = !r.user_id;
+  const canQuote = ["new", "discussing", "quoted"].includes(r.status);
+  const canRecordPayment = ["quoted", "accepted"].includes(r.status) && r.quoted_total_idr !== null;
+  const due = Math.max(0, (r.quoted_total_idr ?? 0) - r.wallet_used_idr);
+  const expired = r.status === "quoted" && r.quote_valid_until !== null && new Date(r.quote_valid_until) < new Date();
+  const fmtDate = (d: string | null) => (d ? new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : null);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -98,6 +106,66 @@ export default async function AdminRequestDetail({ params }: PageProps<"/admin/r
                 </>
               )}
             </dl>
+          </section>
+
+          <section className="card-float rounded-[22px] p-5">
+            <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wider text-silver-500">Penawaran & pembayaran</p>
+              {expired && <span className="rounded-full bg-red-100 px-2.5 py-1 text-xs font-semibold text-red-700">Penawaran kedaluwarsa</span>}
+            </div>
+            {r.quoted_total_idr !== null && (
+              <dl className="mb-5 grid grid-cols-[160px_1fr] gap-x-4 gap-y-2 text-sm">
+                <dt className="text-silver-500">Total all-in</dt>
+                <dd className="font-semibold text-ink-900">{formatIDR(r.quoted_total_idr)}</dd>
+                {r.quote_valid_until && (
+                  <>
+                    <dt className="text-silver-500">Berlaku sampai</dt>
+                    <dd>{fmtDate(r.quote_valid_until)}</dd>
+                  </>
+                )}
+                {r.wallet_used_idr > 0 && (
+                  <>
+                    <dt className="text-silver-500">Dipotong saldo</dt>
+                    <dd className="text-emerald-700">−{formatIDR(r.wallet_used_idr)}</dd>
+                  </>
+                )}
+                <dt className="text-silver-500">Harus ditransfer</dt>
+                <dd className="font-semibold text-ink-900">{formatIDR(due)}</dd>
+                {r.accepted_at && (
+                  <>
+                    <dt className="text-silver-500">Disetujui</dt>
+                    <dd>{fmtDate(r.accepted_at)}</dd>
+                  </>
+                )}
+                {r.paid_amount_idr !== null && (
+                  <>
+                    <dt className="text-silver-500">Diterima</dt>
+                    <dd>
+                      {formatIDR(r.paid_amount_idr)}
+                      {r.paid_at && <span className="text-silver-500"> · {fmtDate(r.paid_at)}</span>}
+                    </dd>
+                  </>
+                )}
+                {pointEntry && (
+                  <>
+                    <dt className="text-silver-500">Poin diberikan</dt>
+                    <dd>{formatNumber(pointEntry.points)} poin</dd>
+                  </>
+                )}
+              </dl>
+            )}
+            {canQuote && <QuoteForm id={r.id} total={r.quoted_total_idr} hasEmail={Boolean(r.email)} isGuest={isGuest} />}
+            {canRecordPayment && (
+              <div className={canQuote ? "mt-5 border-t border-silver-200 pt-5" : ""}>
+                <PaymentForm id={r.id} due={due} />
+              </div>
+            )}
+            {!canQuote && !canRecordPayment && r.quoted_total_idr === null && (
+              <p className="text-sm text-silver-600">Belum ada penawaran.</p>
+            )}
+            <p className="mt-4 text-xs leading-relaxed text-silver-500">
+              Poin diberikan otomatis saat status menjadi &quot;Selesai&quot;. Pembatalan / penolakan mengembalikan saldo yang dipakai.
+            </p>
           </section>
 
           <section className="card-float rounded-[22px] p-5">

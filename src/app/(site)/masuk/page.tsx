@@ -5,6 +5,7 @@ import { Tilt } from "@/components/motion";
 import { IconCheck } from "@/components/site/icons";
 import { Eyebrow } from "@/components/site/ui";
 import { getAccountKind, safeNextPath } from "@/lib/customer";
+import { REFERRAL_CODE_PATTERN } from "@/lib/loyalty-labels";
 import { SITE } from "@/lib/site";
 import { signInWithProvider } from "./actions";
 
@@ -21,7 +22,8 @@ const ERRORS: Record<string, string> = {
 };
 
 export default async function SignInPage({ searchParams }: PageProps<"/masuk">) {
-  const { next: nextParam, error } = await searchParams;
+  const { next: nextParam, error, ref: refParam } = await searchParams;
+  const ref = typeof refParam === "string" && REFERRAL_CODE_PATTERN.test(refParam.toUpperCase()) ? refParam.toUpperCase() : "";
   const next = safeNextPath(nextParam);
   // Only a shopper session skips this page; a CMS session is ignored here (separate login at /login).
   if ((await getAccountKind()) === "customer") redirect(next);
@@ -69,6 +71,12 @@ export default async function SignInPage({ searchParams }: PageProps<"/masuk">) 
           <h1 className="mt-5 text-3xl font-bold tracking-tight text-ink-900">Masuk atau daftar</h1>
           <p className="mt-2 text-silver-600">Cukup satu klik. Akun dibuat otomatis saat pertama kali masuk.</p>
 
+          {ref && (
+            <p className="mt-6 rounded-xl bg-brand-50 px-4 py-3 text-sm font-medium text-brand-700 ring-1 ring-brand-100">
+              Kode undangan <span className="font-mono font-bold">{ref}</span> akan dipakai otomatis saat Anda mendaftar.
+            </p>
+          )}
+
           {message && (
             <p role="alert" className="mt-6 rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
               {message}
@@ -77,6 +85,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/masuk">) 
 
           <form action={signInWithProvider} className="mt-8 space-y-3">
             <input type="hidden" name="next" value={next} />
+            <input type="hidden" name="ref" value={ref} />
             <button
               name="provider"
               value="google"

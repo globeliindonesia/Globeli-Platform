@@ -54,7 +54,12 @@ export async function confirmEmailCode(code: unknown): Promise<Result> {
   const row = await ownEmail(userId);
   if (!row?.email) return { error: "Isi email Anda dulu di halaman akun." };
   const res = await checkEmailCode(userId, row.email, code);
-  if (res.ok) revalidatePath("/akun", "layout");
+  if (res.ok) {
+    // Guest orders made with this email now show up in the account.
+    const supabase = await createClient();
+    await supabase.rpc("claim_guest_requests");
+    revalidatePath("/akun", "layout");
+  }
   return res;
 }
 

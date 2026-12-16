@@ -38,9 +38,17 @@ export const NAV_ITEMS: readonly NavItem[] = [
   {
     href: "/admin/customers",
     label: "Pelanggan",
-    description: "Akun pelanggan, ganti email",
+    description: "Akun, riwayat pesanan, saldo",
     icon: "☺",
     roles: ["admin", "editor"],
+    ready: true,
+  },
+  {
+    href: "/admin/loyalty",
+    label: "Loyalty",
+    description: "Poin, hadiah, saldo, referral",
+    icon: "★",
+    roles: ["admin"],
     ready: true,
   },
   {

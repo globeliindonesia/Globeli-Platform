@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { formatIDR } from "@/lib/money";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { REQUEST_STATUS_LABELS, REQUEST_STATUSES, STATUS_STYLES } from "@/lib/requests";
@@ -91,6 +92,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/admin/r
                 {r.origin_country} → {r.destination_country} · {items.length} barang ·{" "}
                 {r.shipping_method === "handcarry" ? "Handcarry" : "Reguler"}
               </span>
+              {r.quoted_total_idr !== null && <span className="text-sm font-semibold text-ink-900">{formatIDR(r.quoted_total_idr)}</span>}
               <span className="ml-auto text-xs text-silver-500">
                 {new Date(r.created_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
               </span>

@@ -1,6 +1,9 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { requireStaff } from "@/lib/auth";
+import { siteBaseUrl } from "@/lib/loyalty";
+import { formatIDR, parseIDR } from "@/lib/money";
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
 import { getSiteSettings } from "@/lib/settings";
 import { SITE } from "@/lib/site";
@@ -55,4 +58,83 @@ export async function sendStaffMessage(requestId: string, body: string): Promise
     }
   }
   return { message: data };
+}
+
+export type QuoteState = { ok?: boolean; error?: string; message?: string };
+
+const UUID = /^[0-9a-f-]{36}$/i;
+
+/** Staff sends (or updates) the all-in quote. Status becomes "Penawaran dikirim"; the customer is emailed. */
+export async function saveQuote(_prev: QuoteState, fd: FormData): Promise<QuoteState> {
+  await requireStaff();
+  const id = String(fd.get("id") ?? "");
+  const total = parseIDR(fd.get("total"));
+  const days = Number(fd.get("valid_days") ?? 0);
+  const notify = fd.get("notify") === "on";
+  if (!UUID.test(id)) return { error: "Permintaan tidak valid." };
+  if (!total || total < 1000) return { error: "Isi total penawaran dalam rupiah." };
+  if (!Number.isInteger(days) || days < 0 || days > 60) return { error: "Masa berlaku 0–60 hari." };
+
+  const supabase = await createClient();
+  const { data: r } = await supabase.from("shopping_requests").select("code, full_name, email, user_id, status").eq("id", id).maybeSingle();
+  if (!r) return { error: "Permintaan tidak ditemukan." };
+  if (!["new", "discussing", "quoted"].includes(r.status)) {
+    return { error: "Penawaran hanya bisa diubah sebelum pelanggan menyetujuinya." };
+  }
+  const validUntil = days > 0 ? new Date(Date.now() + days * 24 * 3600 * 1000).toISOString() : null;
+  const { error } = await supabase
+    .from("shopping_requests")
+    .update({ quoted_total_idr: total, quote_valid_until: validUntil, status: "quoted" })
+    .eq("id", id);
+  if (error) {
+    console.error("saveQuote failed", error.message);
+    return { error: "Gagal menyimpan penawaran." };
+  }
+
+  let emailed = false;
+  if (notify && r.email) {
+    const settings = await getSiteSettings();
+    const base = siteBaseUrl();
+    const link = `${base}/akun/permintaan/${r.code}`;
+    const action = r.user_id
+      ? `Setujui penawaran di akun Anda: ${link}`
+      : `Balas WhatsApp atau email ini untuk menyetujui.${base ? ` Buat akun dengan email ini agar pesanan tercatat di riwayat Anda: ${base}/masuk` : ""}`;
+    const res = await sendEmail({
+      to: r.email,
+      subject: `Penawaran ${r.code}: ${formatIDR(total)}`,
+      replyTo: settings.contact_email ?? undefined,
+      text: `Halo ${r.full_name},\n\nPenawaran all-in untuk ${r.code}: ${formatIDR(total)} (barang, jasa, dan ongkir).${validUntil ? ` Berlaku ${days} hari.` : ""}\n\n${action}`,
+      html: emailLayout(
+        `Penawaran ${escapeHtml(r.code)}`,
+        `<p>Halo ${escapeHtml(r.full_name)},</p><p>Penawaran all-in untuk pesanan Anda (barang, jasa, dan ongkir):</p><p style="font-size:26px;font-weight:700;margin:12px 0">${formatIDR(total)}</p>${validUntil ? `<p>Berlaku ${days} hari.</p>` : ""}<p>${r.user_id ? `<a href="${escapeHtml(link)}">Lihat dan setujui penawaran</a>` : "Balas WhatsApp atau email ini untuk menyetujui."}</p>`,
+      ),
+    });
+    emailed = res;
+  }
+
+  revalidatePath("/admin/requests", "layout");
+  revalidatePath("/akun", "layout");
+  return { ok: true, message: emailed ? "Penawaran tersimpan dan email terkirim." : "Penawaran tersimpan." };
+}
+
+/** Staff records the transfer they received; status becomes "Lunas". */
+export async function recordPayment(_prev: QuoteState, fd: FormData): Promise<QuoteState> {
+  await requireStaff();
+  const id = String(fd.get("id") ?? "");
+  const amount = parseIDR(fd.get("amount"));
+  if (!UUID.test(id)) return { error: "Permintaan tidak valid." };
+  if (amount === null) return { error: "Isi jumlah yang diterima." };
+
+  const supabase = await createClient();
+  const { data: r } = await supabase.from("shopping_requests").select("status, quoted_total_idr").eq("id", id).maybeSingle();
+  if (!r) return { error: "Permintaan tidak ditemukan." };
+  if (!["quoted", "accepted"].includes(r.status)) return { error: "Pembayaran dicatat setelah penawaran dikirim / disetujui." };
+  const { error } = await supabase.from("shopping_requests").update({ paid_amount_idr: amount, status: "paid" }).eq("id", id);
+  if (error) {
+    console.error("recordPayment failed", error.message);
+    return { error: "Gagal menyimpan pembayaran." };
+  }
+  revalidatePath("/admin/requests", "layout");
+  revalidatePath("/akun", "layout");
+  return { ok: true, message: "Pembayaran tercatat. Status: Lunas." };
 }

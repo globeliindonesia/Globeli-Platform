@@ -1,9 +1,10 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { safeNextPath } from "@/lib/customer";
+import { REFERRAL_CODE_PATTERN, REFERRAL_COOKIE } from "@/lib/loyalty-labels";
 
 const PROVIDERS = ["google", "facebook"] as const;
 type Provider = (typeof PROVIDERS)[number];
@@ -21,6 +22,18 @@ export async function signInWithProvider(formData: FormData) {
   const provider = String(formData.get("provider") ?? "") as Provider;
   const next = safeNextPath(formData.get("next"));
   if (!PROVIDERS.includes(provider)) redirect("/masuk?error=provider");
+
+  // Invite link (/undang/CODE): remember the friend's code; /auth/callback applies it after sign-up.
+  const ref = String(formData.get("ref") ?? "").trim().toUpperCase();
+  if (REFERRAL_CODE_PATTERN.test(ref)) {
+    (await cookies()).set(REFERRAL_COOKIE, ref, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 30,
+    });
+  }
 
   const supabase = await createClient();
   const origin = await siteOrigin();

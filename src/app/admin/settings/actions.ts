@@ -49,12 +49,15 @@ export async function updateSettings(_prev: SettingsState, formData: FormData): 
     socials[key] = url;
   }
 
+  const paymentInstructions = text(formData, "payment_instructions");
+  if (paymentInstructions.length > 1500) errors.payment_instructions = "Maksimal 1500 karakter.";
+
   if (Object.keys(errors).length) return { error: "Mohon periksa kembali isian yang ditandai.", fieldErrors: errors };
 
   const supabase = await createClient();
   const { error } = await supabase
     .from("site_settings")
-    .update({ contact_email: email || null, whatsapp: whatsapp || null, ...socials })
+    .update({ contact_email: email || null, whatsapp: whatsapp || null, payment_instructions: paymentInstructions || null, ...socials })
     .eq("id", 1);
   if (error) {
     console.error("updateSettings failed", error.message);

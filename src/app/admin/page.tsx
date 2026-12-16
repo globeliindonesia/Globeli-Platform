@@ -23,6 +23,17 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
     supabase.from("customers").select("id", { count: "exact", head: true }),
     supabase.from("inquiries").select("id", { count: "exact", head: true }).eq("status", "new"),
   ]);
+  const isAdmin = profile.role === "admin";
+  const [{ count: awaitingPayment }, redemptions, withdrawals] = await Promise.all([
+    supabase.from("shopping_requests").select("id", { count: "exact", head: true }).eq("status", "accepted"),
+    isAdmin ? supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("status", "pending") : null,
+    isAdmin ? supabase.from("withdrawal_requests").select("id", { count: "exact", head: true }).eq("status", "pending") : null,
+  ]);
+  const todo = [
+    { href: "/admin/requests?status=accepted", label: "pesanan menunggu pembayaran", count: awaitingPayment ?? 0 },
+    { href: "/admin/loyalty/redemptions", label: "penukaran poin", count: redemptions?.count ?? 0 },
+    { href: "/admin/loyalty/withdrawals", label: "pencairan saldo", count: withdrawals?.count ?? 0 },
+  ].filter((t) => t.count > 0);
 
   const modules = NAV_ITEMS.filter((item) => item.href !== "/admin" && item.roles.includes(profile.role));
   const firstName = (profile.full_name || profile.email || "").split(/[ @]/)[0];
@@ -44,6 +55,17 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
         }
         description="Kelola b'OrderLink dari sini: permintaan titip beli, katalog, pengguna, dan pengaturan."
       />
+
+      {todo.length > 0 && (
+        <div data-reveal className="flex flex-wrap items-center gap-2 rounded-2xl border border-silver-200 bg-white px-4 py-3 text-sm">
+          <span className="font-semibold text-ink-900">Perlu tindakan:</span>
+          {todo.map((t) => (
+            <Link key={t.href} href={t.href} className="rounded-full bg-brand-50 px-3 py-1 font-semibold text-brand-700 ring-1 ring-brand-200 hover:bg-brand-100">
+              {t.count} {t.label}
+            </Link>
+          ))}
+        </div>
+      )}
 
       <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
         <div data-reveal="tilt">

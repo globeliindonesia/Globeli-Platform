@@ -71,7 +71,11 @@ src/
       syarat-ketentuan/       Terms (review with the owner before launch)
     (auth)/login/             Staff login page, form (client), signIn Server Action
     (site)/masuk/             Customer login (Google / Facebook), signInWithProvider + signOutCustomer actions
-    (site)/akun/              Customer account: page (edit profile + "Permintaan saya"), profile-editor (client, shared with
+    (site)/undang/[code]/     Referral invite landing (CTA → /masuk?ref=CODE, code kept in the httpOnly cookie bl_ref until /auth/callback)
+    (site)/akun/              Customer account: account-nav (tabs + points/saldo/code cards); poin/ (rewards, redemptions, points ledger);
+                              saldo/ (referral share + friends, apply code, saldo, withdrawals); loyalty-actions + loyalty-forms;
+                              permintaan/[code]/quote-card (accept quote with saldo / decline);
+                              page (edit profile + "Riwayat pesanan"), profile-editor (client, shared with
                               onboarding), avatar-uploader, actions (saveProfile, setAvatar); lengkapi/ = first-login
                               onboarding; verifikasi/ = email + phone OTP (verify-card client, actions);
                               contact-settings (client) + account-actions: add/remove/primary phones with OTP, email change
@@ -84,8 +88,12 @@ src/
       page.tsx                Dashboard
       users/                  User list + role change (admin only): page, role-form (client), actions
       requests/               Titip Beli requests: list (filter, "Menunggu balasan" badge) → [code]/ detail: items + photos,
-                              contact, status form, chat (sendStaffMessage, emails the customer once per reply round)
-      customers/              Customer accounts (phones, addresses) + approve/reject email changes (admin)
+                              contact, quote + payment (money-forms: saveQuote emails the quote, recordPayment → "Lunas"),
+                              status form, chat (sendStaffMessage, emails the customer once per reply round)
+      customers/              Customer list (search) + approve/reject email changes (admin); [id]/ = profile, orders,
+                              saldo/points ledgers, referrals, manual adjustments (admin)
+      loyalty/                Admin only: settings (point rate, referral bonuses, min withdrawal), rewards/ CRUD,
+                              redemptions/ and withdrawals/ queues (review RPCs, email the customer)
       inbox/                  "Pesan masuk": questions from the site widget; [id]/ = contact, reply by email (Resend) or
                               WhatsApp (opens wa.me, logged), internal notes, status
       settings/               Contact email, WhatsApp and social links (site_settings), admin only
@@ -116,6 +124,9 @@ src/
     airports.ts               HANDOVER_AIRPORTS + handoverAirport(): handcarry handover airport per country
     countries.ts              getCountries(), getActiveRoutes(), iso3() country codes for visuals (whole countries, never cities); static fallback if DB is unreachable
     requests.ts               Request status labels and badge styles
+    money.ts                  formatIDR / parseIDR / formatNumber (client-safe)
+    loyalty.ts                Server-only getLoyaltySettings(), getMyLoyalty(), siteBaseUrl()
+    loyalty-labels.ts         Ledger/status labels, LOYALTY_ERRORS + loyaltyError() for RPC errors, referral code pattern
   types/database.ts           Supabase generated types + helper types/constants at the bottom
 public/brand/                 Logos (transparent PNG): logo-full(-white), logo-wordmark(-white), logo-wordmark-header (no tagline, navbar), icon (footer, favicon)
 supabase/migrations/          Every SQL change applied to Supabase, in order
@@ -144,6 +155,13 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 - Item photos: private bucket `request-photos`, anon/authenticated may only INSERT paths matching
   `<uuid>/<n>-<n>-<rand>.(webp|jpg|png)`; staff and the request owner read via signed URLs.
 - Chat: `request_messages` (RLS: owner + staff), in publication `supabase_realtime`.
+- **Money and loyalty** (details: docs/PROJECT_STATUS.md section 0 + 3): wallet ("Saldo Borderlink") and points are
+  ledgers (`wallet_entries`, `point_entries`) written **only by security definer functions** (RPCs and triggers); clients
+  read their own rows. Never insert ledger rows or change `shopping_requests.wallet_used_idr` from app code. Quote
+  acceptance = `accept_quote`; points + referral purchase bonus are awarded by the trigger when status becomes
+  `completed`; cancel/reject refunds the wallet. Map RPC errors with `loyaltyError()`. CMS permission checks in SQL use
+  `private.staff_can('<perm>')` (`requests`, `customers.view`, `inbox`, `loyalty`); guard triggers that must block
+  customers are SECURITY INVOKER (inside a definer function `private.is_privileged()` is always true).
 - Customer service: `inquiries` (anon/authenticated insert only, max 5 per contact per hour via trigger; staff read/update)
   and `inquiry_replies` (staff only). Request flow has 5 steps: kirim → diskusi (status `discussing`) → penawaran → bayar → sampai.
 - Routes serve **whole countries**: visuals use ISO alpha-3 codes (`iso3()`: SGP, TWN, AUS, HKG, JPN, IDN), never airports or cities.

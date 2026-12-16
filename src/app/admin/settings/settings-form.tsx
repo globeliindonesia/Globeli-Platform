@@ -67,6 +67,24 @@ export function SettingsForm({ settings }: { settings: SiteSettings }) {
         </div>
       </Card>
 
+      <Card
+        title="Instruksi pembayaran"
+        subtitle="Tampil ke pelanggan setelah menyetujui penawaran: ke mana transfer dilakukan. Tidak tampil di halaman publik."
+      >
+        <label className="block">
+          <span className="label">Rekening / e-wallet tujuan</span>
+          <textarea
+            name="payment_instructions"
+            defaultValue={settings.payment_instructions ?? ""}
+            maxLength={1500}
+            rows={5}
+            className="input min-h-[120px]"
+            placeholder={"Transfer ke BCA 1234567890 a.n. PT Borderlink Indonesia.\nCantumkan kode pesanan di berita transfer, lalu kirim bukti transfer lewat chat."}
+          />
+          {err.payment_instructions && <span className="mt-1.5 block text-xs font-medium text-red-600">{err.payment_instructions}</span>}
+        </label>
+      </Card>
+
       <div className="flex flex-wrap items-center gap-4">
         <button type="submit" disabled={pending} className="btn-accent px-7 py-3">
           {pending ? "Menyimpan…" : "Simpan pengaturan"}

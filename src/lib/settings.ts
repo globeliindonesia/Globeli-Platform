@@ -17,6 +17,7 @@ export const SOCIAL_META: Record<SocialKey, { label: string; hosts: string[]; pl
 const EMPTY: SiteSettings = {
   id: 1,
   contact_email: null,
+  payment_instructions: null,
   whatsapp: null,
   instagram_url: null,
   tiktok_url: null,
