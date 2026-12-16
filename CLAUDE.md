@@ -100,12 +100,16 @@ src/
       inbox/                  "Pesan masuk": questions from the site widget; [id]/ = contact, reply by email (Resend) or
                               WhatsApp (opens wa.me, logged), internal notes, status
       settings/               Contact email, WhatsApp and social links (site_settings), admin only
-      content/ products/ media/   Placeholder pages (ComingSoon component)
+      content/                "Konten": list of editable sections (page) → [key]/ = schema-driven editor (editor.tsx, client:
+                              text fields, lists with add/remove/reorder, preview, history restore, reset to default); actions
+                              (saveContent / resetContent / restoreVersion, revalidate the whole site)
+      products/ media/        Placeholder pages (ComingSoon component)
   components/motion.tsx       MotionRoot (Lenis smooth scroll, scroll reveal, progress bar), Tilt (3D), Parallax
   components/site/            Public site: header, footer, icons (inline SVG), ui (Eyebrow, SectionHeading, Flag: SVGs in public/flags from flag-icons, MIT), boarding-pass,
                               globe (canvas 3D globe: drag to spin, HTML labels with flag + name link to `/titip-beli?negara=XX`) + land-dots (generated, Natural Earth 50m), social-links,
                               phone-field (country code select + number), address-fields (country tabs + per-country fields),
-                              support-widget (floating "Tanya kami" form → app/actions/support.ts sendInquiry → inquiries)
+                              support-widget (floating "Tanya kami" form → app/actions/support.ts sendInquiry → inquiries),
+                              rich-text (fill() tokens, <Rich> inline **bold**, <Paragraphs> for editable copy; never renders HTML)
   components/request-chat.tsx Realtime chat (customer + staff), components/request-items.tsx (items + photo thumbnails)
   components/admin/
     nav.ts                    Single source of truth for admin menu: label, icon, roles, ready flag
@@ -132,6 +136,8 @@ src/
     money.ts                  formatIDR / parseIDR / formatNumber (client-safe)
     loyalty.ts                Server-only getLoyaltySettings(), getMyLoyalty(), siteBaseUrl()
     loyalty-labels.ts         Ledger/status labels, LOYALTY_ERRORS + loyaltyError() for RPC errors, referral code pattern
+    content/schema.ts         Editable website copy: sections (key → fields + default copy), validateContent(), mergeContent(). Client-safe
+    content/index.ts          Server-only getContent(key) (saved row merged over defaults, one query per request), getContentTokens()
   types/database.ts           Supabase generated types + helper types/constants at the bottom
 public/brand/                 Logos (transparent PNG): logo-full(-white), logo-wordmark(-white), logo-wordmark-header (no tagline, navbar), icon (footer, favicon)
 supabase/migrations/          Every SQL change applied to Supabase, in order
@@ -165,7 +171,7 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   read their own rows. Never insert ledger rows or change `shopping_requests.wallet_used_idr` from app code. Quote
   acceptance = `accept_quote`; points + referral purchase bonus are awarded by the trigger when status becomes
   `completed`; cancel/reject refunds the wallet. Map RPC errors with `loyaltyError()`. CMS permission checks in SQL use
-  `private.staff_can('<perm>')` (`requests`, `customers.view`, `inbox`, `loyalty`); guard triggers that must block
+  `private.staff_can('<perm>')` (`requests`, `customers.view`, `inbox`, `loyalty`, `content`); guard triggers that must block
   customers are SECURITY INVOKER (inside a definer function `private.is_privileged()` is always true).
 - Customer service: `inquiries` (anon/authenticated insert only, max 5 per contact per hour via trigger; staff read/update)
   and `inquiry_replies` (staff only). Request flow has 5 steps: kirim → diskusi (status `discussing`) → penawaran → bayar → sampai.
@@ -237,6 +243,18 @@ Table conventions: `id uuid primary key default gen_random_uuid()`, `created_at`
 4. After mutations: `revalidatePath()` for the admin list and any public page that shows the data.
 5. Flip `ready: true` (and set `permission`) for the module in `src/components/admin/nav.ts`.
 6. Images: Supabase Storage bucket per module with storage RLS policies; store the path in the table.
+
+## Website copy (CMS → Konten)
+
+- Public copy lives in `src/lib/content/schema.ts` (defaults) and `public.site_content` (edits). Pages read it with
+  `getContent("<key>")` + `getContentTokens()` and render with `fill()` / `<Rich>` / `<Paragraphs>` from
+  `src/components/site/rich-text.tsx`. A missing or invalid saved field falls back to the default, field by field.
+- **New public copy goes into the schema**, not hardcoded in JSX: add fields (with the current text as default) to an
+  existing section or add a section (`page`, `label`, `description`, `href`, `fields`, `defaults`); the CMS editor is
+  generated from it. Renaming or removing a field orphans saved values (they are ignored), so prefer adding.
+- Editor text conventions: `**tebal**`, blank line = new paragraph, tokens `{negara}`, `{negara_berikutnya}`, `{nama}`
+  (route cards), `{brand}`, `{perusahaan}`. Labels "Group: field" are shown as a card per group in the editor.
+- Data that is not copy stays in its own module: countries (`countries`), contact/social links (CMS → Pengaturan).
 
 ## UI conventions
 

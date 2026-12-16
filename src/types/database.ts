@@ -719,6 +719,18 @@ export type Database = {
         };
         Relationships: [];
       };
+      site_content: {
+        Row: { created_at: string; data: Json; key: string; updated_at: string; updated_by: string | null };
+        Insert: { created_at?: string; data: Json; key: string; updated_at?: string; updated_by?: string | null };
+        Update: { created_at?: string; data?: Json; key?: string; updated_at?: string; updated_by?: string | null };
+        Relationships: [];
+      };
+      site_content_history: {
+        Row: { created_at: string; data: Json; id: string; key: string; saved_at: string; saved_by: string | null };
+        Insert: { created_at?: string; data: Json; id?: string; key: string; saved_at: string; saved_by?: string | null };
+        Update: { created_at?: string; data?: Json; id?: string; key?: string; saved_at?: string; saved_by?: string | null };
+        Relationships: [];
+      };
       staff_roles: {
         Row: {
           created_at: string;

@@ -137,6 +137,8 @@ Migration files:
   `staff_roles` (4 starter roles: Admin, Customer service, Keuangan, Editor konten), `profiles.staff_role_id` +
   `is_owner` (the temporary admin became the master), every staff policy rewritten to `private.staff_can()`,
   `access_settings.staff_email_domain`, `staff_directory()` (last sign-in, master only).
+- `20261216190000_site_content.sql` (applied as `site_content`): phase 3 website copy: `site_content` (one JSON row per
+  section) + `site_content_history` (previous versions, last 30 per key, written by trigger).
 
 | Object | Details |
 |---|---|
@@ -161,6 +163,8 @@ Migration files:
 | `profiles.staff_role_id` / `profiles.is_owner` | Staff member's role (null = no access) / master account. `profiles.role` is derived by trigger. At least one master always (trigger) |
 | `private.staff_can(perm)` / `is_staff()` / `is_owner()` | Permission checks used by every staff RLS policy and staff RPC (master = all permissions) |
 | `public.access_settings` | Single row: `staff_email_domain` (null = any email). Signed-in read; master updates |
+| `public.site_content` | Website copy per section: `key` (e.g. `home.hero`), `data` jsonb (shape + defaults in `src/lib/content/schema.ts`), `updated_by`/`updated_at` (stamped by trigger). Anyone reads; `content` staff insert/update/delete. No row = default copy |
+| `public.site_content_history` | Previous versions (`key`, `data`, `saved_by`, `saved_at`), kept by trigger on update/delete, last 30 per key. `content` staff read |
 | `public.loyalty_settings` | Single row: `points_enabled`, `idr_per_point` (10000), `referral_enabled`, `referral_signup_bonus_idr` (10000), `referral_purchase_bonus_idr` (20000), `min_withdrawal_idr` (25000). Anyone reads; loyalty staff update |
 | `public.wallet_entries` | Saldo ledger (IDR, signed): `referral_signup`, `referral_purchase`, `order_payment`, `order_refund`, `withdrawal`, `withdrawal_refund`, `adjustment`. Owner + staff read; **only security definer functions write** |
 | `public.point_entries` | Points ledger: `purchase` (one per request), `redemption`, `redemption_refund`, `adjustment`. Same access as the wallet |
@@ -220,7 +224,11 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 - [x] Phase 2 (2026-12-16): CMS → Staf & akses (master only): create staff logins with a temporary password, role per
       staff, master flag, reset password, delete; Role & izin editor with permission checkboxes; optional company email
       domain; "Akun saya" (change own password); menus, pages, actions and RLS follow permissions
-- [ ] Phase 3: website content editor in the CMS
+- [x] Phase 3 (2026-12-16): CMS → Konten: every text on the homepage (hero, promises, services, shipping, steps, routes,
+      audience, FAQ, closing CTA), the Titip Beli intro, the Katalog page, Syarat & Ketentuan, the footer and the SEO
+      description are editable; lists (points, steps, FAQ, terms) can be added, removed and reordered; `**tebal**` and
+      tokens (`{negara}`, `{negara_berikutnya}`, `{nama}`, `{brand}`, `{perusahaan}`); live preview of formatting;
+      version history with restore; "Kembalikan ke teks bawaan". Images, products and articles are not part of it yet
 - [ ] Payment gateway (today: manual bank transfer, staff marks "Lunas")
 
 ### v0.1 (commit `c5f6681` + docs)
@@ -232,7 +240,7 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 - [x] `/admin`: dashboard with stats and module cards
 - [x] `/admin/users`: list users, change roles (admin only, cannot change own role)
 - [x] `/no-access` for viewers
-- [x] Placeholders: `/admin/content`, `/admin/products`, `/admin/media`, `/admin/settings`
+- [x] Placeholders: `/admin/content` (built in v0.2 phase 3), `/admin/products`, `/admin/media`, `/admin/settings` (built)
 - [x] First production deploy on Vercel: READY
 - [x] Verified: build, type-check, lint pass; `/admin` → `/login` redirect works
 - [ ] **Not yet verified: a real login** (no user exists yet; see open tasks)

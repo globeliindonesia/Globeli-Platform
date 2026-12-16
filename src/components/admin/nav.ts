@@ -23,7 +23,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     ready: true,
   },
   { href: "/admin/loyalty", label: "Loyalty", description: "Poin, hadiah, saldo, referral", icon: "★", permission: "loyalty", ready: true },
-  { href: "/admin/content", label: "Konten", description: "Halaman, banner, artikel", icon: "✎", permission: "content", ready: false },
+  { href: "/admin/content", label: "Konten", description: "Teks website", icon: "✎", permission: "content", ready: true },
   { href: "/admin/products", label: "Produk", description: "Katalog dan kategori produk", icon: "▣", permission: "products", ready: false },
   { href: "/admin/media", label: "Media", description: "Gambar dan file", icon: "◫", permission: "media", ready: false },
   { href: "/admin/users", label: "Staf & akses", description: "Akun tim, role dan izin", icon: "◉", permission: "owner", ready: true },

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { IconArrowRight, IconBag } from "@/components/site/icons";
+import { Rich, fill } from "@/components/site/rich-text";
 import { Eyebrow } from "@/components/site/ui";
+import { getContent, getContentTokens } from "@/lib/content";
 import { SITE, formatList } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -9,7 +11,8 @@ export const metadata: Metadata = {
   description: `Barang pilihan dari ${formatList(SITE.routes)} dengan harga all-in termasuk ongkir ke Indonesia.`,
 };
 
-export default function CatalogPage() {
+export default async function CatalogPage() {
+  const [c, tokens] = await Promise.all([getContent("katalog.soon"), getContentTokens()]);
   return (
     <div className="surface-silver relative overflow-hidden">
       <div aria-hidden className="dot-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_center,black,transparent_70%)]" />
@@ -18,22 +21,27 @@ export default function CatalogPage() {
           <IconBag className="h-7 w-7" />
         </span>
         <div className="mt-8">
-          <Eyebrow>Katalog b&apos;OrderLink</Eyebrow>
+          <Eyebrow>{c.eyebrow}</Eyebrow>
         </div>
         <h1 className="mt-6 text-4xl font-bold tracking-tight text-ink-900 sm:text-6xl">
-          Kurasi pertama kami <span className="text-gradient-brand">sedang disiapkan.</span>
+          {fill(c.title, tokens)}
+          {c.titleAccent && (
+            <>
+              {" "}
+              <span className="text-gradient-brand">{fill(c.titleAccent, tokens)}</span>
+            </>
+          )}
         </h1>
         <p className="mt-6 max-w-xl text-lg leading-relaxed text-silver-600">
-          Barang pilihan dari {formatList(SITE.routes)}, dengan harga final yang sudah termasuk ongkir ke Indonesia.
-          Sambil menunggu, Anda bisa langsung titip beli barang apa pun.
+          <Rich text={c.text} tokens={tokens} />
         </p>
         <div className="mt-10 flex flex-wrap justify-center gap-3">
           <Link href="/titip-beli" className="btn-accent px-7 py-3.5 text-base">
-            Titip beli sekarang
+            {c.ctaPrimary}
             <IconArrowRight className="h-5 w-5" />
           </Link>
           <Link href="/" className="btn-secondary px-6 py-3.5 text-base">
-            Kembali ke beranda
+            {c.ctaSecondary}
           </Link>
         </div>
       </div>

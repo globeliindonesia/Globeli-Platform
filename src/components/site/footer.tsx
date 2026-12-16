@@ -1,12 +1,14 @@
 import Image from "next/image";
 import Link from "next/link";
-import { SITE, formatList } from "@/lib/site";
+import { getContent, getContentTokens } from "@/lib/content";
+import { SITE } from "@/lib/site";
 import { contactLinks, getSiteSettings } from "@/lib/settings";
 import { NAV_LINKS } from "./header";
+import { Rich } from "./rich-text";
 import { SocialLinks } from "./social-links";
 
 export async function SiteFooter() {
-  const settings = await getSiteSettings();
+  const [settings, footer, tokens] = await Promise.all([getSiteSettings(), getContent("site.footer"), getContentTokens()]);
   const links = contactLinks(settings);
   const year = new Date().getFullYear();
 
@@ -20,8 +22,7 @@ export async function SiteFooter() {
           <div data-reveal>
             <Image src="/brand/icon.png" alt={SITE.brand} width={512} height={512} className="h-20 w-20" />
             <p className="mt-6 max-w-sm text-sm leading-relaxed text-white/60">
-              {SITE.company} membantu orang Indonesia belanja lintas negara, dari {formatList(SITE.routes)} ke
-              Indonesia, dan dari Indonesia untuk diaspora di luar negeri.
+              <Rich text={footer.about} tokens={tokens} strong="font-semibold text-white" />
             </p>
             <p className="mt-8 text-xs font-bold uppercase tracking-[0.3em] text-white">Hubungi kami</p>
             <SocialLinks links={links} className="mt-4" />

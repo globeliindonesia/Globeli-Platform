@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { IconArrowRight, IconCheck, IconUser } from "@/components/site/icons";
+import { Rich, fill } from "@/components/site/rich-text";
 import { Eyebrow } from "@/components/site/ui";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getContent, getContentTokens } from "@/lib/content";
 import { getActiveRoutes } from "@/lib/countries";
 import { getCustomerProfile } from "@/lib/customer";
 import { formatAddress } from "@/lib/intl-formats";
@@ -18,7 +20,12 @@ export const metadata: Metadata = {
 export default async function TitipBeliPage({ searchParams }: PageProps<"/titip-beli">) {
   const { tamu, negara } = await searchParams;
   const asGuest = tamu === "1";
-  const [routes, profile] = await Promise.all([getActiveRoutes(), getCustomerProfile()]);
+  const [routes, profile, c, tokens] = await Promise.all([
+    getActiveRoutes(),
+    getCustomerProfile(),
+    getContent("titip.intro"),
+    getContentTokens(),
+  ]);
   // ?negara=JP preselects the route country (e.g. from the globe on the home page).
   const picked = typeof negara === "string" ? routes.find((r) => r.code === negara.toUpperCase())?.code : undefined;
   const self = picked ? `/titip-beli?negara=${picked}` : "/titip-beli";
@@ -44,23 +51,22 @@ export default async function TitipBeliPage({ searchParams }: PageProps<"/titip-
     <div className="surface-silver">
       <div className="mx-auto grid max-w-7xl gap-12 px-5 py-14 sm:px-8 sm:py-20 lg:grid-cols-[1fr_1.7fr]">
         <aside data-reveal="left" className="lg:sticky lg:top-28 lg:self-start">
-          <Eyebrow align="left">Titip Beli</Eyebrow>
+          <Eyebrow align="left">{c.eyebrow}</Eyebrow>
           <h1 className="mt-5 text-4xl font-bold leading-tight tracking-tight text-ink-900 sm:text-5xl">
-            Barang apa yang <span className="text-gradient-brand">Anda cari?</span>
+            {fill(c.title, tokens)}
+            {c.titleAccent && (
+              <>
+                {" "}
+                <span className="text-gradient-brand">{fill(c.titleAccent, tokens)}</span>
+              </>
+            )}
           </h1>
           <p className="mt-5 text-lg leading-relaxed text-silver-600">
-            Isi form ini. Tim kami menghubungi Anda untuk membahas barangnya, lalu mengirim penawaran harga
-            all-in. Gratis, dan tidak mengikat.
+            <Rich text={c.intro} tokens={tokens} />
           </p>
           <ol className="mt-10 space-y-5">
-            {[
-              ["Kirim permintaan", "Sekarang, lewat form ini."],
-              ["Diskusi dengan tim kami", "Kami hubungi Anda untuk membahas detail barang pesanan."],
-              ["Terima penawaran all-in", "Harga barang, jasa, dan ongkir dalam satu angka."],
-              ["Setuju, lalu bayar penuh", "Baru setelah itu kami belikan."],
-              ["Barang sampai", "Diantar ke alamat. Handcarry: ambil di bandara atau lewat ekspedisi lokal."],
-            ].map(([title, text], i) => (
-              <li key={title} className="flex gap-4">
+            {c.steps.map(({ title, text }, i) => (
+              <li key={i} className="flex gap-4">
                 <span
                   className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                     i === 0 ? "bg-brand-gradient text-white shadow-[0_10px_22px_-10px_rgba(240,90,0,0.8)]" : "bg-white text-ink-700 ring-1 ring-silver-300"
@@ -69,8 +75,10 @@ export default async function TitipBeliPage({ searchParams }: PageProps<"/titip-
                   {i === 0 ? <IconCheck className="h-4 w-4" strokeWidth={2.4} /> : i + 1}
                 </span>
                 <div>
-                  <p className="font-semibold text-ink-900">{title}</p>
-                  <p className="text-sm text-silver-600">{text}</p>
+                  <p className="font-semibold text-ink-900">{fill(title, tokens)}</p>
+                  <p className="text-sm text-silver-600">
+                    <Rich text={text} tokens={tokens} />
+                  </p>
                 </div>
               </li>
             ))}
