@@ -17,6 +17,7 @@ import {
   findCustomerByPhone,
   getAccountContacts,
   isPhoneTakenByOther,
+  isTestLoginEmail,
   methodLabel,
   passwordProblem,
   readPendingStep,
@@ -142,6 +143,7 @@ export async function startPasswordLogin(_prev: AuthFormState, formData: FormDat
   const password = String(formData.get("password") ?? "");
   if (!password) return { error: "Isi password Anda." };
   const next = safeNextPath(formData.get("next"));
+  if (id.channel === "email" && isTestLoginEmail(id.target)) return testAccountSignIn(id.target, password, next);
   const notReady = channelReady(id.channel);
   if (notReady) return { error: notReady };
 
@@ -171,6 +173,22 @@ export async function startPasswordLogin(_prev: AuthFormState, formData: FormDat
   }
   await setPendingStep({ k: "login", u: account.id, c: id.channel, t: id.target, n: next });
   redirect("/masuk/verifikasi");
+}
+
+/**
+ * Developer test shoppers (CUSTOMER_TEST_LOGIN_EMAILS, temporary): Supabase password sign-in, no OTP.
+ * Only shopper accounts get in; a CMS account with the same email is signed out again.
+ */
+async function testAccountSignIn(email: string, password: string, next: string): Promise<AuthFormState> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) return { error: "Email atau password salah." };
+  const { data: customer } = await supabase.from("customers").select("id").eq("id", data.user.id).maybeSingle();
+  if (!customer) {
+    await supabase.auth.signOut();
+    return { error: "Email atau password salah." };
+  }
+  redirect(next);
 }
 
 /* ------------------------------------------------------------------ Registration */

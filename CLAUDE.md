@@ -172,6 +172,9 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
     (6-digit codes for email and phones, auto-sent once).
   - `/auth/callback` signs out a user whose provider differs from `signup_provider` (`?error=method_*`); a password
     account can't sign in with Google / Facebook and vice versa. Every email or phone a customer enters gets an OTP.
+  - **Temporary developer test shoppers**: emails in env `CUSTOMER_TEST_LOGIN_EMAILS` (Preview only) have a Supabase
+    password and sign in on `/masuk` with `signInWithPassword`, skipping the OTP (`testAccountSignIn` in
+    `masuk/actions.ts`, only if the user has a `customers` row). Remove before launch.
   Data: `customers`, `customer_phones` (E.164, first = primary), `customer_addresses` (one default); the Minta Beliin form
   lets them pick a saved address/phone. Helpers: `src/lib/customer.ts` (`getCustomerProfile()`).
 - `email_verified_at` / `customer_phones.verified_at` can only be set by the service role (DB trigger

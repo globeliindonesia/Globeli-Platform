@@ -23,6 +23,24 @@ import type { Channel } from "@/lib/verification";
 
 export const customerAuthEnabled = () => createAdminClient() !== null;
 
+/* ------------------------------------------------------------------ Developer test shoppers (temporary) */
+
+/**
+ * Emails listed in CUSTOMER_TEST_LOGIN_EMAILS (comma-separated, unset = off) are developer test shoppers. They
+ * have a normal Supabase password and sign in with it directly, without the OTP step, so the website can be tried
+ * before the service role key, Resend and Twilio are set up. Only the accounts listed are affected; the password is
+ * still checked by Supabase Auth. Remove the env var (and the accounts) before launch.
+ */
+function testLoginEmails(): string[] {
+  return (process.env.CUSTOMER_TEST_LOGIN_EMAILS ?? "")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter((e) => e.includes("@"));
+}
+
+export const testLoginEnabled = () => testLoginEmails().length > 0;
+export const isTestLoginEmail = (email: string) => testLoginEmails().includes(email.trim().toLowerCase());
+
 /* ------------------------------------------------------------------ Passwords */
 
 export const PASSWORD_MIN = 8;

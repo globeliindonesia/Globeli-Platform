@@ -20,12 +20,14 @@ type Props = {
   message?: string;
   /** Email / phone + password sign-in works on the server (service role + at least one code channel). */
   loginReady: boolean;
+  /** Developer test accounts may sign in with a password even when loginReady is false (temporary). */
+  testLogin?: boolean;
   /** Registration works (service role + email and phone codes). */
   signupReady: boolean;
 };
 
 /** "Masuk" / "Daftar" switch with both forms. The tab is mirrored in ?tab= so links can open "Daftar". */
-export function AuthPanel({ initialTab, next, refCode, message, loginReady, signupReady }: Props) {
+export function AuthPanel({ initialTab, next, refCode, message, loginReady, testLogin = false, signupReady }: Props) {
   const [tab, setTab] = useState<Tab>(initialTab);
 
   function switchTo(t: Tab) {
@@ -69,7 +71,7 @@ export function AuthPanel({ initialTab, next, refCode, message, loginReady, sign
 
       <div key={tab} className="page-enter">
         {tab === "masuk" ? (
-          <LoginForm next={next} refCode={refCode} message={message} ready={loginReady} onRegister={() => switchTo("daftar")} />
+          <LoginForm next={next} refCode={refCode} message={message} ready={loginReady} testLogin={testLogin} onRegister={() => switchTo("daftar")} />
         ) : (
           <RegisterForm next={next} refCode={refCode} ready={signupReady} onLogin={() => switchTo("masuk")} />
         )}
@@ -85,12 +87,14 @@ function LoginForm({
   refCode,
   message,
   ready,
+  testLogin,
   onRegister,
 }: {
   next: string;
   refCode: string;
   message?: string;
   ready: boolean;
+  testLogin: boolean;
   onRegister: () => void;
 }) {
   const [state, action, pending] = useActionState(startPasswordLogin, {} as AuthFormState);
@@ -138,7 +142,7 @@ function LoginForm({
           </div>
           <PasswordInput name="password" value={password} onChange={setPassword} autoComplete="current-password" />
         </div>
-        <button type="submit" disabled={pending || !ready} className="btn-primary w-full py-3.5 text-[15px]">
+        <button type="submit" disabled={pending || !(ready || testLogin)} className="btn-primary w-full py-3.5 text-[15px]">
           {pending ? "Memeriksa…" : "Masuk"}
           {!pending && <IconArrowRight className="h-4 w-4" />}
         </button>

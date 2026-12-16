@@ -123,6 +123,7 @@ Set in Vercel for **Production, Preview and Development**:
 | `NEXT_PUBLIC_SUPABASE_URL` | plain | Supabase API URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | plain | Supabase publishable key (`sb_publishable_…`). Safe in the browser **because every table has RLS** |
 | `NEXT_PUBLIC_SITE_URL` | plain | `https://borderlinkdevelopment.vercel.app` (Production + Preview). Public base URL for referral links, email links, the OAuth return URL and `metadataBase`. Inlined at build time: redeploy after changing it. Without it the code falls back to `VERCEL_PROJECT_PRODUCTION_URL` |
+| `CUSTOMER_TEST_LOGIN_EMAILS` | plain | **Temporary, Preview only** (added 2026-12-16): the developer test shopper email. Listed shopper accounts sign in on `/masuk` with their Supabase password, without the OTP step. Delete before launch (and never add it to Production) |
 
 Not set yet (add only when a feature needs it):
 
@@ -293,6 +294,11 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 ## 5. Open tasks for the owner (manual, in dashboards)
 
 - Supabase → Authentication → Providers → Email → turn on **Leaked password protection** (staff use passwords).
+- **Temporary shopper test account** `test@borderlink.id` (created 2026-12-16 at the owner's request, weak password
+  known to the owner, so developers can try the website as a shopper; complete profile "Akun Uji Developer", verified
+  email and a fake verified phone, one Jakarta address, 10 sign-up points). It has a Supabase password and signs in
+  without OTP only because of the env var `CUSTOMER_TEST_LOGIN_EMAILS` (Preview). It is not a CMS account. Before
+  launch: delete the env var and the user (Supabase → Authentication → Users).
 - **Temporary master account** `test@borderlink.com` (created 2026-12-14 at the owner's request, weak password): in
   CMS → Staf & akses create the owner's real account, make it **master**, sign in with it, then delete the test account.
 - **Vercel env `SUPABASE_SECRET_KEY`** (Sensitive, server-only) is not set yet: needed for OTP codes, for customer

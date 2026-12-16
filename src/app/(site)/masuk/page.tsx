@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { Tilt } from "@/components/motion";
 import { IconCheck } from "@/components/site/icons";
 import { getAccountKind, safeNextPath } from "@/lib/customer";
-import { customerAuthEnabled } from "@/lib/customer-auth";
+import { customerAuthEnabled, testLoginEnabled } from "@/lib/customer-auth";
 import { REFERRAL_CODE_PATTERN } from "@/lib/loyalty-labels";
 import { SITE } from "@/lib/site";
 import { verificationConfig } from "@/lib/verification";
@@ -82,6 +82,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/masuk">) 
             refCode={ref}
             message={message}
             loginReady={server && (config.email || config.phone)}
+            testLogin={testLoginEnabled()}
             signupReady={server && config.email && config.phone}
           />
         </div>
