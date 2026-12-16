@@ -86,7 +86,10 @@ src/
     admin/
       layout.tsx              Admin shell: requireStaff(), sidebar, header, sign-out
       page.tsx                Dashboard
-      users/                  User list + role change (admin only): page, role-form (client), actions
+      users/                  "Staf & akses" (master only): staff list, create login / reset password / delete (service role via
+                              lib/staff-accounts.ts), role per staff, master flag, company email domain; roles/ = role editor
+                              (permission checkboxes); forms (client), actions
+      account/                "Akun saya" for every staff member: own access + change own password
       requests/               Titip Beli requests: list (filter, "Menunggu balasan" badge) → [code]/ detail: items + photos,
                               contact, quote + payment (money-forms: saveQuote emails the quote, recordPayment → "Lunas"),
                               status form, chat (sendStaffMessage, emails the customer once per reply round)
@@ -109,7 +112,9 @@ src/
     sidebar.tsx               Client sidebar (active state via usePathname)
     coming-soon.tsx           Placeholder for unbuilt modules
   lib/
-    auth.ts                   getCurrentProfile(), requireStaff(), requireAdmin(), STAFF_ROLES
+    auth.ts                   getCurrentProfile(), getStaff(), requireStaff(), requirePermission(perm), requireOwner(), staff email domain
+    permissions.ts            PERMISSIONS catalogue (keys, labels, groups) + can(access, perm). Client-safe
+    staff-accounts.ts         Server-only, service role: create staff login, set password, delete (call after requireOwner())
     supabase/server.ts        createClient() for server code (cookies)
     supabase/client.ts        createClient() for client components
     supabase/env.ts           Env var guard with a helpful error
@@ -166,33 +171,39 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   and `inquiry_replies` (staff only). Request flow has 5 steps: kirim → diskusi (status `discussing`) → penawaran → bayar → sampai.
 - Routes serve **whole countries**: visuals use ISO alpha-3 codes (`iso3()`: SGP, TWN, AUS, HKG, JPN, IDN), never airports or cities.
 - Footer always shows email, TikTok, Instagram, Facebook, Threads, YouTube icons (not clickable until set in CMS → Pengaturan).
-- Roles live in `public.profiles.role` (enum `app_role`, staff only): `admin`, `editor`, `viewer`.
-  - `admin`: everything, incl. `/admin/users` and `/admin/settings`
-  - `editor`: content, products, media
-  - `viewer`: default for a new staff account; can sign in but is sent to `/no-access` until promoted
+- **CMS access = permissions** (phase 2, 2026-12-16). The owner's **master** account(s) (`profiles.is_owner`) have every
+  permission and alone manage staff, roles and the company email domain (CMS → Staf & akses). Every other staff member
+  has one **role** (`profiles.staff_role_id` → `staff_roles.permissions text[]`); no role = `/no-access`. Permission keys:
+  `requests`, `requests.delete`, `inbox`, `customers.view`, `customers.manage`, `loyalty`, `content`, `products`,
+  `media`, `settings`, defined twice and kept in sync: `private.all_permissions()` (SQL) and `src/lib/permissions.ts`.
+  SQL checks: `private.staff_can('<perm>')`, `private.is_staff()`, `private.is_owner()`. App checks: `requirePermission()`,
+  `requireOwner()`, `can()`. The DB keeps at least one master (trigger `keep_one_owner`). `profiles.role` (`app_role`) is
+  derived by a trigger (admin = master, editor = has a role, viewer = no access) and not used by the app.
+- Optional **company email domain** (`access_settings.staff_email_domain`, empty today): when set, only staff with an email
+  at that domain can sign in to the CMS (masters exempt), checked at login and in `getStaff()`.
 - **CMS staff accounts and shopper accounts are separate.** `public.handle_new_user` gives email + password
-  users (staff, created by hand) only a `profiles` row (`viewer` until promoted in CMS → Pengguna; no automatic
-  admin) and OAuth users (Google / Facebook shoppers) only a `customers` row. A user with a profile can never
+  users (staff, created by the master in CMS → Staf & akses or in Supabase) only a `profiles` row (no access until
+  given a role) and OAuth users (Google / Facebook shoppers) only a `customers` row. A user with a profile can never
   insert a `customers` row (RLS). On the website use `getAccountKind()` / `getCustomerId()` from
   `src/lib/customer.ts` (never `getUserId()` in shopper flows). **The public site never links to or mentions the
   CMS**: a staff session is shown like a signed-out visitor; the CMS is reached only via its own URL (`/login`).
   Google/Facebook sign-in with a staff email is signed out with an error. A shopper opening `/admin` lands on `/login`.
-- `private.current_user_role()` (security definer, in the non-exposed `private` schema)
-  is what RLS policies use to check the caller's role.
+- `private.current_user_role()` remains only for the "customers insert" policy (`is null` = not a CMS account).
 
 ### Non-negotiable security rules
 
-1. **Every admin page and every Server Action starts with `await requireStaff()` or
-   `await requireAdmin()`** from `@/lib/auth`. The proxy only checks "signed in",
-   not the role. Server Actions are public endpoints: always re-check inside the action.
+1. **Every admin page and every Server Action starts with `await requirePermission("<perm>")`,
+   `await requireOwner()` or (pages open to all staff) `await requireStaff()`** from `@/lib/auth`. The proxy only
+   checks "signed in", not access. Server Actions are public endpoints: always re-check inside the action.
 2. **Every new table: `enable row level security` + explicit policies**, written for
-   `authenticated` using `(select private.current_user_role())`. Public read access
+   `authenticated` using `(select private.staff_can('<perm>'))`. Public read access
    (for the website) gets its own `to anon` select policy, usually filtered on a
    `status = 'published'` column.
 3. Use `supabase.auth.getClaims()` (validates the JWT) for identity on the server.
    Never trust `getSession()` on the server.
 4. Never use the Supabase **service role key** unless there is no RLS-based option (today: only
-   `src/lib/verification.ts` via `src/lib/supabase/admin.ts`: OTP codes, verified flags, verified-phone removal).
+   `src/lib/verification.ts` (OTP codes, verified flags, verified-phone removal) and `src/lib/staff-accounts.ts`
+   (create / re-key / delete CMS logins, master only), both via `src/lib/supabase/admin.ts`).
    If needed: server-only env var `SUPABASE_SECRET_KEY` (no `NEXT_PUBLIC_` prefix),
    type "sensitive" in Vercel, used only in files that `import "server-only"`.
 5. Validate all Server Action input on the server (types, enums via `APP_ROLES`-style
@@ -208,7 +219,7 @@ The Supabase project is remote only (no local Supabase stack yet).
 3. Run the security advisor (MCP `get_advisors` type `security`) and fix new warnings.
 4. Regenerate types into `src/types/database.ts` (MCP `generate_typescript_types`,
    or `npx supabase gen types typescript --project-id ubxqvrwxuczhtxmoqddo`).
-   Keep the helper exports at the bottom of that file (`AppRole`, `Profile`, `APP_ROLES`).
+   Keep the helper exports at the bottom of that file (`Profile`, `StaffRole`, …).
 5. Destructive changes (drop / rename / type change on tables with data): ask the owner first.
 
 Table conventions: `id uuid primary key default gen_random_uuid()`, `created_at` and
@@ -217,13 +228,14 @@ Table conventions: `id uuid primary key default gen_random_uuid()`, `created_at`
 
 ## Adding a CMS module (pattern to follow)
 
-1. Migration: table(s) + RLS + policies (staff can CRUD, anon can read published rows if public).
+1. Migration: table(s) + RLS + policies (`private.staff_can('<perm>')` can CRUD, anon can read published rows if public).
+   A new permission key goes into `private.all_permissions()` AND `PERMISSIONS` in `src/lib/permissions.ts`.
 2. Regenerate types.
 3. `src/app/admin/<module>/page.tsx` (list), `new/page.tsx`, `[id]/page.tsx` (edit),
-   `actions.ts` (create / update / delete, each starting with `requireStaff()`),
+   `actions.ts` (create / update / delete, each starting with `requirePermission("<perm>")`),
    client form components using `useActionState`.
 4. After mutations: `revalidatePath()` for the admin list and any public page that shows the data.
-5. Flip `ready: true` for the module in `src/components/admin/nav.ts`.
+5. Flip `ready: true` (and set `permission`) for the module in `src/components/admin/nav.ts`.
 6. Images: Supabase Storage bucket per module with storage RLS policies; store the path in the table.
 
 ## UI conventions

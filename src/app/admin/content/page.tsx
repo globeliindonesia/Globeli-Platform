@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import { requireStaff } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { ComingSoon } from "@/components/admin/coming-soon";
 
 export const metadata: Metadata = { title: "Konten" };
 
 export default async function Page() {
-  await requireStaff();
+  await requirePermission("content");
   return (
     <ComingSoon
       title="Konten"

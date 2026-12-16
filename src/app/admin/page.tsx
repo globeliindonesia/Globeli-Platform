@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { requireStaff } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { createClient } from "@/lib/supabase/server";
 import { NAV_ITEMS } from "@/components/admin/nav";
 import { AdminHeading } from "@/components/admin/ui";
@@ -14,35 +15,44 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
   const { error } = await searchParams;
 
   const supabase = await createClient();
-  const [{ count: newRequests }, { count: openRequests }, { count: customerCount }, { count: newInquiries }] = await Promise.all([
-    supabase.from("shopping_requests").select("id", { count: "exact", head: true }).eq("status", "new"),
-    supabase
-      .from("shopping_requests")
-      .select("id", { count: "exact", head: true })
-      .not("status", "in", "(completed,cancelled,rejected)"),
-    supabase.from("customers").select("id", { count: "exact", head: true }),
-    supabase.from("inquiries").select("id", { count: "exact", head: true }).eq("status", "new"),
-  ]);
-  const isAdmin = profile.role === "admin";
-  const [{ count: awaitingPayment }, redemptions, withdrawals] = await Promise.all([
-    supabase.from("shopping_requests").select("id", { count: "exact", head: true }).eq("status", "accepted"),
-    isAdmin ? supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("status", "pending") : null,
-    isAdmin ? supabase.from("withdrawal_requests").select("id", { count: "exact", head: true }).eq("status", "pending") : null,
+  const canRequests = can(profile, "requests");
+  const canInbox = can(profile, "inbox");
+  const canCustomers = can(profile, "customers.view");
+  const canLoyalty = can(profile, "loyalty");
+  const count = async (enabled: boolean, query: () => PromiseLike<{ count: number | null }>) =>
+    enabled ? ((await query()).count ?? 0) : null;
+  const [newRequests, openRequests, customerCount, newInquiries, awaitingPayment, redemptions, withdrawals] = await Promise.all([
+    count(canRequests, () => supabase.from("shopping_requests").select("id", { count: "exact", head: true }).eq("status", "new")),
+    count(canRequests, () =>
+      supabase.from("shopping_requests").select("id", { count: "exact", head: true }).not("status", "in", "(completed,cancelled,rejected)"),
+    ),
+    count(canCustomers, () => supabase.from("customers").select("id", { count: "exact", head: true })),
+    count(canInbox, () => supabase.from("inquiries").select("id", { count: "exact", head: true }).eq("status", "new")),
+    count(canRequests, () => supabase.from("shopping_requests").select("id", { count: "exact", head: true }).eq("status", "accepted")),
+    count(canLoyalty, () => supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("status", "pending")),
+    count(canLoyalty, () => supabase.from("withdrawal_requests").select("id", { count: "exact", head: true }).eq("status", "pending")),
   ]);
   const todo = [
     { href: "/admin/requests?status=accepted", label: "pesanan menunggu pembayaran", count: awaitingPayment ?? 0 },
-    { href: "/admin/loyalty/redemptions", label: "penukaran poin", count: redemptions?.count ?? 0 },
-    { href: "/admin/loyalty/withdrawals", label: "pencairan saldo", count: withdrawals?.count ?? 0 },
+    { href: "/admin/loyalty/redemptions", label: "penukaran poin", count: redemptions ?? 0 },
+    { href: "/admin/loyalty/withdrawals", label: "pencairan saldo", count: withdrawals ?? 0 },
   ].filter((t) => t.count > 0);
+  const stats = [
+    { label: "Sedang diproses", value: openRequests, hint: "Belum selesai, batal, atau ditolak" },
+    { label: "Pertanyaan baru", value: newInquiries, hint: "Belum dibalas, di Pesan masuk" },
+    { label: "Akun pelanggan", value: customerCount, hint: "Masuk lewat Google / Facebook" },
+  ].filter((s): s is { label: string; value: number; hint: string } => s.value !== null);
 
-  const modules = NAV_ITEMS.filter((item) => item.href !== "/admin" && item.roles.includes(profile.role));
+  const modules = NAV_ITEMS.filter((item) => item.href !== "/admin" && can(profile, item.permission));
   const firstName = (profile.full_name || profile.email || "").split(/[ @]/)[0];
 
   return (
     <div className="mx-auto max-w-6xl space-y-10">
-      {error === "admin-only" && (
+      {(error === "forbidden" || error === "owner-only") && (
         <p className="rounded-2xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-700">
-          Halaman itu hanya untuk admin.
+          {error === "owner-only"
+            ? "Halaman itu khusus akun master."
+            : "Role Anda belum punya izin untuk halaman itu. Minta akun master menambahkan izinnya."}
         </p>
       )}
 
@@ -53,7 +63,7 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
             Halo, <span className="text-gradient-brand">{firstName}</span>.
           </>
         }
-        description="Kelola b'OrderLink dari sini: permintaan titip beli, katalog, pengguna, dan pengaturan."
+        description={profile.isOwner ? "Akun master: semua menu, termasuk Staf & akses." : `Role: ${profile.roleName}. Menu mengikuti izin role Anda.`}
       />
 
       {todo.length > 0 && (
@@ -67,28 +77,32 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
         </div>
       )}
 
-      <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        <div data-reveal="tilt">
-          <Tilt max={6} className="h-full rounded-[26px]">
-            <Link
-              href="/admin/requests?status=new"
-              className="bg-brand-gradient group relative block h-full overflow-hidden rounded-[26px] p-6 text-white shadow-[0_40px_70px_-40px_rgba(240,90,0,0.85)]"
-            >
-              <span aria-hidden className="font-display absolute -bottom-6 -right-2 select-none text-[7rem] font-bold leading-none text-transparent [-webkit-text-stroke:1.5px_rgba(255,255,255,0.3)]">
-                {newRequests ?? 0}
-              </span>
-              <p className="lift-sm text-[11px] font-semibold uppercase tracking-[0.3em] text-white/85">Permintaan baru</p>
-              <p className="font-display lift-md mt-3 text-5xl font-bold">{newRequests ?? 0}</p>
-              <p className="lift-sm mt-6 inline-flex items-center gap-2 text-sm font-semibold transition-all group-hover:gap-3">
-                Tinjau sekarang <IconArrowRight className="h-4 w-4" />
-              </p>
-            </Link>
-          </Tilt>
-        </div>
-        <Stat label="Sedang diproses" value={String(openRequests ?? 0)} hint="Belum selesai, batal, atau ditolak" style={delay(100)} />
-        <Stat label="Pertanyaan baru" value={String(newInquiries ?? 0)} hint="Belum dibalas, di Pesan masuk" style={delay(200)} />
-        <Stat label="Akun pelanggan" value={String(customerCount ?? 0)} hint="Masuk lewat Google / Facebook" style={delay(300)} />
-      </section>
+      {(canRequests || stats.length > 0) && (
+        <section className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          {newRequests !== null && (
+            <div data-reveal="tilt">
+              <Tilt max={6} className="h-full rounded-[26px]">
+                <Link
+                  href="/admin/requests?status=new"
+                  className="bg-brand-gradient group relative block h-full overflow-hidden rounded-[26px] p-6 text-white shadow-[0_40px_70px_-40px_rgba(240,90,0,0.85)]"
+                >
+                  <span aria-hidden className="font-display absolute -bottom-6 -right-2 select-none text-[7rem] font-bold leading-none text-transparent [-webkit-text-stroke:1.5px_rgba(255,255,255,0.3)]">
+                    {newRequests ?? 0}
+                  </span>
+                  <p className="lift-sm text-[11px] font-semibold uppercase tracking-[0.3em] text-white/85">Permintaan baru</p>
+                  <p className="font-display lift-md mt-3 text-5xl font-bold">{newRequests ?? 0}</p>
+                  <p className="lift-sm mt-6 inline-flex items-center gap-2 text-sm font-semibold transition-all group-hover:gap-3">
+                    Tinjau sekarang <IconArrowRight className="h-4 w-4" />
+                  </p>
+                </Link>
+              </Tilt>
+            </div>
+          )}
+          {stats.map((s, i) => (
+            <Stat key={s.label} label={s.label} value={String(s.value)} hint={s.hint} style={delay((i + 1) * 100)} />
+          ))}
+        </section>
+      )}
 
       <section className="space-y-4">
         <p data-reveal className="text-[11px] font-semibold uppercase tracking-[0.3em] text-silver-500">Modul</p>

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireStaff } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { REQUEST_STATUSES } from "@/lib/requests";
 import type { RequestStatus } from "@/types/database";
@@ -12,7 +12,7 @@ export async function updateRequestStatus(
   _prev: StatusFormState,
   formData: FormData,
 ): Promise<StatusFormState> {
-  await requireStaff();
+  await requirePermission("requests");
 
   const id = String(formData.get("id") ?? "");
   const status = String(formData.get("status") ?? "") as RequestStatus;

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
 import { loyaltyError, REWARD_CATEGORIES } from "@/lib/loyalty-labels";
 import { formatIDR, parseIDR } from "@/lib/money";
@@ -36,7 +36,7 @@ async function notifyCustomer(customerId: string, subject: string, lines: string
 }
 
 export async function saveLoyaltySettings(_prev: LoyaltyFormState, fd: FormData): Promise<LoyaltyFormState> {
-  await requireAdmin();
+  await requirePermission("loyalty");
   const idrPerPoint = parseIDR(fd.get("idr_per_point"));
   const signup = parseIDR(fd.get("referral_signup_bonus_idr"));
   const purchase = parseIDR(fd.get("referral_purchase_bonus_idr"));
@@ -69,7 +69,7 @@ export async function saveLoyaltySettings(_prev: LoyaltyFormState, fd: FormData)
 
 /** Create (no id) or update a reward. */
 export async function saveReward(_prev: LoyaltyFormState, fd: FormData): Promise<LoyaltyFormState> {
-  await requireAdmin();
+  await requirePermission("loyalty");
   const id = text(fd, "id");
   const title = text(fd, "title");
   const description = text(fd, "description");
@@ -108,7 +108,7 @@ export async function saveReward(_prev: LoyaltyFormState, fd: FormData): Promise
 }
 
 export async function deleteReward(_prev: LoyaltyFormState, fd: FormData): Promise<LoyaltyFormState> {
-  await requireAdmin();
+  await requirePermission("loyalty");
   const id = text(fd, "id");
   if (!UUID.test(id)) return { error: "Hadiah tidak valid." };
   const supabase = await createClient();
@@ -123,7 +123,7 @@ export async function deleteReward(_prev: LoyaltyFormState, fd: FormData): Promi
 }
 
 export async function reviewRedemption(_prev: LoyaltyFormState, fd: FormData): Promise<LoyaltyFormState> {
-  await requireAdmin();
+  await requirePermission("loyalty");
   const id = text(fd, "id");
   const decision = text(fd, "decision");
   const note = text(fd, "note");
@@ -150,7 +150,7 @@ export async function reviewRedemption(_prev: LoyaltyFormState, fd: FormData): P
 }
 
 export async function reviewWithdrawal(_prev: LoyaltyFormState, fd: FormData): Promise<LoyaltyFormState> {
-  await requireAdmin();
+  await requirePermission("loyalty");
   const id = text(fd, "id");
   const decision = text(fd, "decision");
   const note = text(fd, "note");
@@ -179,7 +179,7 @@ export async function reviewWithdrawal(_prev: LoyaltyFormState, fd: FormData): P
 
 /** Manual wallet or point correction for one customer (positive or negative). */
 export async function adjustBalance(_prev: LoyaltyFormState, fd: FormData): Promise<LoyaltyFormState> {
-  await requireAdmin();
+  await requirePermission("loyalty");
   const customer = text(fd, "customer_id");
   const kind = text(fd, "kind");
   const sign = text(fd, "sign") === "minus" ? -1 : 1;

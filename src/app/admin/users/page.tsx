@@ -1,85 +1,89 @@
 import type { Metadata } from "next";
-import { requireAdmin } from "@/lib/auth";
-import { createClient } from "@/lib/supabase/server";
 import { AdminHeading } from "@/components/admin/ui";
-import { RoleForm } from "./role-form";
+import { emailMatchesDomain, getStaffEmailDomain, requireOwner } from "@/lib/auth";
+import { staffAccountsEnabled } from "@/lib/staff-accounts";
+import { createClient } from "@/lib/supabase/server";
+import { AddStaffForm, EmailDomainForm, StaffManager } from "./forms";
+import { StaffTabs } from "./tabs";
 
-export const metadata: Metadata = { title: "Pengguna" };
+export const metadata: Metadata = { title: "Staf & akses" };
 
-const ROLE_HELP = [
-  { role: "admin", text: "Akses penuh, termasuk kelola pengguna dan pengaturan." },
-  { role: "editor", text: "Kelola konten, produk, dan media." },
-  { role: "viewer", text: "Akun staf baru yang belum diberi akses. Bisa masuk, tapi belum bisa membuka CMS." },
-];
+const fmt = (d: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
 
-export default async function UsersPage() {
-  const admin = await requireAdmin();
+export default async function StaffPage() {
+  const owner = await requireOwner();
   const supabase = await createClient();
-  const { data: users, error } = await supabase
-    .from("profiles")
-    .select("id, email, full_name, role, created_at")
-    .order("created_at", { ascending: true });
+  const [{ data: staff, error }, { data: roles }, { data: directory }, domain] = await Promise.all([
+    supabase.from("profiles").select("id, email, full_name, staff_role_id, is_owner, created_at").order("created_at"),
+    supabase.from("staff_roles").select("id, name").order("sort_order").order("name"),
+    supabase.rpc("staff_directory"),
+    getStaffEmailDomain(),
+  ]);
+  const roleName = new Map((roles ?? []).map((r) => [r.id, r.name]));
+  const lastSignIn = new Map((directory ?? []).map((d) => [d.id, d.last_sign_in_at]));
+  const accountsEnabled = staffAccountsEnabled();
+  const pending = (staff ?? []).filter((s) => !s.is_owner && !s.staff_role_id).length;
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <AdminHeading
-        eyebrow="Pengguna"
-        title="Pengguna & role"
-        description="Atur siapa yang bisa mengelola CMS. Akun tim dibuat di Supabase (Authentication → Users → Add user), lalu role-nya diatur di sini. Akun pembeli (Google / Facebook) terpisah dan tidak muncul di sini; lihat menu Pelanggan."
+        eyebrow="Khusus akun master"
+        title="Staf & akses"
+        description="Buat akun tim, pilih role-nya, dan atur apa saja yang boleh dibuka setiap role. Akun pembeli (Google / Facebook) terpisah dan ada di menu Pelanggan."
       />
+      <StaffTabs active="/admin/users" />
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        {ROLE_HELP.map((r) => (
-          <div key={r.role} className="card-float rounded-[22px] p-4">
-            <p className="font-medium capitalize text-ink-900">{r.role}</p>
-            <p className="mt-1 text-sm text-silver-600">{r.text}</p>
-          </div>
-        ))}
-      </div>
+      <section className="card-float rounded-[24px] p-6">
+        <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-silver-500">Tambah staf</p>
+        <AddStaffForm roles={roles ?? []} enabled={accountsEnabled} domain={domain} />
+      </section>
 
-      {error ? (
-        <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
-          Gagal memuat pengguna.
+      <section className="space-y-3">
+        <h2 className="text-lg font-bold text-ink-900">
+          Akun tim ({staff?.length ?? 0}){pending > 0 && <span className="ml-2 text-sm font-semibold text-brand-700">{pending} tanpa akses</span>}
+        </h2>
+        {error && <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">Gagal memuat staf.</p>}
+        {staff?.map((s) => {
+          const outside = !s.is_owner && !emailMatchesDomain(s.email, domain);
+          const last = lastSignIn.get(s.id);
+          return (
+            <details key={s.id} className="card-float rounded-[22px]">
+              <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 p-5 [&::-webkit-details-marker]:hidden">
+                <span className="min-w-0">
+                  <span className="block font-semibold text-ink-900">
+                    {s.full_name || "Tanpa nama"}
+                    {s.id === owner.id && <span className="ml-2 rounded bg-brand-50 px-1.5 py-0.5 text-xs text-brand-700">Anda</span>}
+                  </span>
+                  <span className="block truncate text-sm text-silver-600">{s.email}</span>
+                </span>
+                <span className="ml-auto flex flex-wrap items-center gap-2">
+                  {s.is_owner && <span className="bg-brand-gradient rounded-full px-2.5 py-0.5 text-xs font-bold text-ink-900">Master</span>}
+                  {s.staff_role_id ? (
+                    <span className="rounded-full bg-silver-100 px-2.5 py-0.5 text-xs font-semibold text-ink-800">{roleName.get(s.staff_role_id)}</span>
+                  ) : (
+                    !s.is_owner && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Tanpa akses</span>
+                  )}
+                  {outside && s.staff_role_id && (
+                    <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">Bukan email perusahaan</span>
+                  )}
+                  <span className="text-xs text-silver-500">{last ? `Terakhir masuk ${fmt(last)}` : "Belum pernah masuk"}</span>
+                </span>
+              </summary>
+              <div className="border-t border-silver-200 p-5">
+                <StaffManager staff={s} roles={roles ?? []} isSelf={s.id === owner.id} accountsEnabled={accountsEnabled} />
+              </div>
+            </details>
+          );
+        })}
+      </section>
+
+      <section className="card-float rounded-[24px] p-6">
+        <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-silver-500">Email perusahaan</p>
+        <p className="mb-4 text-sm text-silver-600">
+          Jika diisi, hanya akun dengan email di domain ini yang bisa masuk CMS. Isi setelah domain perusahaan aktif.
         </p>
-      ) : (
-        <div className="overflow-x-auto card-float rounded-[22px]">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b border-silver-200 bg-silver-50 text-xs uppercase text-silver-600">
-              <tr>
-                <th className="px-4 py-3 font-medium">Nama</th>
-                <th className="px-4 py-3 font-medium">Email</th>
-                <th className="px-4 py-3 font-medium">Bergabung</th>
-                <th className="px-4 py-3 font-medium">Role</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-silver-100">
-              {users?.map((u) => (
-                <tr key={u.id}>
-                  <td className="px-4 py-3 text-ink-900">
-                    {u.full_name || "—"}
-                    {u.id === admin.id && (
-                      <span className="ml-2 rounded bg-brand-50 px-1.5 py-0.5 text-xs text-brand-700">
-                        Kamu
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-silver-600">{u.email}</td>
-                  <td className="px-4 py-3 text-silver-600">
-                    {new Date(u.created_at).toLocaleDateString("id-ID", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </td>
-                  <td className="px-4 py-3">
-                    <RoleForm userId={u.id} role={u.role} disabled={u.id === admin.id} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+        <EmailDomainForm domain={domain} />
+      </section>
     </div>
   );
 }

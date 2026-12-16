@@ -133,6 +133,10 @@ Migration files:
   change their referral code / signup email); definer helpers `private.signup_info()`, `private.new_referral_code()`.
 - `20261216140000_payment_instructions.sql`: `site_settings.payment_instructions` (shown to the customer after accepting a quote).
 - `20261216150000_loyalty_staff_summaries.sql`: `loyalty_overview()` and `customer_loyalty(id)` for the CMS.
+- `20261216170000_staff_roles_permissions.sql` (applied as `staff_roles_permissions`): phase 2 access model:
+  `staff_roles` (4 starter roles: Admin, Customer service, Keuangan, Editor konten), `profiles.staff_role_id` +
+  `is_owner` (the temporary admin became the master), every staff policy rewritten to `private.staff_can()`,
+  `access_settings.staff_email_domain`, `staff_directory()` (last sign-in, master only).
 
 | Object | Details |
 |---|---|
@@ -153,7 +157,10 @@ Migration files:
 | `public.claim_guest_requests()` | Security definer: links guest requests (`user_id` null) whose `whatsapp` equals the caller's verified primary phone or whose `email` equals the caller's verified email. Returns count |
 | `public.verification_codes` | OTP log/hashes. RLS on, no policies: service role only |
 | `public.site_settings` | Single row (`id = 1`): `contact_email`, `whatsapp` (digits), `tiktok_url`, `instagram_url`, `facebook_url`, `threads_url`, `youtube_url`, `payment_instructions`. Anyone reads; admins update (CMS → Pengaturan) |
-| `private.staff_can(perm)` | CMS permission check used by loyalty RLS/RPCs. Today: admin = everything; editor = `requests`, `customers.view`, `inbox`; `loyalty` = admin only. Phase 2 makes this configurable per role |
+| `public.staff_roles` | Owner-defined roles: `name`, `description`, `permissions text[]` (subset of `private.all_permissions()`). Staff read; master manages |
+| `profiles.staff_role_id` / `profiles.is_owner` | Staff member's role (null = no access) / master account. `profiles.role` is derived by trigger. At least one master always (trigger) |
+| `private.staff_can(perm)` / `is_staff()` / `is_owner()` | Permission checks used by every staff RLS policy and staff RPC (master = all permissions) |
+| `public.access_settings` | Single row: `staff_email_domain` (null = any email). Signed-in read; master updates |
 | `public.loyalty_settings` | Single row: `points_enabled`, `idr_per_point` (10000), `referral_enabled`, `referral_signup_bonus_idr` (10000), `referral_purchase_bonus_idr` (20000), `min_withdrawal_idr` (25000). Anyone reads; loyalty staff update |
 | `public.wallet_entries` | Saldo ledger (IDR, signed): `referral_signup`, `referral_purchase`, `order_payment`, `order_refund`, `withdrawal`, `withdrawal_refund`, `adjustment`. Owner + staff read; **only security definer functions write** |
 | `public.point_entries` | Points ledger: `purchase` (one per request), `redemption`, `redemption_refund`, `adjustment`. Same access as the wallet |
@@ -210,7 +217,9 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
       instructions from CMS → Pengaturan; points, rewards and redemptions (`/akun/poin`); referral code/link, invite page
       `/undang/[code]`, saldo + withdrawals (`/akun/saldo`); CMS → Loyalty (settings, rewards, redemption and withdrawal
       queues); CMS → Pelanggan detail (profile, orders, ledgers, referrals, manual adjustments)
-- [ ] Phase 2: CMS staff permissions configurable by the owner (master account), company-email login
+- [x] Phase 2 (2026-12-16): CMS → Staf & akses (master only): create staff logins with a temporary password, role per
+      staff, master flag, reset password, delete; Role & izin editor with permission checkboxes; optional company email
+      domain; "Akun saya" (change own password); menus, pages, actions and RLS follow permissions
 - [ ] Phase 3: website content editor in the CMS
 - [ ] Payment gateway (today: manual bank transfer, staff marks "Lunas")
 
@@ -231,8 +240,12 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 ## 5. Open tasks for the owner (manual, in dashboards)
 
 - Supabase → Authentication → Providers → Email → turn on **Leaked password protection** (staff use passwords).
-- **Temporary admin** `test@borderlink.com` (created 2026-12-14 at the owner's request, weak password): create a real
-  admin account, promote it in CMS → Pengguna, then delete this user in Supabase → Authentication → Users.
+- **Temporary master account** `test@borderlink.com` (created 2026-12-14 at the owner's request, weak password): in
+  CMS → Staf & akses create the owner's real account, make it **master**, sign in with it, then delete the test account.
+- **Vercel env `SUPABASE_SECRET_KEY`** (Sensitive, server-only) is not set yet: needed for OTP codes and for creating /
+  resetting / deleting staff logins from the CMS. Without it, create staff in Supabase → Authentication → Users → Add user
+  (Auto Confirm) and give them a role in CMS → Staf & akses.
+- **Company email domain**: once the company domain has mailboxes, set it in CMS → Staf & akses → Email perusahaan.
 
 1. **Create the first admin account**: Supabase → Authentication → Users → **Add user** →
    email + password → tick **Auto Confirm User**. Then promote it once (Claude can do this):

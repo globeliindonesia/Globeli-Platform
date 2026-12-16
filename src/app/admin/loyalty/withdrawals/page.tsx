@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminHeading } from "@/components/admin/ui";
-import { requireAdmin } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { WITHDRAWAL_METHODS, WITHDRAWAL_STATUS } from "@/lib/loyalty-labels";
 import { formatIDR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Pencairan saldo" };
 const fmt = (d: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
 
 export default async function WithdrawalsPage({ searchParams }: PageProps<"/admin/loyalty/withdrawals">) {
-  await requireAdmin();
+  await requirePermission("loyalty");
   const { status } = await searchParams;
   const filter = status === "done" ? "done" : "pending";
   const supabase = await createClient();

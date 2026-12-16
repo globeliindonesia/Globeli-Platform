@@ -33,7 +33,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
               CMS
             </span>
           </Link>
-          <Sidebar role={profile.role} />
+          <Sidebar access={{ isOwner: profile.isOwner, permissions: profile.permissions }} />
           <Link
             href="/"
             target="_blank"
@@ -52,19 +52,21 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
               <IconMenu className="h-5 w-5" />
             </summary>
             <div className="page-enter absolute left-0 z-10 mt-2 w-64 rounded-2xl border border-silver-200 bg-white p-2 shadow-[0_24px_60px_-20px_rgba(22,22,23,0.35)]">
-              <Sidebar role={profile.role} />
+              <Sidebar access={{ isOwner: profile.isOwner, permissions: profile.permissions }} />
             </div>
           </details>
           <div className="hidden md:block" />
 
           <div className="flex items-center gap-3">
-            <span className="bg-brand-gradient flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(240,90,0,0.8)]">
-              {name.trim().charAt(0).toUpperCase()}
-            </span>
-            <div className="text-right leading-tight">
-              <p className="text-sm font-semibold text-ink-900">{name}</p>
-              <p className="text-xs capitalize text-silver-500">{profile.role}</p>
-            </div>
+            <Link href="/admin/account" title="Akun saya" className="group flex items-center gap-3">
+              <span className="bg-brand-gradient flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(240,90,0,0.8)]">
+                {name.trim().charAt(0).toUpperCase()}
+              </span>
+              <span className="text-right leading-tight">
+                <span className="block text-sm font-semibold text-ink-900 group-hover:text-brand-700">{name}</span>
+                <span className="block text-xs text-silver-500">{profile.isOwner ? "Master" : profile.roleName}</span>
+              </span>
+            </Link>
             <form action={signOut}>
               <button type="submit" className="btn-secondary">
                 Keluar

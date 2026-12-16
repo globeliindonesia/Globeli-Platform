@@ -2,15 +2,14 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { getCurrentProfile, STAFF_ROLES } from "@/lib/auth";
+import { getStaff } from "@/lib/auth";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Login" };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { next } = await searchParams;
-  const profile = await getCurrentProfile();
-  if (profile && STAFF_ROLES.includes(profile.role)) redirect("/admin");
+  if (await getStaff()) redirect("/admin");
 
   return (
     <main className="flex min-h-screen items-center justify-center surface-silver px-4">

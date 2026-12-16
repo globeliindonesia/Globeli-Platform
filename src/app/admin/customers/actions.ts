@@ -1,14 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export type ReviewState = { error?: string; ok?: boolean };
 
 /** Approve or reject a customer's email change (admin only; the DB function re-checks the role). */
 export async function reviewEmailChange(_prev: ReviewState, formData: FormData): Promise<ReviewState> {
-  await requireAdmin();
+  await requirePermission("customers.manage");
   const id = String(formData.get("id") ?? "");
   const decision = String(formData.get("decision") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: "Pengajuan tidak valid." };

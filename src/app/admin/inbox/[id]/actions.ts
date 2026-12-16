@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireStaff } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
 import { getSiteSettings } from "@/lib/settings";
 import { SITE } from "@/lib/site";
@@ -21,7 +21,7 @@ const text = (f: FormData, k: string) => {
  * (the browser opens WhatsApp with the text); "note" is an internal note.
  */
 export async function replyInquiry(_prev: ReplyState, formData: FormData): Promise<ReplyState> {
-  const profile = await requireStaff();
+  const profile = await requirePermission("inbox");
   const id = text(formData, "id");
   const channel = text(formData, "channel");
   const body = text(formData, "body");
@@ -58,7 +58,7 @@ export async function replyInquiry(_prev: ReplyState, formData: FormData): Promi
 }
 
 export async function updateInquiryStatus(_prev: ReplyState, formData: FormData): Promise<ReplyState> {
-  await requireStaff();
+  await requirePermission("inbox");
   const id = text(formData, "id");
   const status = INQUIRY_STATUSES.find((s) => s === text(formData, "status"));
   const notes = text(formData, "staff_notes");

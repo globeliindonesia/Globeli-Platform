@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireAdmin } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { getSiteSettings } from "@/lib/settings";
 import { AdminHeading } from "@/components/admin/ui";
 import { SettingsForm } from "./settings-form";
@@ -7,7 +7,7 @@ import { SettingsForm } from "./settings-form";
 export const metadata: Metadata = { title: "Pengaturan" };
 
 export default async function SettingsPage() {
-  await requireAdmin();
+  await requirePermission("settings");
   const settings = await getSiteSettings();
 
   return (

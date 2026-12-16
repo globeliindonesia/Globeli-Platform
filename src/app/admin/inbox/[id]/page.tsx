@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminHeading } from "@/components/admin/ui";
-import { requireStaff } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { formatPhone } from "@/lib/intl-formats";
 import { createClient } from "@/lib/supabase/server";
 import { INQUIRY_STATUS_LABELS, INQUIRY_STATUS_STYLES } from "../labels";
@@ -14,7 +14,7 @@ const CHANNEL_LABEL = { email: "Email terkirim", whatsapp: "Dibalas di WhatsApp"
 const when = (d: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
 
 export default async function InquiryPage({ params }: PageProps<"/admin/inbox/[id]">) {
-  await requireStaff();
+  await requirePermission("inbox");
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 

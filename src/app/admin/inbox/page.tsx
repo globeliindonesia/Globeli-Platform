@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminHeading } from "@/components/admin/ui";
-import { requireStaff } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { INQUIRY_STATUSES, INQUIRY_STATUS_LABELS, INQUIRY_STATUS_STYLES, contactText } from "./labels";
 
 export const metadata: Metadata = { title: "Pesan masuk" };
 
 export default async function InboxPage({ searchParams }: PageProps<"/admin/inbox">) {
-  await requireStaff();
+  await requirePermission("inbox");
   const { status: statusParam } = await searchParams;
   const filter = INQUIRY_STATUSES.find((s) => s === statusParam) ?? null;
 

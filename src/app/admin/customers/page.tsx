@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { AdminHeading } from "@/components/admin/ui";
-import { requireStaff } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import Link from "next/link";
 import { formatPhone } from "@/lib/intl-formats";
 import { createClient } from "@/lib/supabase/server";
@@ -12,7 +13,7 @@ const PROVIDERS: Record<string, string> = { google: "Google", facebook: "Faceboo
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 
 export default async function CustomersPage({ searchParams }: PageProps<"/admin/customers">) {
-  const profile = await requireStaff();
+  const profile = await requirePermission("customers.view");
   const { q: rawQ } = await searchParams;
   const q = typeof rawQ === "string" ? rawQ.trim().slice(0, 80) : "";
   // Strip characters that have meaning in PostgREST filter syntax.
@@ -60,7 +61,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
                 {c.reason && <p className="mt-1 text-silver-600">Alasan: {c.reason}</p>}
                 <p className="mt-1 text-xs text-silver-500">Diajukan {fmtDate(c.created_at)}. Setelah disetujui, email baru perlu diverifikasi ulang.</p>
               </div>
-              <ReviewForm id={c.id} canReview={profile.role === "admin"} />
+              <ReviewForm id={c.id} canReview={can(profile, "customers.manage")} />
             </div>
           ))
         )}

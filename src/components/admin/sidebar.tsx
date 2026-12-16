@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { AppRole } from "@/types/database";
+import { can, type Access } from "@/lib/permissions";
 import { NAV_ITEMS } from "./nav";
 
-export function Sidebar({ role }: { role: AppRole }) {
+export function Sidebar({ access }: { access: Access }) {
   const pathname = usePathname();
-  const items = NAV_ITEMS.filter((item) => item.roles.includes(role));
+  const items = NAV_ITEMS.filter((item) => can(access, item.permission));
 
   return (
     <nav className="flex flex-col gap-1">

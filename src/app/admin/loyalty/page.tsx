@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AdminHeading } from "@/components/admin/ui";
-import { requireAdmin } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { getLoyaltySettings } from "@/lib/loyalty";
 import { formatIDR, formatNumber } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
@@ -10,7 +10,7 @@ import { LoyaltyTabs, pendingCounts } from "./tabs";
 export const metadata: Metadata = { title: "Loyalty" };
 
 export default async function LoyaltyPage() {
-  await requireAdmin();
+  await requirePermission("loyalty");
   const supabase = await createClient();
   const [settings, counts, { data: overview }] = await Promise.all([
     getLoyaltySettings(),

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { AdminHeading } from "@/components/admin/ui";
 import { RequestChat } from "@/components/request-chat";
 import { RequestItems } from "@/components/request-items";
-import { requireStaff } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { formatPhone } from "@/lib/intl-formats";
 import { formatIDR, formatNumber } from "@/lib/money";
 import { photoUrls } from "@/lib/request-photos";
@@ -21,7 +21,7 @@ const SHIPPING_LABEL = { forwarder: "Reguler (ekspedisi)", handcarry: "Premium (
 const HANDOVER_LABEL = { delivery: "Diantar ke alamat", meetup: "Ambil di bandara" } as const;
 
 export default async function AdminRequestDetail({ params }: PageProps<"/admin/requests/[code]">) {
-  await requireStaff();
+  await requirePermission("requests");
   const { code } = await params;
   if (!/^BL-[A-Z0-9]{6}$/.test(code)) notFound();
 

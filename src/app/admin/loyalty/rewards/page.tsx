@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AdminHeading } from "@/components/admin/ui";
-import { requireAdmin } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { REWARD_CATEGORY_LABELS } from "@/lib/loyalty-labels";
 import { formatNumber } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
@@ -10,7 +10,7 @@ import { LoyaltyTabs, pendingCounts } from "../tabs";
 export const metadata: Metadata = { title: "Hadiah poin" };
 
 export default async function RewardsPage() {
-  await requireAdmin();
+  await requirePermission("loyalty");
   const supabase = await createClient();
   const [counts, { data: rewards, error }] = await Promise.all([
     pendingCounts(supabase),

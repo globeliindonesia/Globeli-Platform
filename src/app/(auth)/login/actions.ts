@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { emailMatchesDomain } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export type LoginState = { error?: string; email?: string };
@@ -23,10 +24,25 @@ export async function signIn(
   }
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
-  if (error) {
+  if (error || !data.user) {
     return { error: "Email atau password salah.", email };
+  }
+
+  // Only CMS accounts, and (when the owner set one) only company emails; master accounts are exempt.
+  const [{ data: profile }, { data: access }] = await Promise.all([
+    supabase.from("profiles").select("email, is_owner").eq("id", data.user.id).maybeSingle(),
+    supabase.from("access_settings").select("staff_email_domain").eq("id", 1).maybeSingle(),
+  ]);
+  if (!profile) {
+    await supabase.auth.signOut();
+    return { error: "Akun ini bukan akun tim.", email };
+  }
+  const domain = access?.staff_email_domain ?? null;
+  if (!profile.is_owner && !emailMatchesDomain(profile.email, domain)) {
+    await supabase.auth.signOut();
+    return { error: `Gunakan email perusahaan (@${domain}).`, email };
   }
 
   redirect(safeNext(formData.get("next")));

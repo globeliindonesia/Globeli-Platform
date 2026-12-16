@@ -15,6 +15,12 @@ export type Database = {
   };
   public: {
     Tables: {
+      access_settings: {
+        Row: { created_at: string; id: number; staff_email_domain: string | null; updated_at: string };
+        Insert: { created_at?: string; id?: number; staff_email_domain?: string | null; updated_at?: string };
+        Update: { created_at?: string; id?: number; staff_email_domain?: string | null; updated_at?: string };
+        Relationships: [];
+      };
       countries: {
         Row: {
           code: string;
@@ -286,7 +292,9 @@ export type Database = {
           email: string | null;
           full_name: string | null;
           id: string;
+          is_owner: boolean;
           role: Database["public"]["Enums"]["app_role"];
+          staff_role_id: string | null;
           updated_at: string;
         };
         Insert: {
@@ -294,7 +302,9 @@ export type Database = {
           email?: string | null;
           full_name?: string | null;
           id: string;
+          is_owner?: boolean;
           role?: Database["public"]["Enums"]["app_role"];
+          staff_role_id?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -302,10 +312,20 @@ export type Database = {
           email?: string | null;
           full_name?: string | null;
           id?: string;
+          is_owner?: boolean;
           role?: Database["public"]["Enums"]["app_role"];
+          staff_role_id?: string | null;
           updated_at?: string;
         };
-        Relationships: [];
+        Relationships: [
+          {
+            foreignKeyName: "profiles_staff_role_id_fkey";
+            columns: ["staff_role_id"];
+            isOneToOne: false;
+            referencedRelation: "staff_roles";
+            referencedColumns: ["id"];
+          },
+        ];
       };
       reward_redemptions: {
         Row: {
@@ -699,6 +719,36 @@ export type Database = {
         };
         Relationships: [];
       };
+      staff_roles: {
+        Row: {
+          created_at: string;
+          description: string | null;
+          id: string;
+          name: string;
+          permissions: string[];
+          sort_order: number;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          name: string;
+          permissions?: string[];
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          description?: string | null;
+          id?: string;
+          name?: string;
+          permissions?: string[];
+          sort_order?: number;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       site_settings: {
         Row: {
           contact_email: string | null;
@@ -926,6 +976,7 @@ export type Database = {
       review_email_change: { Args: { p_request_id: string; p_approve: boolean }; Returns: undefined };
       review_redemption: { Args: { p_fulfill: boolean; p_id: string; p_note?: string }; Returns: undefined };
       review_withdrawal: { Args: { p_id: string; p_note?: string; p_paid: boolean }; Returns: undefined };
+      staff_directory: { Args: Record<PropertyKey, never>; Returns: { id: string; last_sign_in_at: string | null }[] };
     };
     Enums: {
       app_role: "admin" | "editor" | "viewer";
@@ -969,6 +1020,7 @@ export type Referral = PublicSchema["Tables"]["referrals"]["Row"];
 export type Reward = PublicSchema["Tables"]["rewards"]["Row"];
 export type RewardRedemption = PublicSchema["Tables"]["reward_redemptions"]["Row"];
 export type WithdrawalRequest = PublicSchema["Tables"]["withdrawal_requests"]["Row"];
+export type StaffRole = PublicSchema["Tables"]["staff_roles"]["Row"];
 export type RequestStatus = PublicSchema["Enums"]["request_status"];
 export type ShippingMethod = PublicSchema["Enums"]["shipping_method"];
 export type HandoverMethod = PublicSchema["Enums"]["handover_method"];

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdminHeading } from "@/components/admin/ui";
-import { requireAdmin } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { formatPhone } from "@/lib/intl-formats";
 import { REDEMPTION_STATUS } from "@/lib/loyalty-labels";
 import { formatNumber } from "@/lib/money";
@@ -19,7 +19,7 @@ const FILTERS = [
 const fmt = (d: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
 
 export default async function RedemptionsPage({ searchParams }: PageProps<"/admin/loyalty/redemptions">) {
-  await requireAdmin();
+  await requirePermission("loyalty");
   const { status } = await searchParams;
   const filter = status === "done" ? "done" : "pending";
   const supabase = await createClient();

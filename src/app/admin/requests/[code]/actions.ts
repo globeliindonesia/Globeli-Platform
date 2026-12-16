@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireStaff } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { siteBaseUrl } from "@/lib/loyalty";
 import { formatIDR, parseIDR } from "@/lib/money";
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
@@ -12,7 +12,7 @@ import type { RequestMessage } from "@/types/database";
 
 /** Staff reply in a request chat. Emails the customer when this starts a new reply round. */
 export async function sendStaffMessage(requestId: string, body: string): Promise<{ error?: string; message?: RequestMessage }> {
-  const profile = await requireStaff();
+  const profile = await requirePermission("requests");
   const text = typeof body === "string" ? body.trim() : "";
   if (!text || text.length > 2000) return { error: "Pesan 1–2000 karakter." };
   if (typeof requestId !== "string" || !/^[0-9a-f-]{36}$/i.test(requestId)) return { error: "Permintaan tidak valid." };
@@ -66,7 +66,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
 
 /** Staff sends (or updates) the all-in quote. Status becomes "Penawaran dikirim"; the customer is emailed. */
 export async function saveQuote(_prev: QuoteState, fd: FormData): Promise<QuoteState> {
-  await requireStaff();
+  await requirePermission("requests");
   const id = String(fd.get("id") ?? "");
   const total = parseIDR(fd.get("total"));
   const days = Number(fd.get("valid_days") ?? 0);
@@ -119,7 +119,7 @@ export async function saveQuote(_prev: QuoteState, fd: FormData): Promise<QuoteS
 
 /** Staff records the transfer they received; status becomes "Lunas". */
 export async function recordPayment(_prev: QuoteState, fd: FormData): Promise<QuoteState> {
-  await requireStaff();
+  await requirePermission("requests");
   const id = String(fd.get("id") ?? "");
   const amount = parseIDR(fd.get("amount"));
   if (!UUID.test(id)) return { error: "Permintaan tidak valid." };

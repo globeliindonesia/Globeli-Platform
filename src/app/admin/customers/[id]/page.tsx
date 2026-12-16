@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminHeading } from "@/components/admin/ui";
-import { requireStaff } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
+import { can } from "@/lib/permissions";
 import { formatAddress, formatPhone } from "@/lib/intl-formats";
 import { POINT_KIND_LABELS, REDEMPTION_STATUS, WALLET_KIND_LABELS, WITHDRAWAL_STATUS } from "@/lib/loyalty-labels";
 import { formatIDR, formatNumber } from "@/lib/money";
@@ -30,7 +31,7 @@ function Empty({ children }: { children: React.ReactNode }) {
 }
 
 export default async function CustomerDetail({ params }: PageProps<"/admin/customers/[id]">) {
-  const profile = await requireStaff();
+  const profile = await requirePermission("customers.view");
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
@@ -38,7 +39,7 @@ export default async function CustomerDetail({ params }: PageProps<"/admin/custo
   const { data: c } = await supabase.from("customers").select("*, customer_phones(*), customer_addresses(*)").eq("id", id).maybeSingle();
   if (!c) notFound();
 
-  const isAdmin = profile.role === "admin";
+  const canLoyalty = can(profile, "loyalty");
   const [{ data: loyalty }, { data: orders }, { data: invitedBy }, { data: invited }, { data: wallet }, { data: points }, { data: redemptions }, { data: withdrawals }] =
     await Promise.all([
       supabase.rpc("customer_loyalty", { p_customer: id }),
@@ -57,7 +58,7 @@ export default async function CustomerDetail({ params }: PageProps<"/admin/custo
       supabase.from("wallet_entries").select("*").eq("customer_id", id).order("created_at", { ascending: false }).limit(50),
       supabase.from("point_entries").select("*").eq("customer_id", id).order("created_at", { ascending: false }).limit(50),
       supabase.from("reward_redemptions").select("*").eq("customer_id", id).order("created_at", { ascending: false }).limit(20),
-      isAdmin
+      canLoyalty
         ? supabase.from("withdrawal_requests").select("*").eq("customer_id", id).order("created_at", { ascending: false }).limit(20)
         : Promise.resolve({ data: [] }),
     ]);
@@ -243,10 +244,10 @@ export default async function CustomerDetail({ params }: PageProps<"/admin/custo
         </Card>
 
         <Card title="Penyesuaian saldo / poin">
-          {isAdmin ? (
+          {canLoyalty ? (
             <AdjustForm customerId={c.id} />
           ) : (
-            <Empty>Hanya admin yang bisa menyesuaikan saldo atau poin.</Empty>
+            <Empty>Perlu izin &quot;Loyalty &amp; saldo&quot; untuk menyesuaikan saldo atau poin.</Empty>
           )}
         </Card>
       </div>

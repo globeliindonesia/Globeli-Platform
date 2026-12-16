@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { formatIDR } from "@/lib/money";
-import { requireStaff } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { REQUEST_STATUS_LABELS, REQUEST_STATUSES, STATUS_STYLES } from "@/lib/requests";
 import type { RequestItem, RequestStatus } from "@/types/database";
@@ -10,7 +10,7 @@ import { AdminHeading } from "@/components/admin/ui";
 export const metadata: Metadata = { title: "Permintaan" };
 
 export default async function RequestsPage({ searchParams }: PageProps<"/admin/requests">) {
-  await requireStaff();
+  await requirePermission("requests");
   const { status: statusParam } = await searchParams;
   const filter =
     typeof statusParam === "string" && REQUEST_STATUSES.includes(statusParam as RequestStatus)

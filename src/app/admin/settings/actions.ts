@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireAdmin } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { SOCIAL_KEYS, SOCIAL_META } from "@/lib/settings";
 
@@ -27,7 +27,7 @@ function normaliseUrl(value: string, hosts: string[]): string | null {
 }
 
 export async function updateSettings(_prev: SettingsState, formData: FormData): Promise<SettingsState> {
-  await requireAdmin();
+  await requirePermission("settings");
 
   const errors: Record<string, string> = {};
   const email = text(formData, "contact_email");
