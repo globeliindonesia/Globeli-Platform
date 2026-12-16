@@ -40,7 +40,7 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
   const stats = [
     { label: "Sedang diproses", value: openRequests, hint: "Belum selesai, batal, atau ditolak" },
     { label: "Pertanyaan baru", value: newInquiries, hint: "Belum dibalas, di Pesan masuk" },
-    { label: "Akun pelanggan", value: customerCount, hint: "Masuk lewat Google / Facebook" },
+    { label: "Akun pelanggan", value: customerCount, hint: "Email / nomor HP, Google, Facebook" },
   ].filter((s): s is { label: string; value: number; hint: string } => s.value !== null);
 
   const modules = NAV_ITEMS.filter((item) => item.href !== "/admin" && can(profile, item.permission));

@@ -150,6 +150,7 @@ export type Database = {
       };
       customers: {
         Row: {
+          gender: "male" | "female" | null;
           referral_code: string | null;
           signup_email: string | null;
           signup_provider: string | null;
@@ -166,6 +167,7 @@ export type Database = {
           updated_at: string;
         };
         Insert: {
+          gender?: "male" | "female" | null;
           referral_code?: string | null;
           signup_email?: string | null;
           signup_provider?: string | null;
@@ -182,6 +184,7 @@ export type Database = {
           updated_at?: string;
         };
         Update: {
+          gender?: "male" | "female" | null;
           referral_code?: string | null;
           signup_email?: string | null;
           signup_provider?: string | null;
@@ -635,6 +638,81 @@ export type Database = {
           },
         ];
       };
+      customer_credentials: {
+        Row: {
+          created_at: string;
+          customer_id: string;
+          failed_attempts: number;
+          locked_until: string | null;
+          password_changed_at: string;
+          password_hash: string;
+          updated_at: string;
+        };
+        Insert: {
+          created_at?: string;
+          customer_id: string;
+          failed_attempts?: number;
+          locked_until?: string | null;
+          password_changed_at?: string;
+          password_hash: string;
+          updated_at?: string;
+        };
+        Update: {
+          created_at?: string;
+          customer_id?: string;
+          failed_attempts?: number;
+          locked_until?: string | null;
+          password_changed_at?: string;
+          password_hash?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
+      phone_change_requests: {
+        Row: {
+          created_at: string;
+          customer_id: string;
+          id: string;
+          new_phone: string;
+          old_phone: string;
+          phone_id: string | null;
+          reason: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          status: "pending" | "approved" | "rejected";
+          updated_at: string;
+          verified_at: string | null;
+        };
+        Insert: {
+          created_at?: string;
+          customer_id: string;
+          id?: string;
+          new_phone: string;
+          old_phone: string;
+          phone_id?: string | null;
+          reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: "pending" | "approved" | "rejected";
+          updated_at?: string;
+          verified_at?: string | null;
+        };
+        Update: {
+          created_at?: string;
+          customer_id?: string;
+          id?: string;
+          new_phone?: string;
+          old_phone?: string;
+          phone_id?: string | null;
+          reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          status?: "pending" | "approved" | "rejected";
+          updated_at?: string;
+          verified_at?: string | null;
+        };
+        Relationships: [];
+      };
       email_change_requests: {
         Row: {
           created_at: string;
@@ -646,6 +724,7 @@ export type Database = {
           reviewed_at: string | null;
           reviewed_by: string | null;
           status: "pending" | "approved" | "rejected";
+          verified_at: string | null;
         };
         Insert: {
           created_at?: string;
@@ -657,6 +736,7 @@ export type Database = {
           reviewed_at?: string | null;
           reviewed_by?: string | null;
           status?: "pending" | "approved" | "rejected";
+          verified_at?: string | null;
         };
         Update: {
           created_at?: string;
@@ -668,6 +748,7 @@ export type Database = {
           reviewed_at?: string | null;
           reviewed_by?: string | null;
           status?: "pending" | "approved" | "rejected";
+          verified_at?: string | null;
         };
         Relationships: [];
       };
@@ -1068,6 +1149,8 @@ export type Database = {
         Returns: string;
       };
       review_email_change: { Args: { p_request_id: string; p_approve: boolean }; Returns: undefined };
+      review_phone_change: { Args: { p_request_id: string; p_approve: boolean }; Returns: undefined };
+      remove_my_phone: { Args: { p_phone_id: string }; Returns: undefined };
       review_topup: {
         Args: { p_amount?: number; p_confirm: boolean; p_id: string; p_note?: string };
         Returns: undefined;
@@ -1108,6 +1191,7 @@ export type RequestMessage = PublicSchema["Tables"]["request_messages"]["Row"];
 export type Inquiry = PublicSchema["Tables"]["inquiries"]["Row"];
 export type InquiryReply = PublicSchema["Tables"]["inquiry_replies"]["Row"];
 export type EmailChangeRequest = PublicSchema["Tables"]["email_change_requests"]["Row"];
+export type PhoneChangeRequest = PublicSchema["Tables"]["phone_change_requests"]["Row"];
 export type SiteSettings = PublicSchema["Tables"]["site_settings"]["Row"];
 export type ShoppingRequest = PublicSchema["Tables"]["shopping_requests"]["Row"];
 export type LoyaltySettings = PublicSchema["Tables"]["loyalty_settings"]["Row"];

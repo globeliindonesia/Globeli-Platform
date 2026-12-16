@@ -26,13 +26,19 @@ export default async function AccountPage() {
   if (!customer.profile_completed_at) redirect("/akun/lengkapi");
 
   const supabase = await createClient();
-  const [loyalty, loyaltySettings, countries, { data: pendingEmail }, { data: requests }] = await Promise.all([
+  const [loyalty, loyaltySettings, countries, { data: pendingEmail }, { data: pendingPhone }, { data: requests }] = await Promise.all([
     getMyLoyalty(),
     getLoyaltySettings(),
     getCountries(),
     supabase
       .from("email_change_requests")
       .select("new_email, created_at")
+      .eq("customer_id", customer.id)
+      .eq("status", "pending")
+      .maybeSingle(),
+    supabase
+      .from("phone_change_requests")
+      .select("new_phone, created_at")
       .eq("customer_id", customer.id)
       .eq("status", "pending")
       .maybeSingle(),
@@ -102,7 +108,9 @@ export default async function AccountPage() {
               <ContactSettings
                 email={customer.email ?? ""}
                 emailVerified={Boolean(customer.email_verified_at)}
-                pendingEmail={pendingEmail}
+                pendingEmail={pendingEmail && { value: pendingEmail.new_email, created_at: pendingEmail.created_at }}
+                pendingPhone={pendingPhone && { value: pendingPhone.new_phone, created_at: pendingPhone.created_at }}
+                provider={customer.signup_provider ?? "email"}
                 phones={phones.map((p) => ({ id: p.id, phone: p.phone, primary: p.is_primary, verified: Boolean(p.verified_at) }))}
                 config={verificationConfig()}
               />

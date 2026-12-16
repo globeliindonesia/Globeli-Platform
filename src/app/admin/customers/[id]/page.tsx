@@ -13,7 +13,7 @@ import { AdjustForm } from "../../loyalty/forms";
 
 export const metadata: Metadata = { title: "Detail pelanggan" };
 
-const PROVIDERS: Record<string, string> = { google: "Google", facebook: "Facebook" };
+const PROVIDERS: Record<string, string> = { google: "Google", facebook: "Facebook", email: "email / nomor HP + password" };
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 const fmtTime = (d: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
 
@@ -105,8 +105,16 @@ export default async function CustomerDetail({ params }: PageProps<"/admin/custo
                 {c.email_verified_at ? "terverifikasi" : "belum verifikasi"}
               </span>
             </dd>
-            <dt className="text-silver-500">Email akun {c.signup_provider ? PROVIDERS[c.signup_provider] ?? c.signup_provider : "login"}</dt>
-            <dd className="break-all">{c.signup_email ?? "-"}</dd>
+            <dt className="text-silver-500">Cara masuk</dt>
+            <dd>{PROVIDERS[c.signup_provider ?? "email"] ?? c.signup_provider}</dd>
+            {c.signup_provider !== "email" && (
+              <>
+                <dt className="text-silver-500">Email akun {PROVIDERS[c.signup_provider ?? ""] ?? "login"}</dt>
+                <dd className="break-all">{c.signup_email ?? "-"}</dd>
+              </>
+            )}
+            <dt className="text-silver-500">Jenis kelamin</dt>
+            <dd>{c.gender === "male" ? "Laki-laki" : c.gender === "female" ? "Perempuan" : "-"}</dd>
             {(c.birth_place || c.birth_date) && (
               <>
                 <dt className="text-silver-500">TTL</dt>

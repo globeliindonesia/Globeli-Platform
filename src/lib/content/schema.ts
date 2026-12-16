@@ -159,7 +159,7 @@ export const CONTENT = {
       titipText:
         "Ada barang incaran yang tidak ada di katalog? Kirim link atau detail barangnya. Kami belikan di negara asal dan kirim ke Anda.",
       titipPoints: ["Cukup kirim link atau deskripsi barang", "Penawaran harga all-in sebelum bayar", "Luar negeri ⇄ Indonesia, dua arah"],
-      titipCta: "Ajukan Minta Beliin",
+      titipCta: "Ajukan permintaan",
     },
   }),
 
@@ -388,7 +388,7 @@ export const CONTENT = {
         },
         {
           q: "Perlukah saya membuat akun?",
-          a: "Tidak wajib. Tapi dengan masuk lewat Google atau Facebook, data diri dan alamat Anda tersimpan, form terisi otomatis, dan status setiap permintaan bisa Anda pantau di halaman Akun.",
+          a: "Tidak wajib. Tapi dengan akun (daftar dengan email, nomor HP, Google, atau Facebook), data diri dan alamat Anda tersimpan, form terisi otomatis, dan status setiap permintaan bisa Anda pantau di halaman Akun.",
         },
         {
           q: "Apakah akan ada negara lain?",

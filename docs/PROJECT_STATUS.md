@@ -26,9 +26,20 @@ _Last updated: 2026-12-16. Update this file whenever infrastructure, schema or s
 - **Handover:** regular/ekspedisi is **always delivered** to the customer's address (courier or
   shipping company). **Handcarry handover is airport-based** (2026-12-16): the team carries the item to the destination country's airport; the customer picks it up there ("Ambil di bandara": Soekarno-Hatta for Indonesia, Taoyuan for Taiwan, and the same rule elsewhere: Changi, Sydney, Hong Kong, Narita; SG/AU/JP airports still to be confirmed by the owner) or it goes on with a local courier to their address. No other meetup points. Not COD: payment is always 100% upfront (rule added 2026-12-14,
   enforced in the form, the Server Action and a DB check constraint).
-- **Customer accounts** (optional): sign in with Google or Facebook; the account stores name,
-  email, phone, address. Signed-in customers get a prefilled form and see their requests on `/akun`.
-  The email of the Google/Facebook login is kept in `customers.signup_email` (+ `signup_provider`).
+- **Customer accounts** (optional, owner's rules 2026-12-16): `/masuk` has two tabs, **Masuk** and **Daftar**.
+  - **Daftar** with the form: full name, gender, place + date of birth, email, phone (ID/SG/TW/AU/HK/JP), full address,
+    password (+ optional referral code). Then an OTP to the email **and** the phone; the account is ready once both are
+    confirmed. Or **Daftar dengan Google / Facebook**: the personal data is filled in after signing in (`/akun/lengkapi`),
+    then email + phone OTP (`/akun/verifikasi`).
+  - **Masuk**: email or phone number + password, then an OTP to that email / number (every sign-in). Or Google / Facebook.
+  - **Method lock**: an account made with Google / Facebook always signs in with that provider; an email / phone account
+    always signs in with email or phone + password (`customers.signup_provider`). "Lupa password": OTP to the email / phone,
+    then a new password.
+  - **Changing contact details**: a new email needs an OTP to the new address and then admin approval. Phones: with two
+    numbers, either can be removed freely and a new one is added with an OTP; with only one number, replacing it needs an
+    OTP to the new number and then admin approval (CMS → Pelanggan).
+  - Every email / phone entered is confirmed with an OTP. Signed-in customers get a prefilled form and see their requests on
+    `/akun`. The email of the Google/Facebook login is kept in `customers.signup_email` (+ `signup_provider`).
 - **Loyalty v2 (2026-12-16, owner's rules, replaces the v1 money bonuses and the rewards catalogue):**
   - **Points:** 1 point = Rp1.000 (`point_value_idr`). Earned: **10** for signing up (once, when the profile is complete;
     no phone verification needed), **1 per full Rp50.000** of a completed order (total minus the points discount, also for
@@ -155,6 +166,13 @@ Migration files:
   v1 referral IDR columns dropped, no data), points kinds + `referee_id`, `wallet_topups` + `request_topup` / `cancel_topup` /
   `review_topup`, `convert_points`, sign-up bonus trigger, inviter points on the friend's first completed order,
   `accept_quote(id, wallet, points)`, points refund on cancel, withdrawals without a purchase requirement, rewards functions dropped.
+- `20261216230000_customer_password_auth.sql` (applied as `customer_password_auth`): customer email / phone + password
+  accounts: `customers.gender`, server-only `customer_credentials` (scrypt hash, lockout), unique verified phone across
+  accounts, `remove_my_phone(id)`, `phone_change_requests` + `review_phone_change(id, approve)`,
+  `email_change_requests.verified_at` (OTP first; customers can no longer insert these rows, the server does).
+- `20261216231000_fix_handle_new_user_staff.sql`, `20261216232000_customer_flag_user_metadata.sql`: `handle_new_user` makes a
+  `customers` row for OAuth users and for email users created with `user_metadata.account = 'customer'` (password
+  customers, created by the server); every other email user (staff) gets only a `profiles` row.
 
 | Object | Details |
 |---|---|
@@ -162,16 +180,18 @@ Migration files:
 | `public.profiles` | `id` (= `auth.users.id`, cascade delete), `email`, `full_name`, `role` (default `viewer`), `created_at`, `updated_at`. RLS on |
 | `public.set_updated_at()` | Reusable trigger function for `updated_at` |
 | `private.current_user_role()` | Security definer; returns the caller's role. Used inside RLS policies. `private` schema is not exposed via the API |
-| `public.handle_new_user()` + trigger `on_auth_user_created` | Email + password sign-up (staff) → only a `profiles` row (`viewer`); Google/Facebook sign-up (shopper) → only a `customers` row (name, email, avatar). Staff and shoppers are separate accounts. **No automatic admin**: promote staff in CMS → Pengguna |
+| `public.handle_new_user()` + trigger `on_auth_user_created` | Email user without the customer flag (staff) → only a `profiles` row (no access until given a role); Google/Facebook sign-up or an email user with `raw_user_meta_data.account = 'customer'` (password shopper, created by `src/lib/customer-auth.ts`) → only a `customers` row. Staff and shoppers are separate accounts. **No automatic admin** |
 | `public.countries` | `code` (ISO-2, PK), `name` (Indonesian), `currency`, `is_active`, `sort_order`. Active: ID, SG, TW, AU, HK, JP (sort 0/10/20/30/40/50); 9 upcoming inactive. Anyone can read; admins insert/update |
 | `public.request_status` (enum) | `new`, `quoted`, `accepted`, `paid`, `purchased`, `in_transit`, `arrived`, `completed`, `cancelled`, `rejected` |
 | `public.shipping_method` / `public.handover_method` (enums) | `forwarder`, `handcarry` / `delivery`, `meetup` |
 | `public.shopping_requests` | Minta Beliin form: `code` (`BL-XXXXXX`), `status`, contact fields, `origin_country`/`destination_country` (one must be `ID`), `items` jsonb array (name, url, description, quantity, budget), shipping/handover + address or meetup location, `notes`, `agreed_terms`, `user_id` (signed-in customer, nullable); staff fields `quoted_total_idr`, `quote_valid_until`, `staff_notes`. Check constraint `shopping_requests_meetup_requires_handcarry` |
-| `public.customers` | One row per auth user: `full_name`, `email`, `avatar_url`, `bio`, `birth_date`, `birth_place`, `email_verified_at` (server-only), `profile_completed_at`. RLS: owner reads/inserts/updates own row; staff read |
-| `public.customer_phones` | 1-2 per customer, E.164, `is_primary`, `verified_at` (server-only). RLS: owner CRUD, staff read. Trigger limit 2 |
+| `public.customers` | One row per shopper: `full_name`, `gender` (male/female), `email`, `avatar_url`, `bio`, `birth_date`, `birth_place`, `email_verified_at` (server-only), `profile_completed_at`, `signup_provider` (`email` = password account, `google`, `facebook`: the only sign-in method allowed). RLS: owner reads/inserts/updates own row; staff read |
+| `public.customer_credentials` | Password of email / phone shoppers: scrypt `password_hash`, `failed_attempts`, `locked_until` (5 wrong → 15 min). RLS on, no policies, no grants: service role only (`src/lib/customer-auth.ts`). These users have no Supabase password |
+| `public.customer_phones` | 1-2 per customer, E.164, `is_primary`, `verified_at` (server-only). A number can be verified on one account only (unique partial index). RLS: owner CRUD, staff read. Trigger limit 2. Removal via `remove_my_phone(id)` (keeps at least one verified number) |
+| `public.phone_change_requests` | Single-number accounts replacing their number: `old_phone`, `new_phone`, `reason`, `verified_at` (OTP to the new number, set by the server), `status`. Inserted by the server only; customer reads / cancels own pending; staff `customers.view` read; `review_phone_change(id, approve)` needs `customers.manage` |
 | `public.customer_addresses` | 1-5 per customer, ID/SG/TW/AU/HK/JP fields (HK: no postal code, stored as ""), `label`, `recipient_name`, `is_default`. RLS: owner CRUD, staff read. Trigger limit 5 |
 | `public.request_messages` | Chat per request: `sender_role` customer/staff, `sender_id`, `body` 1-2000. RLS: owner of the request + staff read/insert. In publication `supabase_realtime` |
-| `public.email_change_requests` | `old_email`, `new_email`, `reason`, `status` pending/approved/rejected, one pending per customer. Customer inserts/cancels; admin decides via `public.review_email_change(id, approve)` |
+| `public.email_change_requests` | `old_email`, `new_email`, `reason`, `verified_at` (OTP to the new address, set by the server), `status` pending/approved/rejected, one pending per customer. Inserted by the server after the OTP; customer cancels; `customers.manage` decides via `public.review_email_change(id, approve)` (copies `verified_at` to `email_verified_at`) |
 | `public.claim_guest_requests()` | Security definer: links guest requests (`user_id` null) whose `whatsapp` equals the caller's verified primary phone or whose `email` equals the caller's verified email. Returns count |
 | `public.verification_codes` | OTP log/hashes. RLS on, no policies: service role only |
 | `public.site_settings` | Single row (`id = 1`): `contact_email`, `whatsapp` (digits), `tiktok_url`, `instagram_url`, `facebook_url`, `threads_url`, `youtube_url`, `payment_instructions`. Anyone reads; admins update (CMS → Pengaturan) |
@@ -228,6 +248,10 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 - [x] Account ordering: pick saved address + phone; request detail `/akun/permintaan/[code]` with realtime chat
 - [x] CMS request detail with photos + chat reply (emails the customer); "Menunggu balasan" badge in the list
 - [x] Account phone management (add/verify/primary/delete with OTP), email change via admin approval (CMS → Pelanggan)
+- [x] Customer email / phone + password accounts (2026-12-16): `/masuk` tabs Masuk / Daftar, 3-step sign-up form, OTP on
+      sign-up and every sign-in (`/masuk/verifikasi`), "Lupa password" (`/masuk/lupa-password`), method lock, gender,
+      change password on `/akun`, phone change (single number) and email change with OTP + approval in CMS → Pelanggan.
+      **Inactive until `SUPABASE_SECRET_KEY`, Resend and Twilio are set** (see "Verification (OTP) setup")
 - [x] Guest history linked to an account via verified primary phone (`claim_guest_requests`)
 - [x] Customer-service widget "Tanya kami" (name + WhatsApp/email + question) → CMS → Pesan masuk (reply by email/WhatsApp, notes, status)
 - [x] Five-step flow with a discussion step before the quote (status "Sedang didiskusikan")
@@ -271,8 +295,8 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 - Supabase → Authentication → Providers → Email → turn on **Leaked password protection** (staff use passwords).
 - **Temporary master account** `test@borderlink.com` (created 2026-12-14 at the owner's request, weak password): in
   CMS → Staf & akses create the owner's real account, make it **master**, sign in with it, then delete the test account.
-- **Vercel env `SUPABASE_SECRET_KEY`** (Sensitive, server-only) is not set yet: needed for OTP codes and for creating /
-  resetting / deleting staff logins from the CMS. Without it, create staff in Supabase → Authentication → Users → Add user
+- **Vercel env `SUPABASE_SECRET_KEY`** (Sensitive, server-only) is not set yet: needed for OTP codes, for customer
+  email / phone + password accounts (sign-up, sign-in, reset) and for creating / resetting / deleting staff logins from the CMS. Without it, create staff in Supabase → Authentication → Users → Add user
   (Auto Confirm) and give them a role in CMS → Staf & akses.
 - **Company email domain**: once the company domain has mailboxes, set it in CMS → Staf & akses → Email perusahaan.
 
@@ -342,8 +366,10 @@ works through your local `git` / `gh` login.
 
 ## Verification (OTP) setup: owner TODO
 
-Email and phone verification stay "sedang disiapkan" until these server-only env vars exist in Vercel
-(type **sensitive**, Production + Preview), then redeploy:
+Email and phone verification, and the email / phone + password sign-up and sign-in on `/masuk`, stay
+"sedang disiapkan" until these server-only env vars exist in Vercel (type **sensitive**, Production + Preview), then
+redeploy. Sign-up needs all three (Supabase key, Resend, Twilio); sign-in works with the Supabase key plus Resend (email)
+or Twilio (phone). Twilio bills every SMS / WhatsApp code, and every password sign-in sends one.
 
 | Var | Where |
 |---|---|

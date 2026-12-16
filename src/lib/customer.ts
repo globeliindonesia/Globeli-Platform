@@ -14,7 +14,7 @@ export type AccountKind = "guest" | "customer" | "staff";
 
 /**
  * Who is signed in. CMS staff (email + password, a row in public.profiles) and shoppers
- * (Google / Facebook, a row in public.customers) are separate accounts: a staff session is
+ * (email / phone + password, Google or Facebook; a row in public.customers) are separate accounts: a staff session is
  * never treated as a shopper on the website.
  */
 export const getAccountKind = cache(async (): Promise<AccountKind> => {
@@ -75,6 +75,7 @@ export function emptyCustomer(id: string): Customer {
     bio: null,
     birth_date: null,
     birth_place: null,
+    gender: null,
     email_verified_at: null,
     profile_completed_at: null,
     referral_code: null,

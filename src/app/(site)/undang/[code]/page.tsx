@@ -55,7 +55,7 @@ export default async function InvitePage({ params }: PageProps<"/undang/[code]">
                 </li>
               ))}
             </ul>
-            <Link href={`/masuk?next=/akun/poin&ref=${code}`} className="btn-accent mt-8 w-full justify-center py-3.5">
+            <Link href={`/masuk?tab=daftar&next=/akun/poin&ref=${code}`} className="btn-accent mt-8 w-full justify-center py-3.5">
               {fill(c.cta, tokens)}
               <IconArrowRight className="h-4 w-4" />
             </Link>

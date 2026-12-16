@@ -5,7 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
  * Runs before /admin, /login, /akun and /minta-beliin:
  * 1. Refreshes the Supabase session cookie.
  * 2. Sends signed-out visitors of /admin to /login (staff, email + password).
- * 3. Sends signed-out visitors of /akun to /masuk (customers, Google / Facebook).
+ * 3. Sends signed-out visitors of /akun to /masuk (customers).
  * Role checks (admin / editor) happen on the server in src/lib/auth.ts; the login
  * page itself forwards signed-in staff to /admin.
  */

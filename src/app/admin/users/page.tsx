@@ -29,7 +29,7 @@ export default async function StaffPage() {
       <AdminHeading
         eyebrow="Khusus akun master"
         title="Staf & akses"
-        description="Buat akun tim, pilih role-nya, dan atur apa saja yang boleh dibuka setiap role. Akun pembeli (Google / Facebook) terpisah dan ada di menu Pelanggan."
+        description="Buat akun tim, pilih role-nya, dan atur apa saja yang boleh dibuka setiap role. Akun pembeli (email, nomor HP, Google, Facebook) terpisah dan ada di menu Pelanggan."
       />
       <StaffTabs active="/admin/users" />
 

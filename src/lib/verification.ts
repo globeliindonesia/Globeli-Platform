@@ -11,7 +11,9 @@ import { SITE } from "@/lib/site";
  * - Phone: Twilio Verify generates, sends (SMS or WhatsApp) and checks the code; we only
  *   log the send for rate limiting.
  * Only the service-role client may set customers.email_verified_at and
- * customer_phones.verified_at (a DB trigger resets them for everyone else).
+ * customer_phones.verified_at (a DB trigger resets them for everyone else). The same codes sign
+ * customers in (password accounts), reset passwords and confirm a new email / number before an
+ * admin approves the change (see src/lib/customer-auth.ts).
  *
  * Env (server-only, "sensitive" in Vercel):
  *   SUPABASE_SECRET_KEY                       service-role key, also the HMAC key
@@ -157,23 +159,6 @@ export async function checkEmailCode(userId: string, email: string, code: string
   return error ? { error: "Maaf, terjadi kendala. Silakan coba lagi." } : { ok: true };
 }
 
-/** Removing a verified phone number is confirmed with a code sent to the (verified) account email. */
-export function sendPhoneRemovalCode(userId: string, email: string, phoneId: string): Promise<Result> {
-  return issueEmailCode(userId, email, `remove-phone:${phoneId}`, "Kode untuk menghapus nomor HP dari akun Anda");
-}
-
-export async function removeVerifiedPhone(userId: string, phoneId: string, code: string): Promise<Result> {
-  const res = await consumeEmailCode(userId, `remove-phone:${phoneId}`, code);
-  if (!res.ok) return res;
-  const { error } = await createAdminClient()!
-    .from("customer_phones")
-    .delete()
-    .eq("id", phoneId)
-    .eq("customer_id", userId)
-    .eq("is_primary", false);
-  return error ? { error: "Maaf, nomor belum terhapus. Silakan coba lagi." } : { ok: true };
-}
-
 /* ------------------------------------------------------------------ Phone (Twilio Verify) */
 
 async function twilio(path: string, body: Record<string, string>) {
@@ -211,7 +196,8 @@ export async function sendPhoneCode(userId: string, phone: string, channel: Phon
   return { ok: true };
 }
 
-export async function checkPhoneCode(userId: string, phoneId: string, phone: string, code: string): Promise<Result> {
+/** Checks a phone code with Twilio (and our attempt counter) without touching customer_phones. */
+async function consumePhoneCode(userId: string, phone: string, code: string): Promise<Result> {
   if (!verificationConfig().phone) return { error: NOT_READY };
   const db = createAdminClient()!;
   const { data: row } = await db
@@ -233,16 +219,128 @@ export async function checkPhoneCode(userId: string, phoneId: string, phone: str
     await db.from("verification_codes").update({ attempts: row.attempts + 1 }).eq("id", row.id);
     return { error: res.status === 404 ? "Kode sudah kedaluwarsa. Minta kode baru." : "Kode salah. Periksa lagi pesan Anda." };
   }
+  await db.from("verification_codes").update({ consumed_at: new Date().toISOString() }).eq("id", row.id);
+  return { ok: true };
+}
 
-  const now = new Date().toISOString();
-  await db.from("verification_codes").update({ consumed_at: now }).eq("id", row.id);
-  const { error } = await db
+/** Sets customer_phones.verified_at. A number verified by another account is refused (unique index). */
+async function markPhoneVerified(userId: string, phone: string): Promise<Result> {
+  const { error } = await createAdminClient()!
     .from("customer_phones")
-    .update({ verified_at: now })
-    .eq("id", phoneId)
+    .update({ verified_at: new Date().toISOString() })
     .eq("customer_id", userId)
     .eq("phone", phone);
-  if (error) return { error: "Maaf, terjadi kendala. Silakan coba lagi." };
+  if (error?.code === "23505") return { error: "Nomor ini sudah terverifikasi di akun lain." };
+  return error ? { error: "Maaf, terjadi kendala. Silakan coba lagi." } : { ok: true };
+}
+
+export async function checkPhoneCode(userId: string, _phoneId: string, phone: string, code: string): Promise<Result> {
+  const res = await consumePhoneCode(userId, phone, code);
+  return res.ok ? markPhoneVerified(userId, phone) : res;
+}
+
+/* ------------------------------------------------------------------ Sign-in, password reset, contact changes */
+
+/**
+ * Codes for signing in, resetting the password and changing contact details. Email codes are
+ * stored under "<purpose>:<email>"; phone codes are checked by Twilio per number.
+ * A confirmed code also marks that email / number as verified when it belongs to the account.
+ */
+export type Purpose = "login" | "reset" | "change";
+
+const HEADINGS: Record<Purpose, string> = {
+  login: "Kode masuk akun Anda",
+  reset: "Kode untuk membuat password baru",
+  change: "Kode verifikasi email baru Anda",
+};
+
+export function sendPurposeCode(
+  userId: string,
+  purpose: Purpose,
+  channel: Channel,
+  target: string,
+  via: PhoneChannel = "whatsapp",
+): Promise<Result> {
+  return channel === "email"
+    ? issueEmailCode(userId, target, `${purpose}:${target}`, HEADINGS[purpose])
+    : sendPhoneCode(userId, target, via);
+}
+
+export async function checkPurposeCode(
+  userId: string,
+  purpose: Purpose,
+  channel: Channel,
+  target: string,
+  code: string,
+): Promise<Result> {
+  if (channel === "email") return consumeEmailCode(userId, `${purpose}:${target}`, code);
+  return consumePhoneCode(userId, target, code);
+}
+
+/** After a sign-in / reset code: the email or number just proved is marked verified (if it is the account's). */
+export async function markContactVerified(userId: string, channel: Channel, target: string): Promise<void> {
+  const db = createAdminClient();
+  if (!db) return;
+  if (channel === "email") {
+    await db
+      .from("customers")
+      .update({ email_verified_at: new Date().toISOString() })
+      .eq("id", userId)
+      .eq("email", target)
+      .is("email_verified_at", null);
+  } else {
+    await db
+      .from("customer_phones")
+      .update({ verified_at: new Date().toISOString() })
+      .eq("customer_id", userId)
+      .eq("phone", target)
+      .is("verified_at", null);
+  }
+}
+
+/** Phone change request (single-number accounts), created once the new number's code was confirmed. */
+export async function createPhoneChangeRequest(input: {
+  userId: string;
+  phoneId: string;
+  oldPhone: string;
+  newPhone: string;
+  reason: string | null;
+}): Promise<Result> {
+  const { error } = await createAdminClient()!.from("phone_change_requests").insert({
+    customer_id: input.userId,
+    phone_id: input.phoneId,
+    old_phone: input.oldPhone,
+    new_phone: input.newPhone,
+    reason: input.reason,
+    verified_at: new Date().toISOString(),
+  });
+  if (error?.code === "23505") return { error: "Masih ada pengajuan yang menunggu persetujuan." };
+  if (error) {
+    console.error("createPhoneChangeRequest failed", error.message);
+    return { error: "Pengajuan belum terkirim. Silakan coba lagi." };
+  }
+  return { ok: true };
+}
+
+/** Email change request, created once the new address's code was confirmed. */
+export async function createEmailChangeRequest(input: {
+  userId: string;
+  oldEmail: string | null;
+  newEmail: string;
+  reason: string | null;
+}): Promise<Result> {
+  const { error } = await createAdminClient()!.from("email_change_requests").insert({
+    customer_id: input.userId,
+    old_email: input.oldEmail,
+    new_email: input.newEmail,
+    reason: input.reason,
+    verified_at: new Date().toISOString(),
+  });
+  if (error?.code === "23505") return { error: "Masih ada pengajuan yang menunggu persetujuan." };
+  if (error) {
+    console.error("createEmailChangeRequest failed", error.message);
+    return { error: "Pengajuan belum terkirim. Silakan coba lagi." };
+  }
   return { ok: true };
 }
 
@@ -256,7 +354,7 @@ function emailHtml(code: string, heading: string) {
 <tr><td style="padding:36px 36px 8px">
 <p style="margin:0;font-size:12px;letter-spacing:4px;text-transform:uppercase;color:#ff7401;font-weight:700">${SITE.brand}</p>
 <h1 style="margin:16px 0 8px;font-size:22px;line-height:1.3">${heading}</h1>
-<p style="margin:0;font-size:15px;line-height:1.6;color:#55555c">Masukkan kode ini di halaman akun. Berlaku ${CODE_TTL_MIN} menit.</p>
+<p style="margin:0;font-size:15px;line-height:1.6;color:#55555c">Masukkan kode ini di halaman ${SITE.brand} yang sedang Anda buka. Berlaku ${CODE_TTL_MIN} menit.</p>
 </td></tr>
 <tr><td style="padding:24px 36px"><div style="font-size:36px;letter-spacing:12px;font-weight:800;text-align:center;background:#fff4e6;border-radius:16px;padding:20px 0;color:#161617">${code}</div></td></tr>
 <tr><td style="padding:0 36px 36px"><p style="margin:0;font-size:13px;line-height:1.6;color:#8a8a93">Jangan bagikan kode ini kepada siapa pun, termasuk tim kami. Abaikan email ini jika Anda tidak merasa mendaftar.</p></td></tr>

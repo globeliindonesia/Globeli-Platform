@@ -75,6 +75,7 @@ export function ProfileEditor({
   const [fullName, setFullName] = useState(customer.full_name ?? "");
   const [bio, setBio] = useState(customer.bio ?? "");
   const [email, setEmail] = useState(customer.email ?? "");
+  const [gender, setGender] = useState<"" | "male" | "female">(customer.gender ?? "");
   const [birthPlace, setBirthPlace] = useState(customer.birth_place ?? "");
   const [birthDate, setBirthDate] = useState(customer.birth_date ?? "");
   const [referralCode, setReferralCode] = useState("");
@@ -141,7 +142,7 @@ export function ProfileEditor({
   }
 
   const personalReady =
-    fullName.trim().length >= 2 && birthPlace.trim() && birthDate && email.includes("@") && phones[0]?.number.trim();
+    fullName.trim().length >= 2 && gender && birthPlace.trim() && birthDate && email.includes("@") && phones[0]?.number.trim();
 
   return (
     <form action={action} noValidate>
@@ -170,6 +171,36 @@ export function ProfileEditor({
                 className="input"
                 maxLength={120}
               />
+            </Field>
+            <Field label="Jenis kelamin" error={err.gender} as="div" className="sm:col-span-2">
+              <input type="hidden" name="gender" value={gender} />
+              <div role="radiogroup" aria-label="Jenis kelamin" className="grid grid-cols-2 gap-3 sm:max-w-md">
+                {(
+                  [
+                    ["male", "Laki-laki"],
+                    ["female", "Perempuan"],
+                  ] as const
+                ).map(([value, label]) => {
+                  const on = gender === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => setGender(value)}
+                      className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-sm font-semibold transition duration-300 ${
+                        on ? "border-ink-900 bg-ink-900 text-white" : "border-silver-300 bg-white text-ink-800 hover:border-silver-400"
+                      }`}
+                    >
+                      {label}
+                      <span className={`flex h-4 w-4 items-center justify-center rounded-full border ${on ? "border-white" : "border-silver-400"}`}>
+                        {on && <span className="h-2 w-2 rounded-full bg-white" />}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </Field>
             <Field label="Tempat lahir" error={err.birth_place}>
               <input
@@ -326,7 +357,7 @@ export function ProfileEditor({
               <IconArrowRight className="h-4 w-4" />
             </button>
             {!personalReady && (
-              <span className="text-sm text-silver-600">Lengkapi nama, tempat & tanggal lahir, email, dan nomor HP.</span>
+              <span className="text-sm text-silver-600">Lengkapi nama, jenis kelamin, tempat & tanggal lahir, email, dan nomor HP.</span>
             )}
           </div>
         )}

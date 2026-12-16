@@ -14,7 +14,7 @@ import { RequestForm, type AccountData } from "./request-form";
 export const metadata: Metadata = {
   title: "Minta Beliin",
   description:
-    `Ajukan Minta Beliin: kirim link atau detail barang dari ${formatList(SITE.routes)}, atau dari Indonesia. Kami beri penawaran harga all-in termasuk ongkir.`,
+    `Ajukan permintaan: kirim link atau detail barang dari ${formatList(SITE.routes)}, atau dari Indonesia. Kami beri penawaran harga all-in termasuk ongkir.`,
 };
 
 export default async function MintaBeliinPage({ searchParams }: PageProps<"/minta-beliin">) {
@@ -124,7 +124,7 @@ function Chooser({ self, picked }: { self: string; picked?: string }) {
         </span>
         <h2 className="mt-6 text-xl font-bold text-ink-900">Masuk atau daftar</h2>
         <p className="mt-2 flex-1 text-sm leading-relaxed text-silver-600">
-          Dengan Google atau Facebook. Alamat dan nomor HP tersimpan, riwayat pesanan tercatat, dan Anda bisa chat
+          Dengan email, nomor HP, Google, atau Facebook. Alamat dan nomor HP tersimpan, riwayat pesanan tercatat, dan Anda bisa chat
           langsung dengan tim kami.
         </p>
         <Link href={`/masuk?next=${encodeURIComponent(self)}`} className="btn-accent mt-7 self-start">

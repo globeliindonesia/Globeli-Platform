@@ -70,7 +70,11 @@ src/
       katalog/                Catalogue (coming soon until the products module exists)
       syarat-ketentuan/       Terms (review with the owner before launch)
     (auth)/login/             Staff login page, form (client), signIn Server Action
-    (site)/masuk/             Customer login (Google / Facebook), signInWithProvider + signOutCustomer actions
+    (site)/masuk/             Customer sign-in: auth-panel (client, tabs Masuk / Daftar mirrored to ?tab=daftar; LoginForm =
+                              email-or-phone + password; RegisterForm = 3 steps), fields (IdentifierInput, PasswordInput, Field),
+                              social-buttons (Google / Facebook), actions (startPasswordLogin, registerCustomer, sendStepCode /
+                              confirmStepCode, password reset, signInWithProvider, signOutCustomer); verifikasi/ = OTP step after
+                              sign-up / sign-in / reset (signed cookie bl_auth_step); lupa-password/ = forgot password
     (site)/undang/[code]/     Referral invite landing, copy in CMS → Konten (CTA → /masuk?ref=CODE, code kept in the httpOnly cookie bl_ref until /auth/callback)
     (site)/akun/              Customer account: account-nav (tabs + points/saldo/code cards); poin/ (points, convert to saldo, ways to
                               earn, referral share + friends, late code entry, points ledger); saldo/ (top up with TU code, withdrawals,
@@ -79,8 +83,9 @@ src/
                               page (edit profile + "Riwayat pesanan"), profile-editor (client, shared with
                               onboarding), avatar-uploader, actions (saveProfile, setAvatar); lengkapi/ = first-login
                               onboarding (incl. optional referral code); verifikasi/ = email + phone OTP (verify-card client, actions);
-                              contact-settings (client) + account-actions: add/remove/primary phones with OTP, email change
-                              request; permintaan/[code]/ = request detail + chat (sendCustomerMessage)
+                              contact-settings (client) + account-actions: sign-in method, add (OTP) / remove / primary phones,
+                              single-number phone change and email change (OTP to the new value → admin request), change
+                              password; permintaan/[code]/ = request detail + chat (sendCustomerMessage)
     auth/callback/route.ts    OAuth code exchange, safe `next` redirect
     actions/auth.ts           signOut Server Action
     no-access/                Page for signed-in users with role "viewer"
@@ -94,7 +99,7 @@ src/
       requests/               Minta Beliin requests: list (filter, "Menunggu balasan" badge) → [code]/ detail: items + photos,
                               contact, quote + payment (money-forms: saveQuote emails the quote, recordPayment → "Lunas"),
                               status form, chat (sendStaffMessage, emails the customer once per reply round)
-      customers/              Customer list (search) + approve/reject email changes (admin); [id]/ = profile, orders,
+      customers/              Customer list (search) + approve/reject email and phone changes (customers.manage); [id]/ = profile, orders,
                               saldo/points ledgers, referrals, manual adjustments (admin)
       loyalty/                Permission `loyalty`: settings (every points / saldo number), topups/ and withdrawals/ queues
                               (review RPCs, email the customer)
@@ -106,6 +111,7 @@ src/
                               (saveContent / resetContent / restoreVersion, revalidate the whole site)
       products/ media/        Placeholder pages (ComingSoon component)
   components/motion.tsx       MotionRoot (Lenis smooth scroll, scroll reveal, progress bar), Tilt (3D), Parallax
+  components/site/otp-card.tsx 6-digit code card (send via SMS / WhatsApp, auto-check, resend countdown), used by every OTP screen
   components/site/            Public site: header, footer, icons (inline SVG), ui (Eyebrow, SectionHeading, Flag: SVGs in public/flags from flag-icons, MIT), boarding-pass,
                               globe (canvas 3D globe: drag to spin, HTML labels with flag + name link to `/minta-beliin?negara=XX`) + land-dots (generated, Natural Earth 50m), social-links,
                               phone-field (country code select + number), address-fields (country tabs + per-country fields),
@@ -127,8 +133,12 @@ src/
     settings.ts               getSiteSettings() + contactLinks(): contact/social links from CMS → Pengaturan
     customer.ts               getUserId(), getCurrentCustomer(), safeNextPath()
     intl-formats.ts           Phone (ID/SG/TW/AU/HK/JP, stored as E.164) + address formats per country (HK: no postal code, usesPostalCode()), validateAddress(), formatAddress(), MAX_PHONES/MAX_ADDRESSES
-    verification.ts           Server-only OTP: email codes (HMAC in verification_codes, sent with Resend), phone via Twilio Verify
-    supabase/admin.ts         Service-role client (server-only). ONLY for OTP, setting verified_at, deleting a verified phone
+    verification.ts           Server-only OTP: email codes (HMAC in verification_codes, sent with Resend), phone via Twilio Verify;
+                              purpose codes (login / reset / change) and the server-side insert of email / phone change requests
+    customer-auth.ts          Server-only, service role: shopper password accounts (scrypt hashes in customer_credentials,
+                              lockout), account look-up by email / phone, create account, start a session for a customer
+                              (magic-link token verified server-side), signed pending-step cookie
+    supabase/admin.ts         Service-role client (server-only). ONLY in verification.ts, customer-auth.ts, staff-accounts.ts
     email.ts                  Server-only sendEmail() via Resend (never throws), emailLayout(), escapeHtml()
     request-photos.ts         photoUrls(): 1-hour signed URLs for item photos with the caller's session (RLS)
     airports.ts               HANDOVER_AIRPORTS + handoverAirport(): handcarry handover airport per country
@@ -148,22 +158,36 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 ## Auth and roles
 
 - **Staff** log in at `/login` with email + password (`signInWithPassword`); accounts are created by hand.
-- **Customers** log in at `/masuk` with Google or Facebook (`signInWithOAuth` → `/auth/callback`),
-  First sign-in → `/auth/callback` sends anyone without `customers.profile_completed_at` to `/akun/lengkapi`
-  (name, birth place/date, email, 1-2 phones, 1-5 addresses in ID/SG/TW/AU/HK/JP, optional photo + bio), then
-  `/akun/verifikasi` (6-digit codes for email and phones, auto-sent once). Data: `customers`,
-  `customer_phones` (E.164, first = primary), `customer_addresses` (one default); the Minta Beliin form lets
-  them pick a saved address/phone. Helpers: `src/lib/customer.ts` (`getCustomerProfile()`).
+- **Customers** (`/masuk`, tabs **Masuk** / **Daftar**) have one sign-in method for life, stored in
+  `customers.signup_provider`:
+  - `email`: **email or phone + password**. Sign-up form (name, gender, birth place/date, email, phone, address, password,
+    optional referral) creates the user via `src/lib/customer-auth.ts` (`admin.createUser` with
+    `user_metadata.account = "customer"`, no Supabase password; the scrypt hash lives in `customer_credentials`), then
+    `/masuk/verifikasi` asks for the email code and the phone code; `profile_completed_at` is set when both are confirmed.
+    Sign-in: identifier + password (5 wrong → 15 min lock) → OTP to that email / number → session via
+    `admin.generateLink({type: "magiclink"})` + `verifyOtp({token_hash})` on the server. The step between screens is the
+    HMAC-signed httpOnly cookie `bl_auth_step`. Lupa password: OTP to email / phone → new password.
+  - `google` / `facebook`: OAuth (`signInWithOAuth` → `/auth/callback`). First sign-in → `/akun/lengkapi` (name, gender,
+    birth place/date, email, 1-2 phones, 1-5 addresses in ID/SG/TW/AU/HK/JP, optional photo + bio), then `/akun/verifikasi`
+    (6-digit codes for email and phones, auto-sent once).
+  - `/auth/callback` signs out a user whose provider differs from `signup_provider` (`?error=method_*`); a password
+    account can't sign in with Google / Facebook and vice versa. Every email or phone a customer enters gets an OTP.
+  Data: `customers`, `customer_phones` (E.164, first = primary), `customer_addresses` (one default); the Minta Beliin form
+  lets them pick a saved address/phone. Helpers: `src/lib/customer.ts` (`getCustomerProfile()`).
 - `email_verified_at` / `customer_phones.verified_at` can only be set by the service role (DB trigger
-  resets them for everyone else, and on email/number change). Limits (2 phones, 5 addresses) are DB triggers.
+  resets them for everyone else, and on email/number change). Limits (2 phones, 5 addresses) are DB triggers. A number can
+  be verified on one account only (unique partial index).
 - **Guests** can order without an account (Minta Beliin `?tamu=1`): full name, email, WhatsApp and address are
   required; `shopping_requests.user_id` stays null. `public.claim_guest_requests()` links guest requests whose
   `whatsapp` equals the caller's **verified primary phone**; it runs after a phone OTP succeeds and after
   "Jadikan utama". Chat exists only for requests with a `user_id`.
-- **Phones**: a verified number can't be edited (trigger), only deleted, and only via an email code
-  (`removeVerifiedPhone`, service role); the primary can't be deleted. **Email** is locked once the profile is
-  complete (trigger reverts changes): customers file `email_change_requests`, an admin approves in CMS →
-  Pelanggan via `public.review_email_change()` (sets the new email, resets `email_verified_at`).
+- **Phones** (owner's rule): a new number is added and confirmed with an OTP. With two numbers, either can be removed
+  right away (`remove_my_phone()`, keeps at least one verified number, promotes the other to primary). With one number,
+  it can't be removed: "Ganti nomor" sends an OTP to the new number, then the server files a `phone_change_requests`
+  row and staff with `customers.manage` approve in CMS → Pelanggan (`review_phone_change()`). A verified number can't be
+  edited (trigger). **Email** is locked once the profile is complete (trigger reverts changes): "Ganti email" sends an
+  OTP to the new address, then the server files `email_change_requests` (with `verified_at`) and staff approve via
+  `review_email_change()` (sets the new email as verified). Customers can't insert either request table themselves.
 - Item photos: private bucket `request-photos`, anon/authenticated may only INSERT paths matching
   `<uuid>/<n>-<n>-<rand>.(webp|jpg|png)`; staff and the request owner read via signed URLs.
 - Chat: `request_messages` (RLS: owner + staff), in publication `supabase_realtime`.
@@ -190,9 +214,11 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   derived by a trigger (admin = master, editor = has a role, viewer = no access) and not used by the app.
 - Optional **company email domain** (`access_settings.staff_email_domain`, empty today): when set, only staff with an email
   at that domain can sign in to the CMS (masters exempt), checked at login and in `getStaff()`.
-- **CMS staff accounts and shopper accounts are separate.** `public.handle_new_user` gives email + password
-  users (staff, created by the master in CMS → Staf & akses or in Supabase) only a `profiles` row (no access until
-  given a role) and OAuth users (Google / Facebook shoppers) only a `customers` row. A user with a profile can never
+- **CMS staff accounts and shopper accounts are separate.** `public.handle_new_user` gives email users without the
+  customer flag (staff, created by the master in CMS → Staf & akses or in Supabase) only a `profiles` row (no access until
+  given a role), and OAuth users plus email users created with `raw_user_meta_data.account = 'customer'` (password
+  shoppers, only ever created by `customer-auth.ts`) only a `customers` row. Never set that flag on a staff user. (GoTrue
+  writes `app_metadata` after the insert, so the trigger reads the `user_metadata` flag.) A user with a profile can never
   insert a `customers` row (RLS). On the website use `getAccountKind()` / `getCustomerId()` from
   `src/lib/customer.ts` (never `getUserId()` in shopper flows). **The public site never links to or mentions the
   CMS**: a staff session is shown like a signed-out visitor; the CMS is reached only via its own URL (`/login`).
@@ -211,8 +237,10 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 3. Use `supabase.auth.getClaims()` (validates the JWT) for identity on the server.
    Never trust `getSession()` on the server.
 4. Never use the Supabase **service role key** unless there is no RLS-based option (today: only
-   `src/lib/verification.ts` (OTP codes, verified flags, verified-phone removal) and `src/lib/staff-accounts.ts`
-   (create / re-key / delete CMS logins, master only), both via `src/lib/supabase/admin.ts`).
+   `src/lib/verification.ts` (OTP codes, verified flags, filing email / phone change requests),
+   `src/lib/customer-auth.ts` (shopper passwords, account look-up by email / phone before sign-in, creating password
+   accounts, starting their session) and `src/lib/staff-accounts.ts` (create / re-key / delete CMS logins, master only),
+   all via `src/lib/supabase/admin.ts`).
    If needed: server-only env var `SUPABASE_SECRET_KEY` (no `NEXT_PUBLIC_` prefix),
    type "sensitive" in Vercel, used only in files that `import "server-only"`.
 5. Validate all Server Action input on the server (types, enums via `APP_ROLES`-style

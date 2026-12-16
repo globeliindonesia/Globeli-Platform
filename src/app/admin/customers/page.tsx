@@ -9,7 +9,7 @@ import { ReviewForm } from "./review-form";
 
 export const metadata: Metadata = { title: "Pelanggan" };
 
-const PROVIDERS: Record<string, string> = { google: "Google", facebook: "Facebook" };
+const PROVIDERS: Record<string, string> = { google: "Google", facebook: "Facebook", email: "Email / HP" };
 const fmtDate = (d: string) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
 
 export default async function CustomersPage({ searchParams }: PageProps<"/admin/customers">) {
@@ -28,42 +28,72 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
     customerQuery = customerQuery.or(`full_name.ilike.%${term}%,email.ilike.%${term}%,signup_email.ilike.%${term}%,referral_code.ilike.%${term}%`);
   }
 
-  const [{ data: changes }, { data: customers, error }] = await Promise.all([
+  const [{ data: emailChanges }, { data: phoneChanges }, { data: customers, error }] = await Promise.all([
     supabase.from("email_change_requests").select("*").eq("status", "pending").order("created_at"),
+    supabase.from("phone_change_requests").select("*").eq("status", "pending").order("created_at"),
     customerQuery,
   ]);
-  const ids = (changes ?? []).map((c) => c.customer_id);
+  const ids = [...(emailChanges ?? []), ...(phoneChanges ?? [])].map((c) => c.customer_id);
   const { data: changeNames } = ids.length
     ? await supabase.from("customers").select("id, full_name").in("id", ids)
     : { data: [] as { id: string; full_name: string }[] };
   const nameOf = new Map((changeNames ?? []).map((c) => [c.id, c.full_name]));
+  const pendingTotal = (emailChanges?.length ?? 0) + (phoneChanges?.length ?? 0);
+  const canReview = can(profile, "customers.manage");
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
       <AdminHeading
         eyebrow="Pelanggan"
         title="Akun pelanggan"
-        description="Semua akun pembeli (daftar lewat Google / Facebook). Klik untuk melihat profil, riwayat pesanan, poin, saldo dan referral."
+        description="Semua akun pembeli (daftar dengan email / nomor HP, Google, atau Facebook). Klik untuk melihat profil, riwayat pesanan, poin, saldo dan referral."
       />
 
       <section className="space-y-3">
-        <h2 className="text-lg font-bold text-ink-900">Pengajuan ganti email {changes && changes.length > 0 && `(${changes.length})`}</h2>
-        {!changes || changes.length === 0 ? (
+        <div>
+          <h2 className="text-lg font-bold text-ink-900">
+            Pengajuan ganti email & nomor HP {pendingTotal > 0 && `(${pendingTotal})`}
+          </h2>
+          <p className="mt-1 text-sm text-silver-600">
+            Email / nomor baru sudah diverifikasi pelanggan dengan kode OTP. Ganti nomor lewat admin hanya untuk akun yang
+            punya satu nomor HP.
+          </p>
+        </div>
+        {pendingTotal === 0 ? (
           <p className="rounded-xl border border-dashed border-silver-300 bg-white p-6 text-sm text-silver-600">Tidak ada pengajuan.</p>
         ) : (
-          changes.map((c) => (
-            <div key={c.id} className="card-float flex flex-wrap items-center gap-4 rounded-[22px] p-5 text-sm">
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold text-ink-900">{nameOf.get(c.customer_id) ?? "Pelanggan"}</p>
-                <p className="mt-1 break-all text-silver-600">
-                  {c.old_email ?? "-"} → <span className="font-semibold text-ink-900">{c.new_email}</span>
-                </p>
-                {c.reason && <p className="mt-1 text-silver-600">Alasan: {c.reason}</p>}
-                <p className="mt-1 text-xs text-silver-500">Diajukan {fmtDate(c.created_at)}. Setelah disetujui, email baru perlu diverifikasi ulang.</p>
-              </div>
-              <ReviewForm id={c.id} canReview={can(profile, "customers.manage")} />
-            </div>
-          ))
+          <>
+            {(emailChanges ?? []).map((c) => (
+              <ChangeCard
+                key={c.id}
+                label="Email"
+                name={nameOf.get(c.customer_id)}
+                customerId={c.customer_id}
+                from={c.old_email ?? "-"}
+                to={c.new_email}
+                reason={c.reason}
+                createdAt={c.created_at}
+                verified={Boolean(c.verified_at)}
+              >
+                <ReviewForm id={c.id} kind="email" canReview={canReview} />
+              </ChangeCard>
+            ))}
+            {(phoneChanges ?? []).map((c) => (
+              <ChangeCard
+                key={c.id}
+                label="Nomor HP"
+                name={nameOf.get(c.customer_id)}
+                customerId={c.customer_id}
+                from={formatPhone(c.old_phone)}
+                to={formatPhone(c.new_phone)}
+                reason={c.reason}
+                createdAt={c.created_at}
+                verified={Boolean(c.verified_at)}
+              >
+                <ReviewForm id={c.id} kind="phone" canReview={canReview} />
+              </ChangeCard>
+            ))}
+          </>
         )}
       </section>
 
@@ -115,6 +145,52 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
           })}
         </div>
       </section>
+    </div>
+  );
+}
+
+function ChangeCard({
+  label,
+  name,
+  customerId,
+  from,
+  to,
+  reason,
+  createdAt,
+  verified,
+  children,
+}: {
+  label: string;
+  name: string | null | undefined;
+  customerId: string;
+  from: string;
+  to: string;
+  reason: string | null;
+  createdAt: string;
+  verified: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="card-float flex flex-wrap items-center gap-4 rounded-[22px] p-5 text-sm">
+      <div className="min-w-0 flex-1">
+        <p className="flex flex-wrap items-center gap-2">
+          <span className="rounded-full bg-ink-900 px-2.5 py-0.5 text-[11px] font-bold text-white">{label}</span>
+          <Link href={`/admin/customers/${customerId}`} className="font-semibold text-ink-900 hover:text-brand-700">
+            {name || "Pelanggan"}
+          </Link>
+          {verified ? (
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-700">OTP terverifikasi</span>
+          ) : (
+            <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-700">Belum verifikasi OTP</span>
+          )}
+        </p>
+        <p className="mt-1.5 break-all text-silver-600">
+          {from} → <span className="font-semibold text-ink-900">{to}</span>
+        </p>
+        {reason && <p className="mt-1 text-silver-600">Alasan: {reason}</p>}
+        <p className="mt-1 text-xs text-silver-500">Diajukan {fmtDate(createdAt)}</p>
+      </div>
+      {children}
     </div>
   );
 }

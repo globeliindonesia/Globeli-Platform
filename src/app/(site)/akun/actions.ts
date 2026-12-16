@@ -56,6 +56,7 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
   const email = text(formData, "email").toLowerCase();
   const birthDate = text(formData, "birth_date");
   const birthPlace = text(formData, "birth_place");
+  const gender = text(formData, "gender");
   const referralCode = onboarding ? text(formData, "referral_code").replace(/\s/g, "").toUpperCase() : "";
   if (referralCode && !REFERRAL_CODE_PATTERN.test(referralCode)) {
     errors.referral_code = "Kode terdiri dari BL + 6 huruf/angka, mis. BL7KQ2XM.";
@@ -63,6 +64,7 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
 
   if (fullName.length < 2 || fullName.length > 120) errors.full_name = "Isi nama lengkap Anda.";
   if (bio.length > 160) errors.bio = "Bio maksimal 160 karakter.";
+  if (gender !== "male" && gender !== "female") errors.gender = "Pilih jenis kelamin.";
   if (onboarding && (!email || email.length > 200 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) errors.email = "Isi email yang valid.";
   if (!birthPlace) errors.birth_place = "Isi tempat lahir.";
   else if (birthPlace.length > 120) errors.birth_place = "Terlalu panjang.";
@@ -156,6 +158,7 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
       ...(onboarding ? { email } : {}),
       birth_date: birthDate,
       birth_place: birthPlace,
+      gender: gender as "male" | "female",
       profile_completed_at: current?.profile_completed_at ?? new Date().toISOString(),
     })
     .eq("id", userId);
