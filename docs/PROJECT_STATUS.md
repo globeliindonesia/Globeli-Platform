@@ -94,8 +94,11 @@ Vercel Authentication (deployment protection) was **turned off** on 2026-12-14 a
 
 **The link the owner uses and shares is https://borderlinkdevelopment.vercel.app** (added 2026-12-16; the owner
 wants no "claude" or "globeliindonesia" in the URL). It is a project domain bound to the git branch
-`claude/borderlink-website`, so it always serves that branch's latest deployment. When the work is merged to `main`
-(owner approval needed), move the domain to production in Vercel → Project → Settings → Domains (clear the branch).
+`claude/borderlink-website`, so it always serves that branch's latest deployment. The branch was merged
+(fast-forward) into `main` on 2026-12-16 at the owner's request (commit `413d76b`), so production
+https://globeli-platform.vercel.app now runs the same site. The domain stays on the branch for now (the temporary test
+shopper login works only on Preview); moving it to production (Vercel → Project → Settings → Domains, clear the branch)
+is the owner's call.
 The long branch URL https://globeli-platform-git-claude-border-1c4bbf-globeliindonesia-8598.vercel.app still works.
 
 ### How the pieces connect
