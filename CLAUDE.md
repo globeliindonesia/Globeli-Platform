@@ -13,15 +13,15 @@ The company was previously called Globeli; infra names (GitHub repo, Vercel proj
 project) still say Globeli and that is fine. Never show "Globeli" in the UI.
 
 Borderlink is a cross-border shopping service for Indonesians, with the routes
-**Singapore ⇄ Indonesia**, **Taiwan ⇄ Indonesia**, **Australia ⇄ Indonesia** and **Hong Kong ⇄ Indonesia** (more countries
+**Singapore ⇄ Indonesia**, **Taiwan ⇄ Indonesia**, **Australia ⇄ Indonesia**, **Hong Kong ⇄ Indonesia** and **Japan ⇄ Indonesia** (more countries
 later, see `public.countries`). **Always list countries in the order Singapura, Taiwan,
-Australia, Hong Kong** (that is the `sort_order`; static copy uses `SITE.routes` + `formatList()`). Two services:
+Australia, Hong Kong, Jepang** (that is the `sort_order`; static copy uses `SITE.routes` + `formatList()`). Two services:
 1. **Katalog**: curated products with a final all-in price (markup + shipping included).
 2. **Titip Beli** (personal shopper): customer submits a request form, staff sends an all-in
    quote, customer pays 100% upfront, staff buys and ships via **ekspedisi** (regular; DB value
    `forwarder`, never write "forwarder" in the UI) or **handcarry** (premium). Handover: ekspedisi is
    always **delivery** to the address. **Handcarry** ends at the destination country's airport
-   (`src/lib/airports.ts`: Soekarno-Hatta, Changi, Taoyuan, Sydney, Hong Kong): either **"Ambil di bandara"** (DB `meetup`, only at that
+   (`src/lib/airports.ts`: Soekarno-Hatta, Changi, Taoyuan, Sydney, Hong Kong, Narita): either **"Ambil di bandara"** (DB `meetup`, only at that
    airport, set server-side, never typed) or **"Diteruskan ke ekspedisi lokal"** (DB `delivery`). Meetup only with handcarry (DB check).
    **No COD**: every order is paid 100% upfront, including meetups. Use "COD" in the UI only to say there is none.
 Full business context: docs/PROJECT_STATUS.md section 0.
@@ -63,7 +63,7 @@ src/
     icon.png, apple-icon.png  Favicon / app icon (Next.js file convention)
     (site)/                   Public website with header + footer (layout.tsx)
       page.tsx                Homepage: hero, services, shipping, how it works, routes, FAQ, CTA
-      titip-beli/             Request flow. page = chooser (Masuk vs "Lanjut sebagai tamu" via ?tamu=1); request-form (client,
+      titip-beli/             Request flow (`?negara=JP` preselects the route country). page = chooser (Masuk vs "Lanjut sebagai tamu" via ?tamu=1); request-form (client,
                               mode guest = full contact + address form, mode account = pick saved address/phone);
                               photo-picker (client: compress to WebP, upload 1-5 photos per item to bucket request-photos);
                               actions (public Server Action, validates photo paths, sends confirmation + team email); terkirim/
@@ -91,8 +91,8 @@ src/
       settings/               Contact email, WhatsApp and social links (site_settings), admin only
       content/ products/ media/   Placeholder pages (ComingSoon component)
   components/motion.tsx       MotionRoot (Lenis smooth scroll, scroll reveal, progress bar), Tilt (3D), Parallax
-  components/site/            Public site: header, footer, icons (inline SVG), ui (Eyebrow, SectionHeading), boarding-pass,
-                              globe (canvas 3D globe) + land-dots (generated data), social-links,
+  components/site/            Public site: header, footer, icons (inline SVG), ui (Eyebrow, SectionHeading, Flag: SVGs in public/flags from flag-icons, MIT), boarding-pass,
+                              globe (canvas 3D globe: drag to spin, HTML labels with flag + name link to `/titip-beli?negara=XX`) + land-dots (generated, Natural Earth 50m), social-links,
                               phone-field (country code select + number), address-fields (country tabs + per-country fields),
                               support-widget (floating "Tanya kami" form → app/actions/support.ts sendInquiry → inquiries)
   components/request-chat.tsx Realtime chat (customer + staff), components/request-items.tsx (items + photo thumbnails)
@@ -108,7 +108,7 @@ src/
     site.ts                   Brand name, tagline, route names, formatList(), whatsappLink()
     settings.ts               getSiteSettings() + contactLinks(): contact/social links from CMS → Pengaturan
     customer.ts               getUserId(), getCurrentCustomer(), safeNextPath()
-    intl-formats.ts           Phone (ID/SG/TW/AU/HK, stored as E.164) + address formats per country (HK: no postal code, usesPostalCode()), validateAddress(), formatAddress(), MAX_PHONES/MAX_ADDRESSES
+    intl-formats.ts           Phone (ID/SG/TW/AU/HK/JP, stored as E.164) + address formats per country (HK: no postal code, usesPostalCode()), validateAddress(), formatAddress(), MAX_PHONES/MAX_ADDRESSES
     verification.ts           Server-only OTP: email codes (HMAC in verification_codes, sent with Resend), phone via Twilio Verify
     supabase/admin.ts         Service-role client (server-only). ONLY for OTP, setting verified_at, deleting a verified phone
     email.ts                  Server-only sendEmail() via Resend (never throws), emailLayout(), escapeHtml()
@@ -127,7 +127,7 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 - **Staff** log in at `/login` with email + password (`signInWithPassword`); accounts are created by hand.
 - **Customers** log in at `/masuk` with Google or Facebook (`signInWithOAuth` → `/auth/callback`),
   First sign-in → `/auth/callback` sends anyone without `customers.profile_completed_at` to `/akun/lengkapi`
-  (name, birth place/date, email, 1-2 phones, 1-5 addresses in ID/SG/TW/AU/HK, optional photo + bio), then
+  (name, birth place/date, email, 1-2 phones, 1-5 addresses in ID/SG/TW/AU/HK/JP, optional photo + bio), then
   `/akun/verifikasi` (6-digit codes for email and phones, auto-sent once). Data: `customers`,
   `customer_phones` (E.164, first = primary), `customer_addresses` (one default); the Titip Beli form lets
   them pick a saved address/phone. Helpers: `src/lib/customer.ts` (`getCustomerProfile()`).
@@ -146,7 +146,7 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 - Chat: `request_messages` (RLS: owner + staff), in publication `supabase_realtime`.
 - Customer service: `inquiries` (anon/authenticated insert only, max 5 per contact per hour via trigger; staff read/update)
   and `inquiry_replies` (staff only). Request flow has 5 steps: kirim → diskusi (status `discussing`) → penawaran → bayar → sampai.
-- Routes serve **whole countries**: visuals use ISO alpha-3 codes (`iso3()`: SGP, TWN, AUS, HKG, IDN), never airports or cities.
+- Routes serve **whole countries**: visuals use ISO alpha-3 codes (`iso3()`: SGP, TWN, AUS, HKG, JPN, IDN), never airports or cities.
 - Footer always shows email, TikTok, Instagram, Facebook, Threads, YouTube icons (not clickable until set in CMS → Pengaturan).
 - Roles live in `public.profiles.role` (enum `app_role`, staff only): `admin`, `editor`, `viewer`.
   - `admin`: everything, incl. `/admin/users` and `/admin/settings`

@@ -67,3 +67,11 @@ export function CountryCode({
     </span>
   );
 }
+
+/** Country flag (SVG from flag-icons, MIT, in public/flags) for the open-route countries and Indonesia. */
+export function Flag({ code, className = "h-5 w-[27px]" }: { code: string; className?: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- tiny static SVG
+    <img src={`/flags/${code.toLowerCase()}.svg`} alt="" className={`shrink-0 rounded-[4px] object-cover ring-1 ring-black/10 ${className}`} />
+  );
+}

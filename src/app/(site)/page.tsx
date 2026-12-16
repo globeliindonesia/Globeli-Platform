@@ -23,7 +23,7 @@ import {
   IconTruck,
   IconWallet,
 } from "@/components/site/icons";
-import { CountryCode, Eyebrow, SectionHeading } from "@/components/site/ui";
+import { Eyebrow, Flag, SectionHeading } from "@/components/site/ui";
 import { HOME_COUNTRY, getActiveRoutes, getUpcomingCountries, iso3 } from "@/lib/countries";
 import { getSiteSettings } from "@/lib/settings";
 import { SITE, formatList, whatsappLink } from "@/lib/site";
@@ -67,14 +67,6 @@ function Words({ text, offset = 0, className }: { text: string; offset?: number;
 }
 
 function Hero({ routes, routeNames }: { routes: Country[]; routeNames: string }) {
-  const home = iso3(HOME_COUNTRY);
-  const hubs = routes.map((r) => iso3(r.code));
-  const chipSpots = [
-    "lg:absolute lg:-left-6 lg:top-[14%] depth-3",
-    "lg:absolute lg:-right-4 lg:top-[44%] depth-2",
-    "lg:absolute lg:left-[6%] lg:bottom-[2%] depth-3",
-  ];
-
   return (
     <section className="surface-silver relative overflow-hidden">
       <div aria-hidden className="dot-grid absolute inset-0 [mask-image:radial-gradient(ellipse_at_70%_40%,black,transparent_70%)]" />
@@ -123,54 +115,20 @@ function Hero({ routes, routeNames }: { routes: Country[]; routeNames: string })
           </ul>
         </div>
 
-        {/* 3D scene: globe with the open routes, route chips floating at different depths */}
-        <div data-reveal="zoom" style={delay(150)} className="relative mx-auto w-full max-w-[600px]">
-          <div className="depth-1 relative mx-auto aspect-square w-full max-w-[540px]">
-            <div aria-hidden className="absolute inset-[8%] rounded-full border border-silver-300/70" />
-            <div aria-hidden className="absolute inset-[2%] animate-spin-slow rounded-full border border-dashed border-silver-300/80" />
-            <Globe hubs={hubs} />
+        {/* Globe: drag to spin, click a country to start a request for it */}
+        <div data-reveal="zoom" style={delay(150)} className="relative mx-auto w-full max-w-[620px]">
+          <div className="relative mx-auto aspect-square w-full">
+            <Globe
+              home={{ code: HOME_COUNTRY, name: "Indonesia" }}
+              places={routes.map((r) => ({ code: r.code, name: r.name, href: `/titip-beli?negara=${r.code}` }))}
+            />
           </div>
-
-          <p className="depth-2 absolute left-1/2 top-0 z-10 inline-flex -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full bg-white/95 px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.3em] text-ink-800 shadow-[0_10px_30px_-15px_rgba(22,22,23,0.35)] ring-1 ring-silver-200 lg:left-auto lg:right-4 lg:translate-x-0">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-brand-500 opacity-60" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-brand-500" />
-            </span>
-            Rute tersedia saat ini
+          <p className="mt-1 text-center text-xs font-medium text-silver-500">
+            Geser untuk memutar globe. Klik negara untuk langsung titip beli.
           </p>
-
-          <ul className="mx-auto mt-4 grid max-w-md gap-3 lg:mt-0 lg:block lg:max-w-none">
-            {routes.map((r, i) => {
-              return (
-                <li key={r.code} className={`${chipSpots[i % 3]} z-10`}>
-                  <div className="animate-float" style={{ animationDelay: `${-i * 2.2}s` }}>
-                    <RouteChip from={iso3(r.code)} to={home} country={r.name} />
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
         </div>
       </Parallax>
     </section>
-  );
-}
-
-function RouteChip({ from, to, country }: { from: string; to: string; country: string }) {
-  return (
-    <div className="flex items-center gap-4 rounded-2xl bg-white/90 px-4 py-3 shadow-[0_24px_50px_-24px_rgba(22,22,23,0.45)] ring-1 ring-silver-200 backdrop-blur">
-      <div className="font-display flex items-center gap-2 font-bold text-ink-900">
-        <span className="text-lg">{from}</span>
-        <span className="bg-brand-gradient flex h-7 w-7 items-center justify-center rounded-full text-white shadow-[0_8px_18px_-8px_rgba(240,90,0,0.8)]">
-          <IconSwap className="h-3.5 w-3.5" />
-        </span>
-        <span className="text-lg">{to}</span>
-      </div>
-      <div className="border-l border-dashed border-silver-300 pl-4 text-xs leading-tight">
-        <p className="font-semibold text-ink-800">{country} ⇄ Indonesia</p>
-        <p className="text-silver-500">Seluruh negeri, dua arah</p>
-      </div>
-    </div>
   );
 }
 
@@ -392,7 +350,7 @@ function Shipping() {
         </div>
 
         <p data-reveal className="mt-8 text-center text-sm text-white/50">
-          Ambil langsung hanya di bandara tujuan dan hanya untuk Handcarry: Soekarno-Hatta di Indonesia, Changi di Singapura, Taoyuan di Taiwan, Sydney di Australia, Chek Lap Kok di Hong Kong. Pengiriman ekspedisi selalu diantar ke alamat Anda. Semua pembayaran lunas di awal, tidak ada COD.
+          Ambil langsung hanya di bandara tujuan dan hanya untuk Handcarry: Soekarno-Hatta di Indonesia, Changi di Singapura, Taoyuan di Taiwan, Sydney di Australia, Chek Lap Kok di Hong Kong, Narita di Jepang. Pengiriman ekspedisi selalu diantar ke alamat Anda. Semua pembayaran lunas di awal, tidak ada COD.
         </p>
       </div>
     </section>
@@ -497,22 +455,24 @@ function Routes({
           description="Setiap rute mencakup seluruh negeri, bukan hanya satu kota, dan berjalan dua arah: belanja dari luar negeri ke Indonesia, atau kirim produk Indonesia untuk diaspora."
         />
 
-        <div className={`mt-16 grid gap-6 ${routes.length % 3 === 0 ? "lg:grid-cols-3" : "md:grid-cols-2"}`}>
+        <div className="mt-16 grid gap-6 md:grid-cols-2">
           {routes.map((r, i) => {
+            // An odd last card spans the row and shows its two passes side by side.
+            const wide = routes.length % 2 === 1 && i === routes.length - 1;
             return (
-              <div key={r.code} data-reveal="tilt" style={delay(i * 130)}>
+              <div key={r.code} data-reveal="tilt" style={delay((i % 2) * 130)} className={wide ? "md:col-span-2" : ""}>
                 <Tilt max={5} className="h-full rounded-[28px]">
                   <div className="surface-silver h-full rounded-[28px] p-6 ring-1 ring-silver-200 sm:p-8">
                     <div className="lift-md flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <CountryCode code={r.code} />
+                        <Flag code={r.code} />
                         <span className="text-xl font-bold text-ink-900">{r.name}</span>
                       </div>
                       <span className="text-xs font-semibold uppercase tracking-[0.25em] text-brand-600">
                         {r.currency} ⇄ IDR
                       </span>
                     </div>
-                    <div className="mt-6 space-y-4 [transform-style:preserve-3d]">
+                    <div className={`mt-6 grid gap-4 [transform-style:preserve-3d] ${wide ? "lg:grid-cols-2" : ""}`}>
                       <div className="lift-sm">
                         <BoardingPass
                           notchClass="bg-[#f3f4f6]"
@@ -702,7 +662,7 @@ function Faq({ routeNames, upcoming }: { routeNames: string; upcoming: string[] 
     },
     {
       q: "Bisakah saya mengambil barang langsung?",
-      a: "Bisa, khusus layanan Handcarry, dan hanya di bandara tujuan: Soekarno-Hatta (Indonesia), Changi (Singapura), Taoyuan (Taiwan), Sydney (Australia), atau Chek Lap Kok (Hong Kong). Pilih “Ambil di bandara” di form; waktu dan titik temunya kami atur bersama sesuai jadwal penerbangan tim. Kalau tidak bisa ke bandara, pilih “Diteruskan ke ekspedisi lokal”: dari bandara kami kirim ke alamat Anda. Ini bukan COD, pembayaran tetap lunas di awal. Pengiriman reguler lewat ekspedisi selalu diantar ke alamat Anda.",
+      a: "Bisa, khusus layanan Handcarry, dan hanya di bandara tujuan: Soekarno-Hatta (Indonesia), Changi (Singapura), Taoyuan (Taiwan), Sydney (Australia), Chek Lap Kok (Hong Kong), atau Narita (Jepang). Pilih “Ambil di bandara” di form; waktu dan titik temunya kami atur bersama sesuai jadwal penerbangan tim. Kalau tidak bisa ke bandara, pilih “Diteruskan ke ekspedisi lokal”: dari bandara kami kirim ke alamat Anda. Ini bukan COD, pembayaran tetap lunas di awal. Pengiriman reguler lewat ekspedisi selalu diantar ke alamat Anda.",
     },
     {
       q: "Barang apa yang tidak bisa dikirim?",

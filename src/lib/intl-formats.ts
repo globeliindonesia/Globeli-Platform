@@ -1,10 +1,10 @@
 /**
  * Phone numbers and postal addresses for the countries we serve: Indonesia plus the
- * open routes Singapura, Taiwan, Australia, Hong Kong (always in that order). Shared by client
+ * open routes Singapura, Taiwan, Australia, Hong Kong, Jepang (always in that order). Shared by client
  * forms and Server Actions, so it has no server-only imports.
  */
 
-export const SUPPORTED_COUNTRIES = ["ID", "SG", "TW", "AU", "HK"] as const;
+export const SUPPORTED_COUNTRIES = ["ID", "SG", "TW", "AU", "HK", "JP"] as const;
 export type SupportedCountry = (typeof SUPPORTED_COUNTRIES)[number];
 
 export const isSupportedCountry = (v: unknown): v is SupportedCountry =>
@@ -29,6 +29,7 @@ export const PHONE_COUNTRIES: PhoneCountry[] = [
   { code: "TW", name: "Taiwan", dial: "886", example: "912 345 678", pattern: /^9\d{8}$/, groups: [3, 3, 3] },
   { code: "AU", name: "Australia", dial: "61", example: "412 345 678", pattern: /^4\d{8}$/, groups: [3, 3, 3] },
   { code: "HK", name: "Hong Kong", dial: "852", example: "5123 4567", pattern: /^[4-9]\d{7}$/, groups: [4, 4] },
+  { code: "JP", name: "Jepang", dial: "81", example: "90 1234 5678", pattern: /^[789]0\d{8}$/, groups: [2, 4, 4] },
 ];
 
 export const phoneCountry = (code: string) => PHONE_COUNTRIES.find((c) => c.code === code) ?? PHONE_COUNTRIES[0];
@@ -54,7 +55,7 @@ export function toE164(country: string, raw: string): string | null {
 export function parseE164(phone: string | null | undefined): { country: SupportedCountry; national: string } | null {
   if (!phone?.startsWith("+")) return null;
   const digits = phone.slice(1);
-  // Longest dial code first (886/852 before 61/62/65).
+  // Longest dial code first (886/852 before 61/62/65/81).
   const match = [...PHONE_COUNTRIES].sort((a, b) => b.dial.length - a.dial.length).find((c) => digits.startsWith(c.dial));
   return match ? { country: match.code, national: digits.slice(match.dial.length) } : null;
 }
@@ -119,6 +120,56 @@ export const TW_CITIES = [
 export const AU_STATES = [
   "New South Wales (NSW)", "Victoria (VIC)", "Queensland (QLD)", "Western Australia (WA)",
   "South Australia (SA)", "Tasmania (TAS)", "Australian Capital Territory (ACT)", "Northern Territory (NT)",
+];
+
+export const JP_PREFECTURES = [
+  "Hokkaido",
+  "Aomori",
+  "Iwate",
+  "Miyagi",
+  "Akita",
+  "Yamagata",
+  "Fukushima",
+  "Ibaraki",
+  "Tochigi",
+  "Gunma",
+  "Saitama",
+  "Chiba",
+  "Tokyo",
+  "Kanagawa",
+  "Niigata",
+  "Toyama",
+  "Ishikawa",
+  "Fukui",
+  "Yamanashi",
+  "Nagano",
+  "Gifu",
+  "Shizuoka",
+  "Aichi",
+  "Mie",
+  "Shiga",
+  "Kyoto",
+  "Osaka",
+  "Hyogo",
+  "Nara",
+  "Wakayama",
+  "Tottori",
+  "Shimane",
+  "Okayama",
+  "Hiroshima",
+  "Yamaguchi",
+  "Tokushima",
+  "Kagawa",
+  "Ehime",
+  "Kochi",
+  "Fukuoka",
+  "Saga",
+  "Nagasaki",
+  "Kumamoto",
+  "Oita",
+  "Miyazaki",
+  "Kagoshima",
+  "Okinawa",
 ];
 
 export const HK_REGIONS = ["Hong Kong Island", "Kowloon", "New Territories"];
@@ -190,6 +241,20 @@ export const ADDRESS_FORMATS: Record<SupportedCountry, AddressFormat> = {
       { key: "province", label: "Wilayah", required: true, options: HK_REGIONS, half: true },
     ],
   },
+  JP: {
+    country: "JP",
+    name: "Jepang",
+    postal: /^\d{3}-?\d{4}$/,
+    postalError: "Kode pos Jepang 7 digit, contoh 150-0002.",
+    fields: [
+      { key: "postal_code", label: "Kode pos (〒)", placeholder: "150-0002", required: true, half: true },
+      { key: "province", label: "Prefektur", required: true, options: JP_PREFECTURES, half: true },
+      { key: "city", label: "Kota / ward (区)", placeholder: "Shibuya-ku", required: true, half: true },
+      { key: "district", label: "Area & chome", placeholder: "Shibuya 2-chome", required: true, half: true },
+      { key: "address", label: "Nomor blok & bangunan (banchi-go)", placeholder: "21-1", required: true, hint: "Boleh ditulis dalam huruf Jepang." },
+      { key: "address_line2", label: "Nama gedung & nomor kamar", placeholder: "Hikarie 8F, Room 805 (opsional)", required: false },
+    ],
+  },
 };
 
 /** False for countries without postal codes (Hong Kong). */
@@ -246,6 +311,8 @@ export function formatAddress(country: string | null, v: AddressValues): string 
         [v.district, v.province?.match(/\((\w+)\)/)?.[1] ?? v.province, v.postal_code].filter(Boolean).join(" "),
         "Australia",
       ].filter(Boolean).join(", ");
+    case "JP":
+      return [...parts(["address_line2", "address", "district", "city", "province"]), v.postal_code ? `〒${v.postal_code}` : "", "Japan"].filter(Boolean).join(", ");
     case "HK":
       return [...parts(["address_line2", "address", "district", "province"]), "Hong Kong"].join(", ");
     default:

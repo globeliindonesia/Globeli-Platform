@@ -56,7 +56,15 @@ export type AccountData = {
   addresses: SavedAddress[];
 };
 
-export function RequestForm({ countries, account }: { countries: CountryOption[]; account?: AccountData }) {
+export function RequestForm({
+  countries,
+  account,
+  initialCountry,
+}: {
+  countries: CountryOption[];
+  account?: AccountData;
+  initialCountry?: string;
+}) {
   const [state, formAction, pending] = useActionState<RequestFormState, FormData>(submitRequest, {});
   const err = state.fieldErrors ?? {};
   const guest = !account;
@@ -65,7 +73,7 @@ export function RequestForm({ countries, account }: { countries: CountryOption[]
   const photoFolder = useMemo(() => crypto.randomUUID(), []);
 
   const [direction, setDirection] = useState<"import" | "export">("import");
-  const [country, setCountry] = useState(countries[0]?.code ?? "");
+  const [country, setCountry] = useState(initialCountry ?? countries[0]?.code ?? "");
   const [shipping, setShipping] = useState<"forwarder" | "handcarry">("forwarder");
   const [handover, setHandover] = useState<"delivery" | "meetup">("delivery");
   const [items, setItems] = useState<Item[]>(() => [emptyItem()]);

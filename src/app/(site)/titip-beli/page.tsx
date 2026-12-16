@@ -16,11 +16,15 @@ export const metadata: Metadata = {
 };
 
 export default async function TitipBeliPage({ searchParams }: PageProps<"/titip-beli">) {
-  const asGuest = (await searchParams).tamu === "1";
+  const { tamu, negara } = await searchParams;
+  const asGuest = tamu === "1";
   const [routes, profile] = await Promise.all([getActiveRoutes(), getCustomerProfile()]);
+  // ?negara=JP preselects the route country (e.g. from the globe on the home page).
+  const picked = typeof negara === "string" ? routes.find((r) => r.code === negara.toUpperCase())?.code : undefined;
+  const self = picked ? `/titip-beli?negara=${picked}` : "/titip-beli";
   const signedIn = Boolean(profile);
   // Signed-in customers finish their profile first, then just pick saved data.
-  if (profile && !profile.customer.profile_completed_at) redirect("/akun/lengkapi?next=/titip-beli");
+  if (profile && !profile.customer.profile_completed_at) redirect(`/akun/lengkapi?next=${encodeURIComponent(self)}`);
   const account: AccountData | undefined = profile
     ? {
         full_name: profile.customer.full_name ?? "",
@@ -79,7 +83,7 @@ export default async function TitipBeliPage({ searchParams }: PageProps<"/titip-
               Form sedang tidak tersedia. Silakan coba beberapa saat lagi.
             </p>
           ) : showChooser ? (
-            <Chooser />
+            <Chooser self={self} picked={picked} />
           ) : (
             <>
               {!signedIn && (
@@ -88,12 +92,12 @@ export default async function TitipBeliPage({ searchParams }: PageProps<"/titip-
                     <span className="font-semibold text-ink-900">Belanja sebagai tamu.</span> Isi data lengkap di bawah. Punya
                     akun? Masuk agar cukup memilih alamat dan nomor yang tersimpan.
                   </p>
-                  <Link href="/masuk?next=/titip-beli" className="btn-secondary shrink-0">
+                  <Link href={`/masuk?next=${encodeURIComponent(self)}`} className="btn-secondary shrink-0">
                     Masuk
                   </Link>
                 </div>
               )}
-              <RequestForm countries={routes.map((r) => ({ code: r.code, name: r.name }))} account={account} />
+              <RequestForm countries={routes.map((r) => ({ code: r.code, name: r.name }))} account={account} initialCountry={picked} />
             </>
           )}
         </div>
@@ -103,7 +107,7 @@ export default async function TitipBeliPage({ searchParams }: PageProps<"/titip-
 }
 
 /** Signed-out visitors choose: sign in (pick saved data) or continue as a guest (type everything). */
-function Chooser() {
+function Chooser({ self, picked }: { self: string; picked?: string }) {
   return (
     <div className="grid gap-5 sm:grid-cols-2">
       <div data-reveal className="card-float flex flex-col rounded-[28px] p-7 sm:p-8">
@@ -115,7 +119,7 @@ function Chooser() {
           Dengan Google atau Facebook. Alamat dan nomor HP tersimpan, riwayat pesanan tercatat, dan Anda bisa chat
           langsung dengan tim kami.
         </p>
-        <Link href="/masuk?next=/titip-beli" className="btn-accent mt-7 self-start">
+        <Link href={`/masuk?next=${encodeURIComponent(self)}`} className="btn-accent mt-7 self-start">
           Masuk / Daftar
           <IconArrowRight className="h-4 w-4" />
         </Link>
@@ -128,7 +132,7 @@ function Chooser() {
         <p className="mt-2 flex-1 text-sm leading-relaxed text-silver-600">
           Tanpa akun. Isi nama, email, nomor WhatsApp, dan alamat lengkap di form. Kami hubungi lewat WhatsApp atau email.
         </p>
-        <Link href="/titip-beli?tamu=1" className="btn-secondary mt-7 self-start">
+        <Link href={`/titip-beli?tamu=1${picked ? `&negara=${picked}` : ""}`} className="btn-secondary mt-7 self-start">
           Isi form sebagai tamu
         </Link>
       </div>

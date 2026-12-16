@@ -13,7 +13,7 @@ _Last updated: 2026-12-14. Update this file whenever infrastructure, schema or s
   - abroad → Indonesia: people in Indonesia buying from shops/sites abroad;
   - Indonesia → abroad: Indonesian diaspora (PMI migrant workers, students, etc.) buying Indonesian goods.
 - **Routes:** start with **Singapore ⇄ Indonesia**, **Taiwan ⇄ Indonesia**,
-  **Australia ⇄ Indonesia** (added 2026-12-14) and **Hong Kong ⇄ Indonesia** (added 2026-12-16). Always shown in that order. Later: Japan,
+  **Australia ⇄ Indonesia** (added 2026-12-14) **Hong Kong ⇄ Indonesia** and **Japan ⇄ Indonesia** (both added 2026-12-16). Always shown in that order. Later:
   South Korea, Saudi Arabia, China, New Zealand, US, UK, Canada, Malaysia, Thailand. Stored in `public.countries` (`is_active` opens a route).
 - **Service 1, Katalog:** products the owner finds and sells directly. Price is final: markup +
   shipping to Indonesia already included.
@@ -24,7 +24,7 @@ _Last updated: 2026-12-14. Update this file whenever infrastructure, schema or s
   "forwarder" in the UI), or **handcarry** by the owner as a **premium** service (depends on the
   owner's travel schedule).
 - **Handover:** regular/ekspedisi is **always delivered** to the customer's address (courier or
-  shipping company). **Handcarry handover is airport-based** (2026-12-16): the team carries the item to the destination country's airport; the customer picks it up there ("Ambil di bandara": Soekarno-Hatta for Indonesia, Taoyuan for Taiwan, and the same rule elsewhere: Changi, Sydney) or it goes on with a local courier to their address. No other meetup points. Not COD: payment is always 100% upfront (rule added 2026-12-14,
+  shipping company). **Handcarry handover is airport-based** (2026-12-16): the team carries the item to the destination country's airport; the customer picks it up there ("Ambil di bandara": Soekarno-Hatta for Indonesia, Taoyuan for Taiwan, and the same rule elsewhere: Changi, Sydney, Hong Kong, Narita; SG/AU/JP airports still to be confirmed by the owner) or it goes on with a local courier to their address. No other meetup points. Not COD: payment is always 100% upfront (rule added 2026-12-14,
   enforced in the form, the Server Action and a DB check constraint).
 - **Customer accounts** (optional): sign in with Google or Facebook; the account stores name,
   email, phone, address. Signed-in customers get a prefilled form and see their requests on `/akun`.
@@ -118,13 +118,13 @@ Migration files:
 | `public.set_updated_at()` | Reusable trigger function for `updated_at` |
 | `private.current_user_role()` | Security definer; returns the caller's role. Used inside RLS policies. `private` schema is not exposed via the API |
 | `public.handle_new_user()` + trigger `on_auth_user_created` | Email + password sign-up (staff) → only a `profiles` row (`viewer`); Google/Facebook sign-up (shopper) → only a `customers` row (name, email, avatar). Staff and shoppers are separate accounts. **No automatic admin**: promote staff in CMS → Pengguna |
-| `public.countries` | `code` (ISO-2, PK), `name` (Indonesian), `currency`, `is_active`, `sort_order`. Active: ID, SG, TW, AU, HK (sort 0/10/20/30/40); 10 upcoming inactive. Anyone can read; admins insert/update |
+| `public.countries` | `code` (ISO-2, PK), `name` (Indonesian), `currency`, `is_active`, `sort_order`. Active: ID, SG, TW, AU, HK, JP (sort 0/10/20/30/40/50); 9 upcoming inactive. Anyone can read; admins insert/update |
 | `public.request_status` (enum) | `new`, `quoted`, `accepted`, `paid`, `purchased`, `in_transit`, `arrived`, `completed`, `cancelled`, `rejected` |
 | `public.shipping_method` / `public.handover_method` (enums) | `forwarder`, `handcarry` / `delivery`, `meetup` |
 | `public.shopping_requests` | Titip Beli form: `code` (`BL-XXXXXX`), `status`, contact fields, `origin_country`/`destination_country` (one must be `ID`), `items` jsonb array (name, url, description, quantity, budget), shipping/handover + address or meetup location, `notes`, `agreed_terms`, `user_id` (signed-in customer, nullable); staff fields `quoted_total_idr`, `quote_valid_until`, `staff_notes`. Check constraint `shopping_requests_meetup_requires_handcarry` |
 | `public.customers` | One row per auth user: `full_name`, `email`, `avatar_url`, `bio`, `birth_date`, `birth_place`, `email_verified_at` (server-only), `profile_completed_at`. RLS: owner reads/inserts/updates own row; staff read |
 | `public.customer_phones` | 1-2 per customer, E.164, `is_primary`, `verified_at` (server-only). RLS: owner CRUD, staff read. Trigger limit 2 |
-| `public.customer_addresses` | 1-5 per customer, ID/SG/TW/AU/HK fields (HK: no postal code, stored as ""), `label`, `recipient_name`, `is_default`. RLS: owner CRUD, staff read. Trigger limit 5 |
+| `public.customer_addresses` | 1-5 per customer, ID/SG/TW/AU/HK/JP fields (HK: no postal code, stored as ""), `label`, `recipient_name`, `is_default`. RLS: owner CRUD, staff read. Trigger limit 5 |
 | `public.request_messages` | Chat per request: `sender_role` customer/staff, `sender_id`, `body` 1-2000. RLS: owner of the request + staff read/insert. In publication `supabase_realtime` |
 | `public.email_change_requests` | `old_email`, `new_email`, `reason`, `status` pending/approved/rejected, one pending per customer. Customer inserts/cancels; admin decides via `public.review_email_change(id, approve)` |
 | `public.claim_guest_requests()` | Security definer: links guest requests (`user_id` null) whose `whatsapp` equals the caller's verified primary phone. Returns count |

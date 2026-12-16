@@ -35,7 +35,7 @@ const FALLBACK_COUNTRIES: Country[] = [
   ["TW", "Taiwan", "TWD", true],
   ["AU", "Australia", "AUD", true],
   ["HK", "Hong Kong", "HKD", true],
-  ["JP", "Jepang", "JPY", false],
+  ["JP", "Jepang", "JPY", true],
   ["KR", "Korea Selatan", "KRW", false],
   ["MY", "Malaysia", "MYR", false],
   ["TH", "Thailand", "THB", false],
