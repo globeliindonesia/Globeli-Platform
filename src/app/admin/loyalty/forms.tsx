@@ -1,18 +1,9 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { REWARD_CATEGORIES, REWARD_CATEGORY_LABELS } from "@/lib/loyalty-labels";
 import { formatIDR, parseIDR } from "@/lib/money";
-import type { LoyaltySettings, Reward } from "@/types/database";
-import {
-  adjustBalance,
-  deleteReward,
-  reviewRedemption,
-  reviewWithdrawal,
-  saveLoyaltySettings,
-  saveReward,
-  type LoyaltyFormState,
-} from "./actions";
+import type { LoyaltySettings } from "@/types/database";
+import { adjustBalance, reviewTopup, reviewWithdrawal, saveLoyaltySettings, type LoyaltyFormState } from "./actions";
 
 function Feedback({ state }: { state: LoyaltyFormState }) {
   if (state.error) return <span className="text-sm text-red-600">{state.error}</span>;
@@ -47,36 +38,71 @@ function Toggle({ name, label, hint, defaultChecked }: { name: string; label: st
   );
 }
 
+function PointsInput({ name, label, hint, initial }: { name: string; label: string; hint?: string; initial: number }) {
+  return (
+    <label className="block">
+      <span className="label">{label}</span>
+      <div className="relative">
+        <input name={name} inputMode="numeric" defaultValue={String(initial)} className="input pr-14 font-mono" required />
+        <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-silver-500">poin</span>
+      </div>
+      {hint && <span className="hint">{hint}</span>}
+    </label>
+  );
+}
+
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <fieldset className="space-y-4">
+      <legend className="text-xs font-semibold uppercase tracking-[0.18em] text-silver-500">{title}</legend>
+      <div className="grid gap-4 sm:grid-cols-2">{children}</div>
+    </fieldset>
+  );
+}
+
 export function SettingsForm({ settings }: { settings: LoyaltySettings }) {
   const [state, formAction, pending] = useActionState<LoyaltyFormState, FormData>(saveLoyaltySettings, {});
   return (
-    <form action={formAction} className="space-y-6">
+    <form action={formAction} className="space-y-8">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Toggle name="points_enabled" label="Poin belanja aktif" hint="Poin diberikan saat pesanan selesai." defaultChecked={settings.points_enabled} />
+        <Toggle
+          name="points_enabled"
+          label="Poin aktif"
+          hint="Bonus daftar dan poin belanja diberikan. Poin yang sudah ada tetap bisa dipakai saat nonaktif."
+          defaultChecked={settings.points_enabled}
+        />
         <Toggle
           name="referral_enabled"
           label="Program referral aktif"
-          hint="Kode baru tidak bisa dipakai saat nonaktif."
+          hint="Kode baru tidak bisa dipakai dan bonus ajak teman berhenti saat nonaktif."
           defaultChecked={settings.referral_enabled}
         />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <RupiahInput name="idr_per_point" label="Belanja per 1 poin" hint="contoh: Rp10.000 = 1 poin" initial={settings.idr_per_point} />
+      <Group title="Nilai poin">
+        <RupiahInput name="point_value_idr" label="Nilai 1 poin" hint="untuk potongan harga dan tukar ke saldo" initial={settings.point_value_idr} />
+        <PointsInput
+          name="min_points_to_convert"
+          label="Minimal tukar ke saldo"
+          hint="Sebagai potongan harga, poin selalu bisa dipakai tanpa minimum."
+          initial={settings.min_points_to_convert}
+        />
+      </Group>
+      <Group title="Cara dapat poin">
+        <RupiahInput name="idr_per_point" label="Belanja per 1 poin" hint="dari total setelah potongan poin" initial={settings.idr_per_point} />
+        <PointsInput name="signup_bonus_points" label="Bonus daftar akun" hint="Sekali, saat profil lengkap." initial={settings.signup_bonus_points} />
+        <PointsInput
+          name="referral_purchase_bonus_points"
+          label="Bonus ajak teman"
+          hint="Untuk pengajak, saat pesanan pertama teman selesai."
+          initial={settings.referral_purchase_bonus_points}
+        />
+      </Group>
+      <Group title="Saldo">
+        <RupiahInput name="topup_min_idr" label="Top up minimal" initial={settings.topup_min_idr} />
+        <RupiahInput name="topup_max_idr" label="Top up maksimal" hint="per pengajuan" initial={settings.topup_max_idr} />
         <RupiahInput name="min_withdrawal_idr" label="Minimum pencairan saldo" initial={settings.min_withdrawal_idr} />
-        <RupiahInput
-          name="referral_signup_bonus_idr"
-          label="Bonus teman daftar"
-          hint="untuk pengundang dan teman"
-          initial={settings.referral_signup_bonus_idr}
-        />
-        <RupiahInput
-          name="referral_purchase_bonus_idr"
-          label="Bonus belanja pertama teman"
-          hint="untuk pengundang dan teman"
-          initial={settings.referral_purchase_bonus_idr}
-        />
-      </div>
-      <div className="flex flex-wrap items-center gap-3">
+      </Group>
+      <div className="flex flex-wrap items-center gap-3 border-t border-silver-200 pt-6">
         <button type="submit" disabled={pending} className="btn-primary">
           {pending ? "Menyimpan…" : "Simpan pengaturan"}
         </button>
@@ -86,113 +112,40 @@ export function SettingsForm({ settings }: { settings: LoyaltySettings }) {
   );
 }
 
-/** Create a reward (no `reward`) or edit one. */
-export function RewardForm({ reward, onDone }: { reward?: Reward; onDone?: () => void }) {
-  const [state, formAction, pending] = useActionState<LoyaltyFormState, FormData>(async (prev, fd) => {
-    const res = await saveReward(prev, fd);
-    if (res.ok && onDone) onDone();
-    return res;
-  }, {});
-  const [delState, delAction, deleting] = useActionState<LoyaltyFormState, FormData>(deleteReward, {});
-
+/** Confirm (with the amount that actually arrived) or reject a pending top-up. */
+export function TopupReviewForm({ id, amount }: { id: string; amount: number }) {
+  const [state, formAction, pending] = useActionState<LoyaltyFormState, FormData>(reviewTopup, {});
+  const [raw, setRaw] = useState(String(amount));
+  const parsed = parseIDR(raw);
+  if (state.ok) return <p className="text-sm font-semibold text-emerald-700">{state.message}</p>;
   return (
-    <div className="space-y-3">
-      <form action={formAction} className="grid gap-3 sm:grid-cols-6">
-        {reward && <input type="hidden" name="id" value={reward.id} />}
-        <label className="block sm:col-span-4">
-          <span className="label">Nama hadiah</span>
-          <input name="title" defaultValue={reward?.title} maxLength={120} className="input" required placeholder="Pulsa Rp25.000" />
-        </label>
-        <label className="block sm:col-span-2">
-          <span className="label">Kategori</span>
-          <select name="category" defaultValue={reward?.category ?? "voucher"} className="input">
-            {REWARD_CATEGORIES.map((c) => (
-              <option key={c} value={c}>
-                {REWARD_CATEGORY_LABELS[c]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="block sm:col-span-6">
-          <span className="label">Deskripsi (opsional)</span>
-          <textarea name="description" defaultValue={reward?.description ?? ""} maxLength={600} className="input min-h-[64px]" />
-        </label>
-        <label className="block sm:col-span-2">
-          <span className="label">Harga (poin)</span>
-          <input name="points_cost" type="number" min={1} defaultValue={reward?.points_cost ?? 100} className="input" required />
-        </label>
-        <label className="block sm:col-span-2">
-          <span className="label">Stok</span>
-          <input name="stock" type="number" min={0} defaultValue={reward?.stock ?? ""} className="input" placeholder="Tanpa batas" />
-        </label>
-        <label className="block sm:col-span-2">
-          <span className="label">Urutan</span>
-          <input name="sort_order" type="number" defaultValue={reward?.sort_order ?? 0} className="input" />
-        </label>
-        <label className="flex items-center gap-2 text-sm text-ink-800 sm:col-span-3">
-          <input type="checkbox" name="needs_phone" defaultChecked={reward?.needs_phone ?? false} className="size-4 accent-brand-600" />
-          Minta nomor HP tujuan (pulsa / paket data)
-        </label>
-        <label className="flex items-center gap-2 text-sm text-ink-800 sm:col-span-3">
-          <input type="checkbox" name="is_active" defaultChecked={reward?.is_active ?? true} className="size-4 accent-brand-600" />
-          Tampil di website
-        </label>
-        <div className="flex flex-wrap items-center gap-3 sm:col-span-6">
-          <button type="submit" disabled={pending} className="btn-primary">
-            {pending ? "Menyimpan…" : reward ? "Simpan" : "Tambah hadiah"}
-          </button>
-          <Feedback state={state} />
-        </div>
-      </form>
-      {reward && (
-        <form
-          action={delAction}
-          onSubmit={(e) => {
-            if (!confirm(`Hapus hadiah "${reward.title}"? Riwayat penukaran tetap tersimpan.`)) e.preventDefault();
-          }}
-          className="flex items-center gap-3 border-t border-silver-200 pt-3"
-        >
-          <input type="hidden" name="id" value={reward.id} />
-          <button type="submit" disabled={deleting} className="shrink-0 whitespace-nowrap text-sm font-semibold text-red-600 hover:underline">
-            {deleting ? "Menghapus…" : "Hapus hadiah"}
-          </button>
-          <span className="text-xs text-silver-500">Atau matikan &quot;Tampil di website&quot; untuk menyembunyikan sementara.</span>
-          <Feedback state={delState} />
-        </form>
-      )}
-    </div>
-  );
-}
-
-export function NewRewardForm() {
-  const [open, setOpen] = useState(false);
-  const [key, setKey] = useState(0);
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} className="btn-accent">
-        + Tambah hadiah
-      </button>
-    );
-  }
-  return (
-    <div className="card-float rounded-[22px] p-5">
-      <div className="mb-4 flex items-center justify-between">
-        <p className="font-semibold text-ink-900">Hadiah baru</p>
-        <button type="button" onClick={() => setOpen(false)} className="text-sm text-silver-600 hover:text-ink-900">
-          Tutup
+    <form action={formAction} className="space-y-2">
+      <input type="hidden" name="id" value={id} />
+      <label className="block">
+        <span className="label">Jumlah yang masuk</span>
+        <input name="amount" inputMode="numeric" value={raw} onChange={(e) => setRaw(e.target.value)} className="input font-mono" />
+        <span className="hint">
+          {parsed !== null ? formatIDR(parsed) : "Isi angka"}
+          {parsed !== null && parsed !== amount ? " · berbeda dari pengajuan" : ""}
+        </span>
+      </label>
+      <textarea name="note" maxLength={600} className="input min-h-[60px] text-sm" placeholder="Catatan untuk pelanggan (wajib bila menolak)" />
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="submit" name="decision" value="confirm" disabled={pending} className="btn-primary">
+          Konfirmasi, masukkan ke saldo
         </button>
+        <button type="submit" name="decision" value="reject" disabled={pending} className="btn-secondary">
+          Tolak
+        </button>
+        <Feedback state={state} />
       </div>
-      <RewardForm key={key} onDone={() => setKey((k) => k + 1)} />
-    </div>
+    </form>
   );
 }
 
-/** Approve / reject buttons for a pending redemption or withdrawal. */
-export function ReviewForm({ id, kind }: { id: string; kind: "redemption" | "withdrawal" }) {
-  const [state, formAction, pending] = useActionState<LoyaltyFormState, FormData>(
-    kind === "redemption" ? reviewRedemption : reviewWithdrawal,
-    {},
-  );
+/** Paid / reject buttons for a pending withdrawal. */
+export function WithdrawalReviewForm({ id }: { id: string }) {
+  const [state, formAction, pending] = useActionState<LoyaltyFormState, FormData>(reviewWithdrawal, {});
   if (state.ok) return <p className="text-sm font-semibold text-emerald-700">{state.message}</p>;
   return (
     <form action={formAction} className="space-y-2">
@@ -201,18 +154,14 @@ export function ReviewForm({ id, kind }: { id: string; kind: "redemption" | "wit
         name="note"
         maxLength={600}
         className="input min-h-[60px] text-sm"
-        placeholder={
-          kind === "redemption"
-            ? "Catatan untuk pelanggan: kode voucher, nomor referensi pulsa, atau alasan penolakan"
-            : "Catatan untuk pelanggan: nomor referensi transfer, atau alasan penolakan"
-        }
+        placeholder="Catatan untuk pelanggan: nomor referensi transfer, atau alasan penolakan"
       />
       <div className="flex flex-wrap items-center gap-2">
-        <button type="submit" name="decision" value={kind === "redemption" ? "fulfill" : "paid"} disabled={pending} className="btn-primary">
-          {kind === "redemption" ? "Tandai terkirim" : "Sudah ditransfer"}
+        <button type="submit" name="decision" value="paid" disabled={pending} className="btn-primary">
+          Sudah ditransfer
         </button>
         <button type="submit" name="decision" value="reject" disabled={pending} className="btn-secondary">
-          {kind === "redemption" ? "Batalkan (poin kembali)" : "Tolak (saldo kembali)"}
+          Tolak (saldo kembali)
         </button>
         <Feedback state={state} />
       </div>

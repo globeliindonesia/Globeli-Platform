@@ -17,6 +17,11 @@ const TOKEN_HELP: Record<string, string> = {
   "{nama}": "Nama negara di setiap kartu rute",
   "{brand}": "Nama brand",
   "{perusahaan}": "Nama perusahaan",
+  "{poin_daftar}": "Poin bonus daftar",
+  "{poin_ajak}": "Poin untuk pengajak",
+  "{nilai_poin}": "Nilai 1 poin",
+  "{belanja_per_poin}": "Belanja per 1 poin",
+  "{min_tukar}": "Minimal poin ditukar",
 };
 
 // Client-only keys for list rows: stable React keys and "open the row just added".

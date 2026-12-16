@@ -207,8 +207,12 @@ export type Database = {
           min_withdrawal_idr: number;
           points_enabled: boolean;
           referral_enabled: boolean;
-          referral_purchase_bonus_idr: number;
-          referral_signup_bonus_idr: number;
+          min_points_to_convert: number;
+          point_value_idr: number;
+          referral_purchase_bonus_points: number;
+          signup_bonus_points: number;
+          topup_max_idr: number;
+          topup_min_idr: number;
           updated_at: string;
         };
         Insert: {
@@ -218,8 +222,12 @@ export type Database = {
           min_withdrawal_idr?: number;
           points_enabled?: boolean;
           referral_enabled?: boolean;
-          referral_purchase_bonus_idr?: number;
-          referral_signup_bonus_idr?: number;
+          min_points_to_convert?: number;
+          point_value_idr?: number;
+          referral_purchase_bonus_points?: number;
+          signup_bonus_points?: number;
+          topup_max_idr?: number;
+          topup_min_idr?: number;
           updated_at?: string;
         };
         Update: {
@@ -229,8 +237,12 @@ export type Database = {
           min_withdrawal_idr?: number;
           points_enabled?: boolean;
           referral_enabled?: boolean;
-          referral_purchase_bonus_idr?: number;
-          referral_signup_bonus_idr?: number;
+          min_points_to_convert?: number;
+          point_value_idr?: number;
+          referral_purchase_bonus_points?: number;
+          signup_bonus_points?: number;
+          topup_max_idr?: number;
+          topup_min_idr?: number;
           updated_at?: string;
         };
         Relationships: [];
@@ -245,6 +257,7 @@ export type Database = {
           note: string | null;
           points: number;
           redemption_id: string | null;
+          referee_id: string | null;
           request_id: string | null;
         };
         Insert: {
@@ -256,6 +269,7 @@ export type Database = {
           note?: string | null;
           points: number;
           redemption_id?: string | null;
+          referee_id?: string | null;
           request_id?: string | null;
         };
         Update: {
@@ -267,6 +281,7 @@ export type Database = {
           note?: string | null;
           points?: number;
           redemption_id?: string | null;
+          referee_id?: string | null;
           request_id?: string | null;
         };
         Relationships: [
@@ -432,6 +447,8 @@ export type Database = {
       shopping_requests: {
         Row: {
           wallet_used_idr: number;
+          points_used: number;
+          points_discount_idr: number;
           paid_amount_idr: number | null;
           accepted_at: string | null;
           paid_at: string | null;
@@ -462,6 +479,8 @@ export type Database = {
         };
         Insert: {
           wallet_used_idr?: number;
+          points_used?: number;
+          points_discount_idr?: number;
           paid_amount_idr?: number | null;
           accepted_at?: string | null;
           paid_at?: string | null;
@@ -492,6 +511,8 @@ export type Database = {
         };
         Update: {
           wallet_used_idr?: number;
+          points_used?: number;
+          points_discount_idr?: number;
           paid_amount_idr?: number | null;
           accepted_at?: string | null;
           paid_at?: string | null;
@@ -850,6 +871,7 @@ export type Database = {
           note: string | null;
           referee_id: string | null;
           request_id: string | null;
+          topup_id: string | null;
           withdrawal_id: string | null;
         };
         Insert: {
@@ -862,6 +884,7 @@ export type Database = {
           note?: string | null;
           referee_id?: string | null;
           request_id?: string | null;
+          topup_id?: string | null;
           withdrawal_id?: string | null;
         };
         Update: {
@@ -874,6 +897,7 @@ export type Database = {
           note?: string | null;
           referee_id?: string | null;
           request_id?: string | null;
+          topup_id?: string | null;
           withdrawal_id?: string | null;
         };
         Relationships: [
@@ -889,6 +913,63 @@ export type Database = {
             columns: ["request_id"];
             isOneToOne: false;
             referencedRelation: "shopping_requests";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "wallet_entries_topup_id_fkey";
+            columns: ["topup_id"];
+            isOneToOne: false;
+            referencedRelation: "wallet_topups";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      wallet_topups: {
+        Row: {
+          amount_idr: number;
+          code: string;
+          confirmed_amount_idr: number | null;
+          created_at: string;
+          customer_id: string;
+          id: string;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
+          staff_note: string | null;
+          status: string;
+          updated_at: string;
+        };
+        Insert: {
+          amount_idr: number;
+          code: string;
+          confirmed_amount_idr?: number | null;
+          created_at?: string;
+          customer_id: string;
+          id?: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          staff_note?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Update: {
+          amount_idr?: number;
+          code?: string;
+          confirmed_amount_idr?: number | null;
+          created_at?: string;
+          customer_id?: string;
+          id?: string;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
+          staff_note?: string | null;
+          status?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "wallet_topups_customer_id_fkey";
+            columns: ["customer_id"];
+            isOneToOne: false;
+            referencedRelation: "customers";
             referencedColumns: ["id"];
           },
         ];
@@ -952,14 +1033,16 @@ export type Database = {
     };
     Views: { [_ in never]: never };
     Functions: {
-      accept_quote: { Args: { p_request_id: string; p_use_wallet?: number }; Returns: number };
+      accept_quote: { Args: { p_request_id: string; p_use_points?: number; p_use_wallet?: number }; Returns: number };
       adjust_points: { Args: { p_customer: string; p_note: string; p_points: number }; Returns: undefined };
       adjust_wallet: { Args: { p_amount: number; p_customer: string; p_note: string }; Returns: undefined };
       apply_referral_code: { Args: { p_code: string }; Returns: string };
+      cancel_topup: { Args: { p_id: string }; Returns: undefined };
       claim_guest_requests: { Args: Record<PropertyKey, never>; Returns: number };
+      convert_points: { Args: { p_points: number }; Returns: number };
       customer_loyalty: {
         Args: { p_customer: string };
-        Returns: { cashable_idr: number; has_completed_order: boolean; points: number; wallet_idr: number }[];
+        Returns: { has_completed_order: boolean; points: number; wallet_idr: number }[];
       };
       decline_quote: { Args: { p_request_id: string }; Returns: undefined };
       loyalty_overview: {
@@ -969,7 +1052,6 @@ export type Database = {
       my_loyalty: {
         Args: Record<PropertyKey, never>;
         Returns: {
-          cashable_idr: number;
           has_completed_order: boolean;
           points: number;
           referral_code: string;
@@ -978,15 +1060,18 @@ export type Database = {
       };
       my_referrals: {
         Args: Record<PropertyKey, never>;
-        Returns: { friend: string; joined_at: string; purchase_bonus: boolean; signup_bonus: boolean }[];
+        Returns: { friend: string; joined_at: string; purchased: boolean }[];
       };
-      redeem_reward: { Args: { p_reward_id: string; p_target_phone?: string }; Returns: string };
+      request_topup: { Args: { p_amount: number }; Returns: string };
       request_withdrawal: {
         Args: { p_account_name: string; p_account_number: string; p_amount: number; p_method: string; p_provider: string };
         Returns: string;
       };
       review_email_change: { Args: { p_request_id: string; p_approve: boolean }; Returns: undefined };
-      review_redemption: { Args: { p_fulfill: boolean; p_id: string; p_note?: string }; Returns: undefined };
+      review_topup: {
+        Args: { p_amount?: number; p_confirm: boolean; p_id: string; p_note?: string };
+        Returns: undefined;
+      };
       review_withdrawal: { Args: { p_id: string; p_note?: string; p_paid: boolean }; Returns: undefined };
       staff_directory: { Args: Record<PropertyKey, never>; Returns: { id: string; last_sign_in_at: string | null }[] };
     };
@@ -1032,6 +1117,7 @@ export type Referral = PublicSchema["Tables"]["referrals"]["Row"];
 export type Reward = PublicSchema["Tables"]["rewards"]["Row"];
 export type RewardRedemption = PublicSchema["Tables"]["reward_redemptions"]["Row"];
 export type WithdrawalRequest = PublicSchema["Tables"]["withdrawal_requests"]["Row"];
+export type WalletTopup = PublicSchema["Tables"]["wallet_topups"]["Row"];
 export type StaffRole = PublicSchema["Tables"]["staff_roles"]["Row"];
 export type RequestStatus = PublicSchema["Enums"]["request_status"];
 export type ShippingMethod = PublicSchema["Enums"]["shipping_method"];

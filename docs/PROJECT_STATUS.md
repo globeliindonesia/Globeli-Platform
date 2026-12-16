@@ -29,17 +29,22 @@ _Last updated: 2026-12-16. Update this file whenever infrastructure, schema or s
 - **Customer accounts** (optional): sign in with Google or Facebook; the account stores name,
   email, phone, address. Signed-in customers get a prefilled form and see their requests on `/akun`.
   The email of the Google/Facebook login is kept in `customers.signup_email` (+ `signup_provider`).
-- **Loyalty (2026-12-16, owner's rules):**
-  - **Points:** 1 point per Rp10.000 of a completed order (rate editable in CMS → Loyalty), awarded when the
-    status becomes "Selesai" (also for guest orders claimed later). Points buy rewards (voucher, pulsa, paket data,
-    …) managed in CMS → Loyalty → Hadiah; staff fulfil each redemption by hand.
-  - **Referral:** every customer has a code (`BL` + 6 chars, link `/undang/CODE`). Inviter **and** invitee each get
-    Rp10.000 once the invitee has a complete profile and a verified primary phone (one bonus per phone number), and
-    Rp20.000 each when the invitee's first order is "Selesai". Codes only for accounts younger than 30 days
-    without a completed order.
-  - **Saldo Borderlink:** can always be used as a discount when accepting a quote; it can be **withdrawn** to a bank
-    account / e-wallet only once that account has a completed order (minimum Rp25.000, editable). Staff transfer by
-    hand and mark it paid in CMS → Loyalty → Pencairan saldo.
+- **Loyalty v2 (2026-12-16, owner's rules, replaces the v1 money bonuses and the rewards catalogue):**
+  - **Points:** 1 point = Rp1.000 (`point_value_idr`). Earned: **10** for signing up (once, when the profile is complete;
+    no phone verification needed), **1 per full Rp50.000** of a completed order (total minus the points discount, also for
+    guest orders claimed later), and **50 for the inviter** when an invited friend's first order is "Selesai" (no minimum).
+    Spent: as a **discount with no cap** when accepting a quote, or **converted into saldo from 200 points**.
+  - **Referral:** every customer has a code (`BL` + 6 chars, link `/undang/CODE`). The friend enters it in the identity
+    form (`/akun/lengkapi`) or arrives through the link (code applied at sign-in); later only within 30 days and before a
+    completed order. The friend gets the normal 10 sign-up points, nothing extra; the inviter gets nothing at sign-up.
+  - **Saldo Borderlink (IDR):** **top up** by manual transfer (customer gets a `TU…` code for the transfer note, staff
+    confirm the amount received in CMS → Loyalty → Top up saldo), points conversion, pays orders, **withdrawable** to a
+    bank account / e-wallet with no purchase requirement (minimum Rp25.000). Staff transfer by hand and mark it paid in
+    CMS → Loyalty → Pencairan saldo. Note for the owner: top-up + withdrawal makes saldo look like stored value (e-money
+    rules of Bank Indonesia); check with a legal adviser before launch.
+  - A quote fully covered by points + saldo becomes "Lunas" at once. Cancel/reject returns points and saldo.
+  - Every number is editable in CMS → Loyalty. The old rewards catalogue tables (`rewards`, `reward_redemptions`) are kept,
+    unused, until the owner confirms deleting them.
 - **Guests:** their WhatsApp and email are stored on the request; when they later create an account and verify the
   same email or primary phone, the old requests move into the account (history, points).
 
@@ -139,6 +144,10 @@ Migration files:
   `access_settings.staff_email_domain`, `staff_directory()` (last sign-in, master only).
 - `20261216190000_site_content.sql` (applied as `site_content`): phase 3 website copy: `site_content` (one JSON row per
   section) + `site_content_history` (previous versions, last 30 per key, written by trigger).
+- `20261216210000_loyalty_points_v2.sql` (applied as `loyalty_points_v2`): loyalty v2: new `loyalty_settings` columns (the two
+  v1 referral IDR columns dropped, no data), points kinds + `referee_id`, `wallet_topups` + `request_topup` / `cancel_topup` /
+  `review_topup`, `convert_points`, sign-up bonus trigger, inviter points on the friend's first completed order,
+  `accept_quote(id, wallet, points)`, points refund on cancel, withdrawals without a purchase requirement, rewards functions dropped.
 
 | Object | Details |
 |---|---|
@@ -165,15 +174,16 @@ Migration files:
 | `public.access_settings` | Single row: `staff_email_domain` (null = any email). Signed-in read; master updates |
 | `public.site_content` | Website copy per section: `key` (e.g. `home.hero`), `data` jsonb (shape + defaults in `src/lib/content/schema.ts`), `updated_by`/`updated_at` (stamped by trigger). Anyone reads; `content` staff insert/update/delete. No row = default copy |
 | `public.site_content_history` | Previous versions (`key`, `data`, `saved_by`, `saved_at`), kept by trigger on update/delete, last 30 per key. `content` staff read |
-| `public.loyalty_settings` | Single row: `points_enabled`, `idr_per_point` (10000), `referral_enabled`, `referral_signup_bonus_idr` (10000), `referral_purchase_bonus_idr` (20000), `min_withdrawal_idr` (25000). Anyone reads; loyalty staff update |
-| `public.wallet_entries` | Saldo ledger (IDR, signed): `referral_signup`, `referral_purchase`, `order_payment`, `order_refund`, `withdrawal`, `withdrawal_refund`, `adjustment`. Owner + staff read; **only security definer functions write** |
-| `public.point_entries` | Points ledger: `purchase` (one per request), `redemption`, `redemption_refund`, `adjustment`. Same access as the wallet |
-| `public.referrals` | `referee_id` (PK), `referrer_id`, `code`, `signup_bonus_at`, `purchase_bonus_at` |
-| `public.rewards` / `public.reward_redemptions` | Reward catalogue (anon reads active) / redemptions `pending`→`fulfilled`/`rejected` (reject refunds points + stock) |
+| `public.loyalty_settings` | Single row: `points_enabled`, `referral_enabled`, `point_value_idr` (1000), `idr_per_point` (50000, purchase points), `signup_bonus_points` (10), `referral_purchase_bonus_points` (50), `min_points_to_convert` (200), `topup_min_idr` (10000), `topup_max_idr` (10000000), `min_withdrawal_idr` (25000). Anyone reads; loyalty staff update |
+| `public.wallet_entries` | Saldo ledger (IDR, signed): `topup`, `points_conversion`, `order_payment`, `order_refund`, `withdrawal`, `withdrawal_refund`, `adjustment` (+ v1 `referral_*`, unused). Owner + staff read; **only security definer functions write** |
+| `public.point_entries` | Points ledger: `signup_bonus` (one per customer), `referral_purchase` (one per invited friend, `referee_id`), `purchase` (one per request), `order_discount`, `order_refund`, `conversion`, `adjustment` (+ v1 `redemption*`, unused). Same access as the wallet |
+| `public.wallet_topups` | Top-ups by manual transfer: `code` (`TU` + 6), `amount_idr`, `confirmed_amount_idr`, `pending`→`confirmed`/`rejected`/`cancelled` (max 3 pending per customer). Owner + staff read; RPCs write |
+| `public.referrals` | `referee_id` (PK), `referrer_id`, `code`, `purchase_bonus_at` (`signup_bonus_at` is v1, unused) |
+| `public.rewards` / `public.reward_redemptions` | **Unused since loyalty v2** (catalogue removed, all rewards inactive). Kept until the owner confirms deletion |
 | `public.withdrawal_requests` | Cash-out requests `pending`→`paid`/`rejected` (balance debited at request, refunded on reject) |
-| `shopping_requests` money columns | `wallet_used_idr` (only `accept_quote` sets it; trigger `guard_money` reverts other changes), `paid_amount_idr`, `accepted_at`, `paid_at`, `completed_at` (stamped by the trigger). Cancel/reject refunds the wallet; "completed" awards points + referral purchase bonus |
-| Customer RPCs | `apply_referral_code`, `my_referrals`, `my_loyalty`, `redeem_reward`, `request_withdrawal`, `accept_quote(id, wallet)`, `decline_quote`, `claim_guest_requests` |
-| Staff RPCs | `review_redemption`, `review_withdrawal`, `adjust_wallet`, `adjust_points`, `loyalty_overview`, `customer_loyalty` (all check `staff_can`) |
+| `shopping_requests` money columns | `wallet_used_idr`, `points_used`, `points_discount_idr` (only `accept_quote` sets them; trigger `guard_money` reverts other changes), `paid_amount_idr`, `accepted_at`, `paid_at`, `completed_at` (stamped by the trigger). Cancel/reject refunds saldo and points; "completed" awards purchase points + the inviter's referral points |
+| Customer RPCs | `apply_referral_code`, `my_referrals`, `my_loyalty`, `convert_points`, `request_topup`, `cancel_topup`, `request_withdrawal`, `accept_quote(id, wallet, points)`, `decline_quote`, `claim_guest_requests` |
+| Staff RPCs | `review_topup`, `review_withdrawal`, `adjust_wallet`, `adjust_points`, `loyalty_overview`, `customer_loyalty` (all check `staff_can`) |
 
 RLS on `shopping_requests`: anon/authenticated may **insert only** a fresh row (`status = 'new'`,
 staff fields null, `user_id` null or the caller); a signed-in customer reads only their own rows; staff (admin/editor) read and update; admins delete.
@@ -229,6 +239,10 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
       description are editable; lists (points, steps, FAQ, terms) can be added, removed and reordered; `**tebal**` and
       tokens (`{negara}`, `{negara_berikutnya}`, `{nama}`, `{brand}`, `{perusahaan}`); live preview of formatting;
       version history with restore; "Kembalikan ke teks bawaan". Images, products and articles are not part of it yet
+- [x] Loyalty v2 (2026-12-16): points (sign-up 10, purchase 1 per Rp50.000, inviter 50 on the friend's first order),
+      points as an uncapped discount on the quote or converted to saldo from 200, saldo top-up by manual transfer (CMS →
+      Loyalty → Top up saldo), withdrawals without a purchase requirement, referral code field in the identity form,
+      invite page copy in CMS → Konten ("Undangan teman") with loyalty number tokens; rewards catalogue removed
 - [ ] Payment gateway (today: manual bank transfer, staff marks "Lunas")
 
 ### v0.1 (commit `c5f6681` + docs)

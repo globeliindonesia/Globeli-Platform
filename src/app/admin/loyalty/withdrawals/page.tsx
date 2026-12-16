@@ -5,7 +5,7 @@ import { requirePermission } from "@/lib/auth";
 import { WITHDRAWAL_METHODS, WITHDRAWAL_STATUS } from "@/lib/loyalty-labels";
 import { formatIDR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
-import { ReviewForm } from "../forms";
+import { WithdrawalReviewForm } from "../forms";
 import { LoyaltyTabs, pendingCounts } from "../tabs";
 
 export const metadata: Metadata = { title: "Pencairan saldo" };
@@ -82,7 +82,7 @@ export default async function WithdrawalsPage({ searchParams }: PageProps<"/admi
                 {w.staff_note && <p className="mt-2 whitespace-pre-line text-silver-700">Catatan: {w.staff_note}</p>}
                 {w.reviewed_at && <p className="mt-1 text-xs text-silver-500">Diproses {fmt(w.reviewed_at)}</p>}
               </div>
-              {w.status === "pending" && <ReviewForm id={w.id} kind="withdrawal" />}
+              {w.status === "pending" && <WithdrawalReviewForm id={w.id} />}
             </div>
           );
         })}

@@ -71,13 +71,14 @@ src/
       syarat-ketentuan/       Terms (review with the owner before launch)
     (auth)/login/             Staff login page, form (client), signIn Server Action
     (site)/masuk/             Customer login (Google / Facebook), signInWithProvider + signOutCustomer actions
-    (site)/undang/[code]/     Referral invite landing (CTA → /masuk?ref=CODE, code kept in the httpOnly cookie bl_ref until /auth/callback)
-    (site)/akun/              Customer account: account-nav (tabs + points/saldo/code cards); poin/ (rewards, redemptions, points ledger);
-                              saldo/ (referral share + friends, apply code, saldo, withdrawals); loyalty-actions + loyalty-forms;
-                              permintaan/[code]/quote-card (accept quote with saldo / decline);
+    (site)/undang/[code]/     Referral invite landing, copy in CMS → Konten (CTA → /masuk?ref=CODE, code kept in the httpOnly cookie bl_ref until /auth/callback)
+    (site)/akun/              Customer account: account-nav (tabs + points/saldo/code cards); poin/ (points, convert to saldo, ways to
+                              earn, referral share + friends, late code entry, points ledger); saldo/ (top up with TU code, withdrawals,
+                              saldo ledger); loyalty-actions + loyalty-forms; permintaan/[code]/quote-card (accept quote with points +
+                              saldo / decline);
                               page (edit profile + "Riwayat pesanan"), profile-editor (client, shared with
                               onboarding), avatar-uploader, actions (saveProfile, setAvatar); lengkapi/ = first-login
-                              onboarding; verifikasi/ = email + phone OTP (verify-card client, actions);
+                              onboarding (incl. optional referral code); verifikasi/ = email + phone OTP (verify-card client, actions);
                               contact-settings (client) + account-actions: add/remove/primary phones with OTP, email change
                               request; permintaan/[code]/ = request detail + chat (sendCustomerMessage)
     auth/callback/route.ts    OAuth code exchange, safe `next` redirect
@@ -95,8 +96,8 @@ src/
                               status form, chat (sendStaffMessage, emails the customer once per reply round)
       customers/              Customer list (search) + approve/reject email changes (admin); [id]/ = profile, orders,
                               saldo/points ledgers, referrals, manual adjustments (admin)
-      loyalty/                Admin only: settings (point rate, referral bonuses, min withdrawal), rewards/ CRUD,
-                              redemptions/ and withdrawals/ queues (review RPCs, email the customer)
+      loyalty/                Permission `loyalty`: settings (every points / saldo number), topups/ and withdrawals/ queues
+                              (review RPCs, email the customer)
       inbox/                  "Pesan masuk": questions from the site widget; [id]/ = contact, reply by email (Resend) or
                               WhatsApp (opens wa.me, logged), internal notes, status
       settings/               Contact email, WhatsApp and social links (site_settings), admin only
@@ -168,9 +169,11 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 - Chat: `request_messages` (RLS: owner + staff), in publication `supabase_realtime`.
 - **Money and loyalty** (details: docs/PROJECT_STATUS.md section 0 + 3): wallet ("Saldo Borderlink") and points are
   ledgers (`wallet_entries`, `point_entries`) written **only by security definer functions** (RPCs and triggers); clients
-  read their own rows. Never insert ledger rows or change `shopping_requests.wallet_used_idr` from app code. Quote
-  acceptance = `accept_quote`; points + referral purchase bonus are awarded by the trigger when status becomes
-  `completed`; cancel/reject refunds the wallet. Map RPC errors with `loyaltyError()`. CMS permission checks in SQL use
+  read their own rows. Never insert ledger rows or change `shopping_requests.wallet_used_idr` / `points_used` /
+  `points_discount_idr` from app code. Quote acceptance = `accept_quote(id, wallet, points)` (fully covered = `paid`);
+  sign-up points come from a trigger on `customers.profile_completed_at`; purchase points + the inviter's referral points
+  are awarded by the trigger when status becomes `completed`; cancel/reject refunds saldo and points. Top-ups:
+  `request_topup` → staff `review_topup`. Points → saldo: `convert_points`. Every number lives in `loyalty_settings`. Map RPC errors with `loyaltyError()`. CMS permission checks in SQL use
   `private.staff_can('<perm>')` (`requests`, `customers.view`, `inbox`, `loyalty`, `content`); guard triggers that must block
   customers are SECURITY INVOKER (inside a definer function `private.is_privileged()` is always true).
 - Customer service: `inquiries` (anon/authenticated insert only, max 5 per contact per hour via trigger; staff read/update)
@@ -253,7 +256,8 @@ Table conventions: `id uuid primary key default gen_random_uuid()`, `created_at`
   existing section or add a section (`page`, `label`, `description`, `href`, `fields`, `defaults`); the CMS editor is
   generated from it. Renaming or removing a field orphans saved values (they are ignored), so prefer adding.
 - Editor text conventions: `**tebal**`, blank line = new paragraph, tokens `{negara}`, `{negara_berikutnya}`, `{nama}`
-  (route cards), `{brand}`, `{perusahaan}`. Labels "Group: field" are shown as a card per group in the editor.
+  (route cards), `{brand}`, `{perusahaan}`, and the loyalty numbers `{poin_daftar}`, `{poin_ajak}`, `{nilai_poin}`,
+  `{belanja_per_poin}`, `{min_tukar}` (from `loyalty_settings`, see `getContentTokens()`). Labels "Group: field" are shown as a card per group in the editor.
 - Data that is not copy stays in its own module: countries (`countries`), contact/social links (CMS → Pengaturan).
 
 ## UI conventions

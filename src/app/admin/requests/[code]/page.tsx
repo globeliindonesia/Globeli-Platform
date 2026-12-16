@@ -39,7 +39,7 @@ export default async function AdminRequestDetail({ params }: PageProps<"/admin/r
   const isGuest = !r.user_id;
   const canQuote = ["new", "discussing", "quoted"].includes(r.status);
   const canRecordPayment = ["quoted", "accepted"].includes(r.status) && r.quoted_total_idr !== null;
-  const due = Math.max(0, (r.quoted_total_idr ?? 0) - r.wallet_used_idr);
+  const due = Math.max(0, (r.quoted_total_idr ?? 0) - r.points_discount_idr - r.wallet_used_idr);
   const expired = r.status === "quoted" && r.quote_valid_until !== null && new Date(r.quote_valid_until) < new Date();
   const fmtDate = (d: string | null) => (d ? new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" }) : null);
 
@@ -121,6 +121,14 @@ export default async function AdminRequestDetail({ params }: PageProps<"/admin/r
                   <>
                     <dt className="text-silver-500">Berlaku sampai</dt>
                     <dd>{fmtDate(r.quote_valid_until)}</dd>
+                  </>
+                )}
+                {r.points_used > 0 && (
+                  <>
+                    <dt className="text-silver-500">Potongan poin</dt>
+                    <dd className="text-emerald-700">
+                      −{formatIDR(r.points_discount_idr)} <span className="text-silver-500">({formatNumber(r.points_used)} poin)</span>
+                    </dd>
                   </>
                 )}
                 {r.wallet_used_idr > 0 && (

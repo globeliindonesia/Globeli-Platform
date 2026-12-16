@@ -3,8 +3,7 @@ import type { createClient } from "@/lib/supabase/server";
 
 const TABS = [
   { href: "/admin/loyalty", label: "Pengaturan" },
-  { href: "/admin/loyalty/rewards", label: "Hadiah" },
-  { href: "/admin/loyalty/redemptions", label: "Penukaran poin" },
+  { href: "/admin/loyalty/topups", label: "Top up saldo" },
   { href: "/admin/loyalty/withdrawals", label: "Pencairan saldo" },
 ] as const;
 
@@ -34,9 +33,9 @@ export function LoyaltyTabs({ active, counts }: { active: (typeof TABS)[number][
 
 /** Pending counts for the tab badges. */
 export async function pendingCounts(supabase: Awaited<ReturnType<typeof createClient>>) {
-  const [{ count: redemptions }, { count: withdrawals }] = await Promise.all([
-    supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("status", "pending"),
+  const [{ count: topups }, { count: withdrawals }] = await Promise.all([
+    supabase.from("wallet_topups").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("withdrawal_requests").select("id", { count: "exact", head: true }).eq("status", "pending"),
   ]);
-  return { "/admin/loyalty/redemptions": redemptions ?? 0, "/admin/loyalty/withdrawals": withdrawals ?? 0 };
+  return { "/admin/loyalty/topups": topups ?? 0, "/admin/loyalty/withdrawals": withdrawals ?? 0 };
 }

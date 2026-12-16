@@ -11,7 +11,7 @@ import { REQUEST_STATUS_LABELS, STATUS_STYLES } from "@/lib/requests";
 import type { RequestItem } from "@/types/database";
 import { signOutCustomer } from "../masuk/actions";
 import { verificationConfig } from "@/lib/verification";
-import { getMyLoyalty } from "@/lib/loyalty";
+import { getLoyaltySettings, getMyLoyalty } from "@/lib/loyalty";
 import { formatIDR } from "@/lib/money";
 import { AccountNav } from "./account-nav";
 import { ContactSettings } from "./contact-settings";
@@ -26,8 +26,9 @@ export default async function AccountPage() {
   if (!customer.profile_completed_at) redirect("/akun/lengkapi");
 
   const supabase = await createClient();
-  const [loyalty, countries, { data: pendingEmail }, { data: requests }] = await Promise.all([
+  const [loyalty, loyaltySettings, countries, { data: pendingEmail }, { data: requests }] = await Promise.all([
     getMyLoyalty(),
+    getLoyaltySettings(),
     getCountries(),
     supabase
       .from("email_change_requests")
@@ -92,7 +93,7 @@ export default async function AccountPage() {
           )}
         </div>
 
-        <AccountNav active="/akun" loyalty={loyalty} />
+        <AccountNav active="/akun" loyalty={loyalty} pointValue={loyaltySettings.point_value_idr} />
 
         <div className="mt-10 grid gap-8 lg:grid-cols-[1.35fr_1fr]">
           <div className="space-y-8">

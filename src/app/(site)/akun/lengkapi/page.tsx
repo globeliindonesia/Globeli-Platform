@@ -2,17 +2,26 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Eyebrow } from "@/components/site/ui";
 import { getCustomerProfile, safeNextPath } from "@/lib/customer";
+import { getLoyaltySettings } from "@/lib/loyalty";
 import { SITE } from "@/lib/site";
+import { createClient } from "@/lib/supabase/server";
 import { ProfileEditor } from "../profile-editor";
 
 export const metadata: Metadata = { title: "Lengkapi akun", robots: { index: false, follow: false } };
 
-/** First sign-in: name, birth details, email, phones, addresses. Then /akun/verifikasi. */
+/** First sign-in: name, birth details, email, phones, optional referral code, addresses. Then /akun/verifikasi. */
 export default async function OnboardingPage({ searchParams }: PageProps<"/akun/lengkapi">) {
   const next = safeNextPath((await searchParams).next);
   const profile = await getCustomerProfile();
   if (!profile) redirect(`/masuk?next=${encodeURIComponent(`/akun/lengkapi?next=${next}`)}`);
   if (profile.customer.profile_completed_at) redirect(next);
+
+  // A code from an invite link is applied at sign-in (/auth/callback); otherwise the customer can type one here.
+  const supabase = await createClient();
+  const [settings, { data: referral }] = await Promise.all([
+    getLoyaltySettings(),
+    supabase.from("referrals").select("code").eq("referee_id", profile.customer.id).maybeSingle(),
+  ]);
 
   return (
     <div className="surface-silver">
@@ -33,6 +42,7 @@ export default async function OnboardingPage({ searchParams }: PageProps<"/akun/
             customer={profile.customer}
             phones={profile.phones}
             addresses={profile.addresses}
+            referral={{ enabled: settings.referral_enabled, applied: referral?.code ?? null }}
           />
         </section>
       </div>

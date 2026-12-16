@@ -32,7 +32,7 @@ export const PERMISSIONS = [
     key: "loyalty",
     group: "Pelanggan",
     label: "Loyalty & saldo",
-    description: "Pengaturan poin dan referral, hadiah, penukaran poin, pencairan dan penyesuaian saldo.",
+    description: "Pengaturan poin dan referral, konfirmasi top up, pencairan dan penyesuaian saldo.",
   },
   { key: "content", group: "Website", label: "Konten website", description: "Mengubah teks dan gambar di website." },
   { key: "products", group: "Website", label: "Produk katalog", description: "Produk dan kategori (segera hadir)." },

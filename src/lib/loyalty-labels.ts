@@ -1,35 +1,36 @@
 /** Labels for the loyalty ledgers and statuses. Client-safe (no server imports). */
 
 export const WALLET_KIND_LABELS: Record<string, string> = {
-  referral_signup: "Bonus referral (daftar)",
-  referral_purchase: "Bonus referral (belanja pertama)",
+  topup: "Top up",
+  points_conversion: "Tukar poin",
   order_payment: "Dipakai untuk pesanan",
   order_refund: "Pengembalian saldo",
   withdrawal: "Pencairan",
   withdrawal_refund: "Pencairan dibatalkan",
   adjustment: "Penyesuaian oleh tim",
+  // Retired kinds (loyalty v1), kept so old rows still read well.
+  referral_signup: "Bonus referral",
+  referral_purchase: "Bonus referral",
 };
 
 export const POINT_KIND_LABELS: Record<string, string> = {
-  purchase: "Poin pesanan",
+  signup_bonus: "Bonus daftar akun",
+  referral_purchase: "Bonus ajak teman",
+  purchase: "Poin belanja",
+  order_discount: "Dipakai untuk potongan",
+  order_refund: "Poin dikembalikan",
+  conversion: "Ditukar ke saldo",
+  adjustment: "Penyesuaian oleh tim",
+  // Retired kinds (rewards catalogue).
   redemption: "Tukar hadiah",
   redemption_refund: "Poin dikembalikan",
-  adjustment: "Penyesuaian oleh tim",
 };
 
-export const REWARD_CATEGORIES = ["voucher", "pulsa", "paket_data", "lainnya"] as const;
-export type RewardCategory = (typeof REWARD_CATEGORIES)[number];
-export const REWARD_CATEGORY_LABELS: Record<string, string> = {
-  voucher: "Voucher",
-  pulsa: "Pulsa",
-  paket_data: "Paket data",
-  lainnya: "Lainnya",
-};
-
-export const REDEMPTION_STATUS: Record<string, { label: string; style: string }> = {
-  pending: { label: "Diproses", style: "bg-amber-100 text-amber-800" },
-  fulfilled: { label: "Terkirim", style: "bg-emerald-100 text-emerald-800" },
-  rejected: { label: "Dibatalkan", style: "bg-silver-100 text-silver-600" },
+export const TOPUP_STATUS: Record<string, { label: string; style: string }> = {
+  pending: { label: "Menunggu transfer", style: "bg-amber-100 text-amber-800" },
+  confirmed: { label: "Masuk ke saldo", style: "bg-emerald-100 text-emerald-800" },
+  rejected: { label: "Ditolak", style: "bg-red-100 text-red-700" },
+  cancelled: { label: "Dibatalkan", style: "bg-silver-100 text-silver-600" },
 };
 
 export const WITHDRAWAL_STATUS: Record<string, { label: string; style: string }> = {
@@ -48,11 +49,10 @@ export const LOYALTY_ERRORS: Record<string, string> = {
   not_new: "Kode referral hanya untuk akun baru (maksimal 30 hari dan belum pernah belanja).",
   invalid_code: "Kode referral tidak ditemukan.",
   own_code: "Itu kode Anda sendiri. Pakai kode dari teman.",
-  reward_unavailable: "Hadiah ini sedang tidak tersedia.",
-  out_of_stock: "Stok hadiah habis.",
-  phone_required: "Isi nomor HP tujuan dengan benar.",
   not_enough_points: "Poin Anda belum cukup.",
-  no_purchase_yet: "Saldo bisa dicairkan setelah Anda menyelesaikan pembelian pertama.",
+  below_minimum_points: "Jumlah poin di bawah minimum penukaran.",
+  topup_out_of_range: "Jumlah top up di luar batas minimum atau maksimum.",
+  too_many_pending: "Masih ada 3 top up yang menunggu. Selesaikan atau batalkan dulu.",
   below_minimum: "Jumlah di bawah minimum pencairan.",
   not_enough_balance: "Saldo tidak cukup.",
   pending_exists: "Masih ada pencairan yang sedang diproses.",
@@ -61,7 +61,7 @@ export const LOYALTY_ERRORS: Record<string, string> = {
   quote_expired: "Penawaran sudah kedaluwarsa. Minta penawaran baru lewat chat.",
   not_pending: "Sudah diproses sebelumnya.",
   negative_balance: "Saldo atau poin tidak boleh minus.",
-  invalid: "Isi jumlah dan catatan.",
+  invalid: "Isi jumlah dan catatan dengan benar.",
   forbidden: "Anda tidak punya akses untuk ini.",
 };
 

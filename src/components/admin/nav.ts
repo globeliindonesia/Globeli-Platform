@@ -22,7 +22,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
     permission: "customers.view",
     ready: true,
   },
-  { href: "/admin/loyalty", label: "Loyalty", description: "Poin, hadiah, saldo, referral", icon: "★", permission: "loyalty", ready: true },
+  { href: "/admin/loyalty", label: "Loyalty", description: "Poin, saldo, top up, referral", icon: "★", permission: "loyalty", ready: true },
   { href: "/admin/content", label: "Konten", description: "Teks website", icon: "✎", permission: "content", ready: true },
   { href: "/admin/products", label: "Produk", description: "Katalog dan kategori produk", icon: "▣", permission: "products", ready: false },
   { href: "/admin/media", label: "Media", description: "Gambar dan file", icon: "◫", permission: "media", ready: false },

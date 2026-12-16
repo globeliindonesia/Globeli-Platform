@@ -1,23 +1,19 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Eyebrow } from "@/components/site/ui";
 import { getCustomerProfile } from "@/lib/customer";
-import { getLoyaltySettings, getMyLoyalty, siteBaseUrl } from "@/lib/loyalty";
-import { WALLET_KIND_LABELS, WITHDRAWAL_METHODS, WITHDRAWAL_STATUS } from "@/lib/loyalty-labels";
-import { formatIDR } from "@/lib/money";
-import { SITE } from "@/lib/site";
+import { getLoyaltySettings, getMyLoyalty } from "@/lib/loyalty";
+import { TOPUP_STATUS, WALLET_KIND_LABELS, WITHDRAWAL_METHODS, WITHDRAWAL_STATUS } from "@/lib/loyalty-labels";
+import { formatIDR, formatNumber } from "@/lib/money";
+import { getSiteSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { AccountNav } from "../account-nav";
-import { ApplyCodeForm, ReferralShare, WithdrawForm } from "../loyalty-forms";
+import { CancelTopupButton, TopupForm, WithdrawForm } from "../loyalty-forms";
 
-export const metadata: Metadata = { title: "Saldo & referral", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Saldo", robots: { index: false, follow: false } };
 
 const date = (d: string) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
-
-/** True if the account was created less than `days` days ago (referral codes are for new accounts). */
-function joinedWithinDays(createdAt: string, days: number) {
-  return Date.now() - new Date(createdAt).getTime() < days * 24 * 3600 * 1000;
-}
 
 export default async function WalletPage() {
   const profile = await getCustomerProfile();
@@ -26,24 +22,20 @@ export default async function WalletPage() {
   if (!customer.profile_completed_at) redirect("/akun/lengkapi?next=/akun/saldo");
 
   const supabase = await createClient();
-  const [loyalty, settings, { data: friends }, { data: myReferral }, { data: entries }, { data: withdrawals }] = await Promise.all([
+  const [loyalty, settings, site, { data: entries }, { data: withdrawals }, { data: topups }] = await Promise.all([
     getMyLoyalty(),
     getLoyaltySettings(),
-    supabase.rpc("my_referrals"),
-    supabase.from("referrals").select("code, signup_bonus_at, purchase_bonus_at").eq("referee_id", customer.id).maybeSingle(),
+    getSiteSettings(),
     supabase.from("wallet_entries").select("*").order("created_at", { ascending: false }).limit(40),
     supabase.from("withdrawal_requests").select("*").order("created_at", { ascending: false }).limit(10),
+    supabase.from("wallet_topups").select("*").order("created_at", { ascending: false }).limit(10),
   ]);
 
   const balance = loyalty?.wallet_idr ?? 0;
-  const hasOrder = loyalty?.has_completed_order ?? false;
-  const code = loyalty?.referral_code ?? customer.referral_code ?? "";
-  const link = `${siteBaseUrl()}/undang/${code}`;
-  const signup = formatIDR(settings.referral_signup_bonus_idr);
-  const purchase = formatIDR(settings.referral_purchase_bonus_idr);
-  const isNew = joinedWithinDays(customer.created_at, 30);
-  const canApply = settings.referral_enabled && !myReferral && isNew && !hasOrder;
-  const pending = withdrawals?.find((w) => w.status === "pending");
+  const points = loyalty?.points ?? 0;
+  const pendingWithdrawal = withdrawals?.find((w) => w.status === "pending");
+  const pendingTopups = topups?.filter((t) => t.status === "pending") ?? [];
+  const pastTopups = topups?.filter((t) => t.status !== "pending") ?? [];
 
   return (
     <div className="surface-silver">
@@ -51,107 +43,106 @@ export default async function WalletPage() {
         <div data-reveal>
           <Eyebrow align="left">Akun saya</Eyebrow>
           <h1 className="font-display mt-3 text-3xl font-bold text-ink-900 sm:text-4xl">
-            Saldo & <span className="text-gradient-brand">referral</span>
+            Saldo <span className="text-gradient-brand">Borderlink</span>
           </h1>
+          <p className="mt-2 max-w-2xl text-silver-600">Isi lewat transfer, pakai untuk bayar pesanan, atau cairkan kembali ke rekening Anda.</p>
         </div>
-        <AccountNav active="/akun/saldo" loyalty={loyalty} />
+        <AccountNav active="/akun/saldo" loyalty={loyalty} pointValue={settings.point_value_idr} />
 
         <div className="mt-10 grid gap-8 lg:grid-cols-2">
-          {/* Referral */}
-          <section data-reveal className="card-float rounded-[28px] p-6 sm:p-8">
-            <h2 className="font-display text-2xl font-bold text-ink-900">Ajak teman, sama-sama untung</h2>
-            {settings.referral_enabled ? (
-              <>
-                <ol className="mt-5 space-y-3 text-sm text-ink-700">
-                  <li className="flex gap-3">
-                    <Step n={1} />
-                    <span>
-                      Teman daftar lewat link atau kode Anda, melengkapi profil, dan memverifikasi nomor HP:{" "}
-                      <b className="text-ink-900">Anda dan teman masing-masing dapat {signup}.</b>
-                    </span>
-                  </li>
-                  <li className="flex gap-3">
-                    <Step n={2} />
-                    <span>
-                      Saat pesanan pertama teman selesai: <b className="text-ink-900">masing-masing dapat {purchase} lagi.</b>
-                    </span>
-                  </li>
-                  <li className="flex gap-3">
-                    <Step n={3} />
-                    <span>Saldo bisa memotong harga pesanan, dan bisa dicairkan setelah Anda sendiri menyelesaikan pembelian pertama.</span>
-                  </li>
-                </ol>
-                <div className="mt-6">
-                  <ReferralShare
-                    code={code}
-                    link={link}
-                    message={`Belanja dari luar negeri lewat ${SITE.brand}, pakai kode ${code} biar kita sama-sama dapat saldo:`}
-                  />
-                </div>
-
-                <h3 className="mt-8 text-sm font-semibold uppercase tracking-[0.2em] text-silver-500">
-                  Teman yang Anda ajak ({friends?.length ?? 0})
-                </h3>
-                {friends && friends.length > 0 ? (
-                  <ul className="mt-3 divide-y divide-silver-200 rounded-2xl bg-silver-50 ring-1 ring-silver-200">
-                    {friends.map((f, i) => (
-                      <li key={i} className="flex items-center justify-between gap-3 px-4 py-3 text-sm">
-                        <span>
-                          <span className="font-semibold text-ink-900">{f.friend.trim()}</span>
-                          <span className="block text-xs text-silver-500">Bergabung {date(f.joined_at)}</span>
-                        </span>
-                        <span className="flex flex-wrap justify-end gap-1.5 text-xs font-semibold">
-                          <Badge done={f.signup_bonus} label={`Daftar ${signup}`} />
-                          <Badge done={f.purchase_bonus} label={`Belanja ${purchase}`} />
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-3 text-sm text-silver-600">Belum ada. Bagikan link Anda ke teman atau keluarga.</p>
-                )}
-
-                {canApply && (
-                  <div className="mt-8 rounded-2xl border border-dashed border-silver-300 p-5">
-                    <p className="font-semibold text-ink-900">Punya kode dari teman?</p>
-                    <p className="mb-3 mt-1 text-sm text-silver-600">Bisa dipakai sekali, maksimal 30 hari setelah daftar.</p>
-                    <ApplyCodeForm />
-                  </div>
-                )}
-                {myReferral && (
-                  <p className="mt-8 rounded-2xl bg-silver-50 px-4 py-3 text-sm text-silver-600 ring-1 ring-silver-200">
-                    Anda bergabung dengan kode <span className="font-mono font-semibold text-ink-900">{myReferral.code}</span>.{" "}
-                    {myReferral.signup_bonus_at ? "Bonus daftar sudah masuk." : "Bonus daftar masuk setelah profil lengkap dan nomor HP utama terverifikasi."}
-                  </p>
-                )}
-              </>
-            ) : (
-              <p className="mt-3 text-silver-600">Program referral sedang dijeda.</p>
-            )}
-          </section>
-
-          {/* Wallet */}
-          <section data-reveal style={{ "--reveal-delay": "120ms" } as React.CSSProperties} className="space-y-8">
+          <section data-reveal className="space-y-8">
             <div className="rounded-[28px] bg-ink-900 p-6 text-white sm:p-8">
               <p className="text-xs font-semibold uppercase tracking-[0.25em] text-white/60">Saldo Borderlink</p>
               <p className="font-display mt-2 text-4xl font-bold">{formatIDR(balance)}</p>
               <p className="mt-2 text-sm text-white/70">
-                {hasOrder
-                  ? `${formatIDR(loyalty?.cashable_idr ?? 0)} bisa dicairkan ke rekening atau e-wallet.`
-                  : "Pakai untuk memotong harga saat menyetujui penawaran. Bisa dicairkan setelah pembelian pertama Anda selesai."}
+                Pilih “Pakai saldo” saat menyetujui penawaran.
+                {points >= settings.min_points_to_convert && (
+                  <>
+                    {" "}
+                    Anda juga punya {formatNumber(points)} poin yang bisa{" "}
+                    <Link href="/akun/poin" className="font-semibold text-white underline underline-offset-4">
+                      ditukar ke saldo
+                    </Link>
+                    .
+                  </>
+                )}
               </p>
             </div>
 
+            {/* Top up */}
+            <div className="card-float rounded-[28px] p-6 sm:p-8">
+              <h2 className="font-display text-xl font-bold text-ink-900">Top up saldo</h2>
+              <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-silver-600">
+                <li>Isi jumlah, lalu buat kode top up.</li>
+                <li>Transfer sesuai jumlah dan tulis kode di berita transfer.</li>
+                <li>Saldo masuk setelah tim kami mengecek transfer (biasanya di hari kerja yang sama).</li>
+              </ol>
+              {pendingTopups.length > 0 && (
+                <ul className="mt-5 space-y-3">
+                  {pendingTopups.map((t) => (
+                    <li key={t.id} className="rounded-2xl bg-brand-50 p-4 ring-1 ring-brand-200">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-mono text-lg font-bold tracking-wider text-ink-900">{t.code}</span>
+                        <span className="font-display text-lg font-bold text-ink-900">{formatIDR(t.amount_idr)}</span>
+                      </div>
+                      <p className="mt-1 text-xs text-silver-600">Menunggu transfer · dibuat {date(t.created_at)}</p>
+                      <div className="mt-3 flex items-center justify-between gap-3 border-t border-brand-200 pt-3">
+                        <p className="text-xs text-ink-700">
+                          Tulis <b>{t.code}</b> di berita transfer.
+                        </p>
+                        <CancelTopupButton id={t.id} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="mt-5 rounded-2xl bg-silver-50 p-4 text-sm ring-1 ring-silver-200">
+                <p className="font-semibold text-ink-900">Rekening tujuan</p>
+                <p className="mt-1 whitespace-pre-line text-silver-600">
+                  {site.payment_instructions ?? "Detail rekening dikirim tim kami lewat WhatsApp atau email setelah Anda membuat kode top up."}
+                </p>
+              </div>
+              <div className="mt-5">
+                {pendingTopups.length >= 3 ? (
+                  <p className="text-sm text-silver-600">Selesaikan atau batalkan top up yang menunggu sebelum membuat yang baru.</p>
+                ) : (
+                  <TopupForm min={settings.topup_min_idr} max={settings.topup_max_idr} />
+                )}
+              </div>
+              {pastTopups.length > 0 && (
+                <ul className="mt-6 divide-y divide-silver-200 border-t border-silver-200">
+                  {pastTopups.map((t) => (
+                    <li key={t.id} className="py-3 text-sm">
+                      <div className="flex items-center justify-between gap-3">
+                        <span className="font-semibold text-ink-900">
+                          {formatIDR(t.confirmed_amount_idr ?? t.amount_idr)}{" "}
+                          <span className="font-mono text-xs font-medium text-silver-500">{t.code}</span>
+                        </span>
+                        <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${TOPUP_STATUS[t.status]?.style}`}>
+                          {TOPUP_STATUS[t.status]?.label ?? t.status}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-xs text-silver-600">{date(t.created_at)}</p>
+                      {t.staff_note && <p className="mt-1 text-xs text-ink-700">Catatan: {t.staff_note}</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </section>
+
+          <section data-reveal style={{ "--reveal-delay": "120ms" } as React.CSSProperties} className="space-y-8">
+            {/* Withdrawals */}
             <div className="card-float rounded-[28px] p-6 sm:p-8">
               <h2 className="font-display text-xl font-bold text-ink-900">Cairkan saldo</h2>
-              {pending ? (
-                <p className="mt-3 text-sm text-silver-600">
-                  Pencairan {formatIDR(pending.amount_idr)} ke {pending.provider} sedang diproses (diajukan {date(pending.created_at)}).
+              <p className="mt-1 text-sm text-silver-600">Ke rekening bank atau e-wallet atas nama Anda. Kami transfer dalam 1–3 hari kerja.</p>
+              {pendingWithdrawal ? (
+                <p className="mt-4 text-sm text-silver-600">
+                  Pencairan {formatIDR(pendingWithdrawal.amount_idr)} ke {pendingWithdrawal.provider} sedang diproses (diajukan{" "}
+                  {date(pendingWithdrawal.created_at)}).
                 </p>
-              ) : !hasOrder ? (
-                <p className="mt-3 text-sm text-silver-600">Tersedia setelah pesanan pertama Anda selesai.</p>
               ) : balance < settings.min_withdrawal_idr ? (
-                <p className="mt-3 text-sm text-silver-600">Minimal pencairan {formatIDR(settings.min_withdrawal_idr)}.</p>
+                <p className="mt-4 text-sm text-silver-600">Minimal pencairan {formatIDR(settings.min_withdrawal_idr)}.</p>
               ) : (
                 <div className="mt-5">
                   <WithdrawForm max={balance} min={settings.min_withdrawal_idr} defaultName={customer.full_name ?? ""} />
@@ -168,7 +159,8 @@ export default async function WalletPage() {
                         </span>
                       </div>
                       <p className="mt-0.5 text-xs text-silver-600">
-                        {WITHDRAWAL_METHODS[w.method as keyof typeof WITHDRAWAL_METHODS] ?? w.method} {w.provider} · {w.account_number} · {date(w.created_at)}
+                        {WITHDRAWAL_METHODS[w.method as keyof typeof WITHDRAWAL_METHODS] ?? w.method} {w.provider} · {w.account_number} ·{" "}
+                        {date(w.created_at)}
                       </p>
                       {w.staff_note && <p className="mt-1 text-xs text-ink-700">Catatan: {w.staff_note}</p>}
                     </li>
@@ -205,20 +197,5 @@ export default async function WalletPage() {
         </div>
       </div>
     </div>
-  );
-}
-
-function Step({ n }: { n: number }) {
-  return (
-    <span className="bg-brand-gradient flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white">{n}</span>
-  );
-}
-
-function Badge({ done, label }: { done: boolean; label: string }) {
-  return (
-    <span className={`rounded-full px-2 py-0.5 ${done ? "bg-emerald-100 text-emerald-800" : "bg-silver-200 text-silver-600"}`}>
-      {done ? "✓ " : ""}
-      {label}
-    </span>
   );
 }

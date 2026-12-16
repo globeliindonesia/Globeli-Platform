@@ -11,8 +11,8 @@ import { photoUrls } from "@/lib/request-photos";
 import { REQUEST_STATUS_LABELS, STATUS_STYLES } from "@/lib/requests";
 import { createClient } from "@/lib/supabase/server";
 import type { RequestItem } from "@/types/database";
-import { getMyLoyalty } from "@/lib/loyalty";
-import { formatIDR } from "@/lib/money";
+import { getLoyaltySettings, getMyLoyalty } from "@/lib/loyalty";
+import { formatIDR, formatNumber } from "@/lib/money";
 import { getSiteSettings } from "@/lib/settings";
 import { sendCustomerMessage } from "./actions";
 import { QuoteDecision } from "./quote-card";
@@ -30,17 +30,19 @@ export default async function RequestDetailPage({ params }: PageProps<"/akun/per
   if (!r) notFound();
 
   const items = (r.items as unknown as RequestItem[]) ?? [];
-  const [countries, urls, { data: messages }, loyalty, settings, { data: points }] = await Promise.all([
+  const [countries, urls, { data: messages }, loyalty, loyaltySettings, settings, { data: points }] = await Promise.all([
     getCountries(),
     photoUrls(supabase, items),
     supabase.from("request_messages").select("*").eq("request_id", r.id).order("created_at"),
     getMyLoyalty(),
+    getLoyaltySettings(),
     getSiteSettings(),
     supabase.from("point_entries").select("points").eq("request_id", r.id).eq("kind", "purchase").maybeSingle(),
   ]);
   const expired = r.quote_valid_until ? new Date(r.quote_valid_until) < new Date() : false;
   const afterAccept = ["accepted", "paid", "purchased", "in_transit", "arrived", "completed"].includes(r.status);
   const countryName = (c: string) => countries.find((x) => x.code === c)?.name ?? c;
+  const toTransfer = (r.quoted_total_idr ?? 0) - r.points_discount_idr - r.wallet_used_idr;
 
   return (
     <div className="surface-silver">
@@ -82,11 +84,23 @@ export default async function RequestDetailPage({ params }: PageProps<"/akun/per
                           Berlaku sampai {new Date(r.quote_valid_until).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}.
                         </p>
                       )}
-                      <QuoteDecision requestId={r.id} total={r.quoted_total_idr} balance={loyalty?.wallet_idr ?? 0} />
+                      <QuoteDecision
+                        requestId={r.id}
+                        total={r.quoted_total_idr}
+                        balance={loyalty?.wallet_idr ?? 0}
+                        points={loyalty?.points ?? 0}
+                        pointValue={loyaltySettings.point_value_idr}
+                      />
                     </div>
                   )
                 ) : (
                   <dl className="mt-4 space-y-1.5 text-sm">
+                    {r.points_used > 0 && (
+                      <div className="flex justify-between">
+                        <dt className="text-silver-600">Potongan {formatNumber(r.points_used)} poin</dt>
+                        <dd className="font-semibold text-emerald-700">−{formatIDR(r.points_discount_idr)}</dd>
+                      </div>
+                    )}
                     {r.wallet_used_idr > 0 && (
                       <div className="flex justify-between">
                         <dt className="text-silver-600">Dibayar dengan saldo</dt>
@@ -95,7 +109,7 @@ export default async function RequestDetailPage({ params }: PageProps<"/akun/per
                     )}
                     <div className="flex justify-between">
                       <dt className="text-silver-600">{r.status === "accepted" ? "Perlu ditransfer" : "Dibayar dengan transfer"}</dt>
-                      <dd className="font-semibold text-ink-900">{formatIDR(r.quoted_total_idr - r.wallet_used_idr)}</dd>
+                      <dd className="font-semibold text-ink-900">{formatIDR(toTransfer)}</dd>
                     </div>
                     {points && (
                       <div className="flex justify-between">
@@ -107,7 +121,7 @@ export default async function RequestDetailPage({ params }: PageProps<"/akun/per
                 )}
                 {r.status === "accepted" && (
                   <div className="mt-5 rounded-2xl bg-ink-900 p-5 text-sm text-white">
-                    <p className="font-semibold">Langkah berikutnya: transfer {formatIDR(r.quoted_total_idr - r.wallet_used_idr)}</p>
+                    <p className="font-semibold">Langkah berikutnya: transfer {formatIDR(toTransfer)}</p>
                     <p className="mt-2 whitespace-pre-line text-white/80">
                       {settings.payment_instructions ?? "Tim kami mengirim detail rekening lewat chat dan WhatsApp."}
                     </p>

@@ -3,8 +3,15 @@
 import { useActionState, useState } from "react";
 import { IconCheck } from "@/components/site/icons";
 import { WITHDRAWAL_METHODS } from "@/lib/loyalty-labels";
-import { formatIDR } from "@/lib/money";
-import { applyReferralCode, redeemReward, requestWithdrawal, type FormState } from "./loyalty-actions";
+import { formatIDR, formatNumber, parseIDR } from "@/lib/money";
+import {
+  applyReferralCode,
+  cancelTopup,
+  convertPoints,
+  requestTopup,
+  requestWithdrawal,
+  type FormState,
+} from "./loyalty-actions";
 
 function Feedback({ state }: { state: FormState }) {
   if (state.error) {
@@ -25,51 +32,87 @@ function Feedback({ state }: { state: FormState }) {
   return null;
 }
 
-/** "Tukar" on a reward card; asks for the target number first when the reward is pulsa / paket data. */
-export function RedeemForm({
-  rewardId,
-  cost,
-  points,
-  needsPhone,
-  defaultPhone,
-  available,
-}: {
-  rewardId: string;
-  cost: number;
-  points: number;
-  needsPhone: boolean;
-  defaultPhone: string;
-  available: boolean;
-}) {
-  const [state, action, pending] = useActionState<FormState, FormData>(redeemReward, {});
-  const [open, setOpen] = useState(false);
-  const short = points < cost;
-
+/** Points → saldo. Shown once the customer has at least the minimum. */
+export function ConvertForm({ points, min, value }: { points: number; min: number; value: number }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(convertPoints, {});
+  const [amount, setAmount] = useState(String(points));
+  const n = Number(amount.replace(/[^\d]/g, "") || "0");
+  const valid = n >= min && n <= points;
   if (state.ok) return <Feedback state={state} />;
-  if (!available) return <p className="mt-4 text-sm font-semibold text-silver-500">Stok habis</p>;
-
   return (
-    <form
-      action={action}
-      onSubmit={(e) => {
-        if (!open && needsPhone) {
-          e.preventDefault();
-          setOpen(true);
-        }
-      }}
-      className="mt-4"
-    >
-      <input type="hidden" name="reward_id" value={rewardId} />
-      {needsPhone && open && (
-        <label className="page-enter mb-3 block">
-          <span className="label">Nomor HP tujuan (Indonesia)</span>
-          <input name="target_phone" inputMode="tel" defaultValue={defaultPhone} required className="input" placeholder="0812 3456 7890" />
-        </label>
-      )}
-      <button type="submit" disabled={pending || short} className={short ? "btn-secondary w-full justify-center" : "btn-primary w-full justify-center"}>
-        {short ? `Kurang ${cost - points} poin` : pending ? "Memproses…" : needsPhone && !open ? "Tukar" : "Tukar sekarang"}
+    <form action={action} className="space-y-3">
+      <label className="block">
+        <span className="label">Jumlah poin</span>
+        <div className="flex gap-2">
+          <input
+            name="points"
+            inputMode="numeric"
+            value={amount}
+            onChange={(e) => setAmount(e.target.value)}
+            className="input"
+            aria-describedby="convert-hint"
+          />
+          <button type="button" onClick={() => setAmount(String(points))} className="btn-secondary shrink-0 px-4">
+            Semua
+          </button>
+        </div>
+        <span id="convert-hint" className="hint block">
+          Minimal {formatNumber(min)} poin. {valid ? `Anda dapat ${formatIDR(n * value)} saldo.` : `Maksimal ${formatNumber(points)} poin.`}
+        </span>
+      </label>
+      <button type="submit" disabled={pending || !valid} className="btn-primary w-full justify-center py-3">
+        {pending ? "Memproses…" : valid ? `Tukar ${formatNumber(n)} poin jadi ${formatIDR(n * value)}` : "Tukar ke saldo"}
       </button>
       <Feedback state={state} />
+    </form>
+  );
+}
+
+/** New top-up request: amount → code to write in the transfer note. */
+export function TopupForm({ min, max }: { min: number; max: number }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(requestTopup, {});
+  const [amount, setAmount] = useState("");
+  const presets = [50_000, 100_000, 250_000, 500_000].filter((v) => v >= min && v <= max);
+  return (
+    <form action={action} className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        {presets.map((v) => (
+          <button
+            key={v}
+            type="button"
+            onClick={() => setAmount(formatNumber(v))}
+            className={`rounded-full px-3.5 py-1.5 text-sm font-semibold ring-1 transition ${
+              parseIDR(amount) === v ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-ink-700 ring-silver-300 hover:ring-ink-900"
+            }`}
+          >
+            {formatIDR(v)}
+          </button>
+        ))}
+      </div>
+      <label className="block">
+        <span className="label">Jumlah top up</span>
+        <input name="amount" inputMode="numeric" required value={amount} onChange={(e) => setAmount(e.target.value)} className="input" placeholder="100.000" />
+        <span className="hint block">
+          Minimal {formatIDR(min)}, maksimal {formatIDR(max)} per top up.
+        </span>
+      </label>
+      <button type="submit" disabled={pending} className="btn-accent w-full justify-center py-3">
+        {pending ? "Membuat…" : "Buat kode top up"}
+      </button>
+      <Feedback state={state} />
+    </form>
+  );
+}
+
+export function CancelTopupButton({ id }: { id: string }) {
+  const [state, action, pending] = useActionState<FormState, FormData>(cancelTopup, {});
+  return (
+    <form action={action}>
+      <input type="hidden" name="id" value={id} />
+      <button type="submit" disabled={pending} className="text-xs font-semibold text-silver-600 hover:text-red-600">
+        {pending ? "…" : "Batalkan"}
+      </button>
+      {state.error && <span className="ml-2 text-xs text-red-600">{state.error}</span>}
     </form>
   );
 }

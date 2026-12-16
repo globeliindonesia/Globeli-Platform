@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { supabaseEnv } from "@/lib/supabase/env";
 import { getCustomerId, safeNextPath } from "@/lib/customer";
+import { loyaltyError, REFERRAL_CODE_PATTERN } from "@/lib/loyalty-labels";
 import {
   MAX_ADDRESSES,
   MAX_PHONES,
@@ -55,6 +56,10 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
   const email = text(formData, "email").toLowerCase();
   const birthDate = text(formData, "birth_date");
   const birthPlace = text(formData, "birth_place");
+  const referralCode = onboarding ? text(formData, "referral_code").replace(/\s/g, "").toUpperCase() : "";
+  if (referralCode && !REFERRAL_CODE_PATTERN.test(referralCode)) {
+    errors.referral_code = "Kode terdiri dari BL + 6 huruf/angka, mis. BL7KQ2XM.";
+  }
 
   if (fullName.length < 2 || fullName.length > 120) errors.full_name = "Isi nama lengkap Anda.";
   if (bio.length > 160) errors.bio = "Bio maksimal 160 karakter.";
@@ -128,6 +133,17 @@ export async function saveProfile(_prev: ProfileState, formData: FormData): Prom
     console.error(`saveProfile: ${where} failed`, message);
     return { error: "Maaf, data belum tersimpan. Silakan coba lagi." };
   };
+
+  // 0. Referral code typed during onboarding (an invite-link code was already applied at sign-in).
+  if (referralCode) {
+    const { error } = await supabase.rpc("apply_referral_code", { p_code: referralCode });
+    if (error && !error.message.includes("already_referred")) {
+      return {
+        error: "Mohon periksa kembali isian yang ditandai.",
+        fieldErrors: { referral_code: loyaltyError(error.message, "Kode referral belum bisa dipakai.") },
+      };
+    }
+  }
 
   // 1. Customer row (the DB resets email_verified_at when the email changes).
   const { data: current } = await supabase.from("customers").select("profile_completed_at").eq("id", userId).maybeSingle();

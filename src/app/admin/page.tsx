@@ -21,7 +21,7 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
   const canLoyalty = can(profile, "loyalty");
   const count = async (enabled: boolean, query: () => PromiseLike<{ count: number | null }>) =>
     enabled ? ((await query()).count ?? 0) : null;
-  const [newRequests, openRequests, customerCount, newInquiries, awaitingPayment, redemptions, withdrawals] = await Promise.all([
+  const [newRequests, openRequests, customerCount, newInquiries, awaitingPayment, topups, withdrawals] = await Promise.all([
     count(canRequests, () => supabase.from("shopping_requests").select("id", { count: "exact", head: true }).eq("status", "new")),
     count(canRequests, () =>
       supabase.from("shopping_requests").select("id", { count: "exact", head: true }).not("status", "in", "(completed,cancelled,rejected)"),
@@ -29,12 +29,12 @@ export default async function AdminDashboard({ searchParams }: PageProps<"/admin
     count(canCustomers, () => supabase.from("customers").select("id", { count: "exact", head: true })),
     count(canInbox, () => supabase.from("inquiries").select("id", { count: "exact", head: true }).eq("status", "new")),
     count(canRequests, () => supabase.from("shopping_requests").select("id", { count: "exact", head: true }).eq("status", "accepted")),
-    count(canLoyalty, () => supabase.from("reward_redemptions").select("id", { count: "exact", head: true }).eq("status", "pending")),
+    count(canLoyalty, () => supabase.from("wallet_topups").select("id", { count: "exact", head: true }).eq("status", "pending")),
     count(canLoyalty, () => supabase.from("withdrawal_requests").select("id", { count: "exact", head: true }).eq("status", "pending")),
   ]);
   const todo = [
     { href: "/admin/requests?status=accepted", label: "pesanan menunggu pembayaran", count: awaitingPayment ?? 0 },
-    { href: "/admin/loyalty/redemptions", label: "penukaran poin", count: redemptions ?? 0 },
+    { href: "/admin/loyalty/topups", label: "top up saldo", count: topups ?? 0 },
     { href: "/admin/loyalty/withdrawals", label: "pencairan saldo", count: withdrawals ?? 0 },
   ].filter((t) => t.count > 0);
   const stats = [

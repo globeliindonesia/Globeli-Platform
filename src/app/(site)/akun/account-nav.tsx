@@ -4,12 +4,20 @@ import type { MyLoyalty } from "@/lib/loyalty";
 
 const TABS = [
   { href: "/akun", label: "Pesanan & profil" },
-  { href: "/akun/poin", label: "Poin & hadiah" },
-  { href: "/akun/saldo", label: "Saldo & referral" },
+  { href: "/akun/poin", label: "Poin & referral" },
+  { href: "/akun/saldo", label: "Saldo" },
 ] as const;
 
-/** Tabs shared by the account pages, with the points / balance summary. */
-export function AccountNav({ active, loyalty }: { active: (typeof TABS)[number]["href"]; loyalty: MyLoyalty | null }) {
+/** Tabs shared by the account pages, with the points / balance summary. `pointValue` = IDR per point (CMS → Loyalty). */
+export function AccountNav({
+  active,
+  loyalty,
+  pointValue = 1000,
+}: {
+  active: (typeof TABS)[number]["href"];
+  loyalty: MyLoyalty | null;
+  pointValue?: number;
+}) {
   return (
     <div data-reveal className="mt-8 space-y-4">
       <nav aria-label="Akun" className="flex gap-1.5 overflow-x-auto rounded-2xl bg-white/80 p-1.5 ring-1 ring-silver-200 backdrop-blur">
@@ -28,9 +36,21 @@ export function AccountNav({ active, loyalty }: { active: (typeof TABS)[number][
       </nav>
       {loyalty && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <Stat href="/akun/poin" label="Poin" value={formatNumber(loyalty.points)} hint="Tukar dengan voucher, pulsa, paket data" />
-          <Stat href="/akun/saldo" label="Saldo Borderlink" value={formatIDR(loyalty.wallet_idr)} hint={loyalty.cashable_idr > 0 ? `${formatIDR(loyalty.cashable_idr)} bisa dicairkan` : "Potong harga pesanan berikutnya"} />
-          <Stat href="/akun/saldo" label="Kode referral" value={loyalty.referral_code} mono hint="Ajak teman, sama-sama dapat saldo" className="col-span-2 sm:col-span-1" />
+          <Stat
+            href="/akun/poin"
+            label="Poin"
+            value={formatNumber(loyalty.points)}
+            hint={`Senilai ${formatIDR(Math.max(loyalty.points, 0) * pointValue)} potongan`}
+          />
+          <Stat href="/akun/saldo" label="Saldo Borderlink" value={formatIDR(loyalty.wallet_idr)} hint="Top up, bayar, atau cairkan" />
+          <Stat
+            href="/akun/poin"
+            label="Kode referral"
+            value={loyalty.referral_code}
+            mono
+            hint="Ajak teman belanja, dapat poin"
+            className="col-span-2 sm:col-span-1"
+          />
         </div>
       )}
     </div>

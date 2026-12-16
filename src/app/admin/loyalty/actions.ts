@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/auth";
 import { emailLayout, escapeHtml, sendEmail } from "@/lib/email";
-import { loyaltyError, REWARD_CATEGORIES } from "@/lib/loyalty-labels";
+import { loyaltyError } from "@/lib/loyalty-labels";
 import { formatIDR, parseIDR } from "@/lib/money";
 import { getSiteSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
@@ -19,7 +19,7 @@ function revalidateLoyalty() {
   revalidatePath("/akun", "layout");
 }
 
-/** Emails a customer about their redemption / withdrawal. Never throws. */
+/** Emails a customer about their top-up / withdrawal. Never throws. */
 async function notifyCustomer(customerId: string, subject: string, lines: string[]) {
   const supabase = await createClient();
   const { data: c } = await supabase.from("customers").select("full_name, email").eq("id", customerId).maybeSingle();
@@ -35,28 +35,48 @@ async function notifyCustomer(customerId: string, subject: string, lines: string
   });
 }
 
+/** Whole number from a form field ("1.250" → 1250); null when empty or not a number. */
+function wholeNumber(raw: FormDataEntryValue | null): number | null {
+  const digits = String(raw ?? "").replace(/[^0-9]/g, "");
+  if (!digits || digits.length > 10) return null;
+  return Number(digits);
+}
+
 export async function saveLoyaltySettings(_prev: LoyaltyFormState, fd: FormData): Promise<LoyaltyFormState> {
   await requirePermission("loyalty");
+  const pointValue = parseIDR(fd.get("point_value_idr"));
   const idrPerPoint = parseIDR(fd.get("idr_per_point"));
-  const signup = parseIDR(fd.get("referral_signup_bonus_idr"));
-  const purchase = parseIDR(fd.get("referral_purchase_bonus_idr"));
+  const signup = wholeNumber(fd.get("signup_bonus_points"));
+  const referral = wholeNumber(fd.get("referral_purchase_bonus_points"));
+  const minConvert = wholeNumber(fd.get("min_points_to_convert"));
   const minWithdrawal = parseIDR(fd.get("min_withdrawal_idr"));
-  if (!idrPerPoint || idrPerPoint < 100 || idrPerPoint > 10_000_000) return { error: "Nilai per poin Rp100–Rp10.000.000." };
-  if (signup === null || purchase === null || signup > 1_000_000 || purchase > 1_000_000) {
-    return { error: "Bonus referral Rp0–Rp1.000.000." };
-  }
+  const topupMin = parseIDR(fd.get("topup_min_idr"));
+  const topupMax = parseIDR(fd.get("topup_max_idr"));
+
+  if (!pointValue || pointValue < 100 || pointValue > 1_000_000) return { error: "Nilai 1 poin Rp100–Rp1.000.000." };
+  if (!idrPerPoint || idrPerPoint < 1000 || idrPerPoint > 10_000_000) return { error: "Belanja per 1 poin Rp1.000–Rp10.000.000." };
+  if (signup === null || signup > 100_000) return { error: "Bonus daftar 0–100.000 poin." };
+  if (referral === null || referral > 100_000) return { error: "Bonus ajak teman 0–100.000 poin." };
+  if (!minConvert || minConvert > 1_000_000) return { error: "Minimal tukar 1–1.000.000 poin." };
   if (!minWithdrawal || minWithdrawal < 1000 || minWithdrawal > 10_000_000) return { error: "Minimum pencairan Rp1.000–Rp10.000.000." };
+  if (!topupMin || topupMin < 1000 || !topupMax || topupMax > 100_000_000 || topupMax < topupMin) {
+    return { error: "Batas top up: minimal Rp1.000, maksimal Rp100.000.000, dan maksimal ≥ minimal." };
+  }
 
   const supabase = await createClient();
   const { error } = await supabase
     .from("loyalty_settings")
     .update({
       points_enabled: fd.get("points_enabled") === "on",
-      idr_per_point: idrPerPoint,
       referral_enabled: fd.get("referral_enabled") === "on",
-      referral_signup_bonus_idr: signup,
-      referral_purchase_bonus_idr: purchase,
+      point_value_idr: pointValue,
+      idr_per_point: idrPerPoint,
+      signup_bonus_points: signup,
+      referral_purchase_bonus_points: referral,
+      min_points_to_convert: minConvert,
       min_withdrawal_idr: minWithdrawal,
+      topup_min_idr: topupMin,
+      topup_max_idr: topupMax,
     })
     .eq("id", 1);
   if (error) {
@@ -67,86 +87,40 @@ export async function saveLoyaltySettings(_prev: LoyaltyFormState, fd: FormData)
   return { ok: true, message: "Pengaturan tersimpan." };
 }
 
-/** Create (no id) or update a reward. */
-export async function saveReward(_prev: LoyaltyFormState, fd: FormData): Promise<LoyaltyFormState> {
-  await requirePermission("loyalty");
-  const id = text(fd, "id");
-  const title = text(fd, "title");
-  const description = text(fd, "description");
-  const category = text(fd, "category");
-  const points = Number(text(fd, "points_cost"));
-  const stockRaw = text(fd, "stock");
-  const stock = stockRaw === "" ? null : Number(stockRaw);
-  const sortOrder = Number(text(fd, "sort_order") || "0");
-
-  if (id && !UUID.test(id)) return { error: "Hadiah tidak valid." };
-  if (title.length < 2 || title.length > 120) return { error: "Nama hadiah 2–120 karakter." };
-  if (description.length > 600) return { error: "Deskripsi maksimal 600 karakter." };
-  if (!(REWARD_CATEGORIES as readonly string[]).includes(category)) return { error: "Pilih kategori." };
-  if (!Number.isInteger(points) || points < 1 || points > 1_000_000) return { error: "Harga poin 1–1.000.000." };
-  if (stock !== null && (!Number.isInteger(stock) || stock < 0 || stock > 100_000)) return { error: "Stok 0–100.000, atau kosongkan." };
-  if (!Number.isInteger(sortOrder) || Math.abs(sortOrder) > 10_000) return { error: "Urutan tidak valid." };
-
-  const row = {
-    title,
-    description: description || null,
-    category,
-    points_cost: points,
-    needs_phone: fd.get("needs_phone") === "on",
-    stock,
-    is_active: fd.get("is_active") === "on",
-    sort_order: sortOrder,
-  };
-  const supabase = await createClient();
-  const { error } = id ? await supabase.from("rewards").update(row).eq("id", id) : await supabase.from("rewards").insert(row);
-  if (error) {
-    console.error("saveReward failed", error.message);
-    return { error: "Gagal menyimpan hadiah." };
-  }
-  revalidateLoyalty();
-  return { ok: true, message: id ? "Hadiah diperbarui." : "Hadiah ditambahkan." };
-}
-
-export async function deleteReward(_prev: LoyaltyFormState, fd: FormData): Promise<LoyaltyFormState> {
-  await requirePermission("loyalty");
-  const id = text(fd, "id");
-  if (!UUID.test(id)) return { error: "Hadiah tidak valid." };
-  const supabase = await createClient();
-  // Past redemptions keep their title (reward_id is set to null on delete).
-  const { error } = await supabase.from("rewards").delete().eq("id", id);
-  if (error) {
-    console.error("deleteReward failed", error.message);
-    return { error: "Gagal menghapus hadiah." };
-  }
-  revalidateLoyalty();
-  return { ok: true, message: "Hadiah dihapus." };
-}
-
-export async function reviewRedemption(_prev: LoyaltyFormState, fd: FormData): Promise<LoyaltyFormState> {
+/** Confirm a top-up (with the amount actually received) or reject it, then email the customer. */
+export async function reviewTopup(_prev: LoyaltyFormState, fd: FormData): Promise<LoyaltyFormState> {
   await requirePermission("loyalty");
   const id = text(fd, "id");
   const decision = text(fd, "decision");
   const note = text(fd, "note");
-  if (!UUID.test(id) || !["fulfill", "reject"].includes(decision)) return { error: "Permintaan tidak valid." };
+  if (!UUID.test(id) || !["confirm", "reject"].includes(decision)) return { error: "Permintaan tidak valid." };
   if (note.length > 600) return { error: "Catatan maksimal 600 karakter." };
   if (decision === "reject" && note.length < 3) return { error: "Tulis alasan penolakan untuk pelanggan." };
+  const amount = decision === "confirm" ? parseIDR(fd.get("amount")) : null;
+  if (decision === "confirm" && (!amount || amount > 1_000_000_000)) return { error: "Isi jumlah yang benar-benar masuk." };
 
   const supabase = await createClient();
-  const { data: rd } = await supabase.from("reward_redemptions").select("customer_id, reward_title, points").eq("id", id).maybeSingle();
-  const { error } = await supabase.rpc("review_redemption", { p_id: id, p_fulfill: decision === "fulfill", p_note: note });
+  const { data: t } = await supabase.from("wallet_topups").select("customer_id, code, amount_idr").eq("id", id).maybeSingle();
+  const { error } = await supabase.rpc("review_topup", {
+    p_id: id,
+    p_confirm: decision === "confirm",
+    p_amount: amount ?? undefined,
+    p_note: note || undefined,
+  });
   if (error) return { error: loyaltyError(error.message) };
 
-  if (rd) {
+  if (t) {
+    const received = formatIDR(amount ?? t.amount_idr);
     await notifyCustomer(
-      rd.customer_id,
-      decision === "fulfill" ? `Hadiah terkirim: ${rd.reward_title}` : `Penukaran dibatalkan: ${rd.reward_title}`,
-      decision === "fulfill"
-        ? [`Penukaran ${rd.reward_title} sudah kami proses.`, ...(note ? [`Catatan: ${note}`] : [])]
-        : [`Penukaran ${rd.reward_title} dibatalkan dan ${rd.points} poin sudah dikembalikan.`, `Alasan: ${note}`],
+      t.customer_id,
+      decision === "confirm" ? `Top up ${received} masuk ke saldo` : `Top up ${t.code} ditolak`,
+      decision === "confirm"
+        ? [`Top up ${t.code} sebesar ${received} sudah masuk ke Saldo Borderlink Anda.`, ...(note ? [`Catatan: ${note}`] : [])]
+        : [`Top up ${t.code} (${formatIDR(t.amount_idr)}) belum bisa kami konfirmasi.`, `Alasan: ${note}`],
     );
   }
   revalidateLoyalty();
-  return { ok: true, message: decision === "fulfill" ? "Ditandai terkirim." : "Dibatalkan, poin dikembalikan." };
+  return { ok: true, message: decision === "confirm" ? `${formatIDR(amount ?? 0)} masuk ke saldo pelanggan.` : "Top up ditolak." };
 }
 
 export async function reviewWithdrawal(_prev: LoyaltyFormState, fd: FormData): Promise<LoyaltyFormState> {

@@ -11,6 +11,7 @@
  *   {negara_berikutnya} upcoming routes
  *   {nama}             the country of a route card (Rute section only)
  *   {brand} / {perusahaan}  b'OrderLink / Borderlink
+ *   {poin_daftar} {poin_ajak} {nilai_poin} {belanja_per_poin} {min_tukar}  loyalty numbers from CMS → Loyalty
  */
 
 export type TextField = {
@@ -473,6 +474,46 @@ export const CONTENT = {
       text: "Barang pilihan dari {negara}, dengan harga final yang sudah termasuk ongkir ke Indonesia. Sambil menunggu, Anda bisa langsung titip beli barang apa pun.",
       ctaPrimary: "Titip beli sekarang",
       ctaSecondary: "Kembali ke beranda",
+    },
+  }),
+
+  "referral.invite": section({
+    page: "Undangan teman",
+    label: "Halaman undangan (link referral)",
+    description: "Halaman yang dibuka teman dari link undangan pelanggan. Angka poin otomatis dari CMS → Loyalty.",
+    href: "/undang/BLCONTOH",
+    tokens: ["{negara}", "{poin_daftar}", "{poin_ajak}", "{nilai_poin}", "{belanja_per_poin}", "{min_tukar}"],
+    fields: [
+      ...heading(),
+      ta("intro", "Teks pembuka", { max: 400 }),
+      {
+        name: "benefits",
+        label: "Keuntungan",
+        type: "items",
+        itemLabel: "Keuntungan",
+        min: 1,
+        maxItems: 4,
+        fields: [t("title", "Judul", { max: 80 }), ta("text", "Penjelasan", { max: 240 })],
+      },
+      t("cta", "Tombol daftar", { max: 40 }),
+      t("ctaPlain", "Tombol saat program referral dijeda", { max: 40 }),
+    ],
+    defaults: {
+      eyebrow: "Undangan",
+      title: "Teman Anda mengajak belanja",
+      titleAccent: "lintas negara.",
+      intro:
+        "{brand} membelikan barang dari {negara}, lalu mengirimnya ke rumah Anda. Tinggal di luar negeri? Titip beli produk Indonesia juga bisa.",
+      benefits: [
+        { title: "{poin_daftar} poin untuk Anda", text: "Masuk setelah Anda daftar dan melengkapi data diri. 1 poin = {nilai_poin}." },
+        { title: "Poin dari setiap belanja", text: "1 poin setiap kelipatan {belanja_per_poin}. Pakai sebagai potongan harga kapan saja." },
+        {
+          title: "Tukar jadi saldo",
+          text: "Mulai {min_tukar} poin, tukar ke Saldo Borderlink untuk belanja atau dicairkan ke rekening.",
+        },
+      ],
+      cta: "Daftar dengan kode ini",
+      ctaPlain: "Daftar sekarang",
     },
   }),
 

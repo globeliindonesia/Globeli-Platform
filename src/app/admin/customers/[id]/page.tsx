@@ -5,7 +5,7 @@ import { AdminHeading } from "@/components/admin/ui";
 import { requirePermission } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { formatAddress, formatPhone } from "@/lib/intl-formats";
-import { POINT_KIND_LABELS, REDEMPTION_STATUS, WALLET_KIND_LABELS, WITHDRAWAL_STATUS } from "@/lib/loyalty-labels";
+import { POINT_KIND_LABELS, TOPUP_STATUS, WALLET_KIND_LABELS, WITHDRAWAL_STATUS } from "@/lib/loyalty-labels";
 import { formatIDR, formatNumber } from "@/lib/money";
 import { REQUEST_STATUS_LABELS, STATUS_STYLES } from "@/lib/requests";
 import { createClient } from "@/lib/supabase/server";
@@ -40,7 +40,7 @@ export default async function CustomerDetail({ params }: PageProps<"/admin/custo
   if (!c) notFound();
 
   const canLoyalty = can(profile, "loyalty");
-  const [{ data: loyalty }, { data: orders }, { data: invitedBy }, { data: invited }, { data: wallet }, { data: points }, { data: redemptions }, { data: withdrawals }] =
+  const [{ data: loyalty }, { data: orders }, { data: invitedBy }, { data: invited }, { data: wallet }, { data: points }, { data: topups }, { data: withdrawals }] =
     await Promise.all([
       supabase.rpc("customer_loyalty", { p_customer: id }),
       supabase
@@ -52,12 +52,12 @@ export default async function CustomerDetail({ params }: PageProps<"/admin/custo
       supabase.from("referrals").select("created_at, referrer:customers!referrals_referrer_id_fkey(id, full_name)").eq("referee_id", id).maybeSingle(),
       supabase
         .from("referrals")
-        .select("created_at, signup_bonus_at, purchase_bonus_at, referee:customers!referrals_referee_id_fkey(id, full_name)")
+        .select("created_at, purchase_bonus_at, referee:customers!referrals_referee_id_fkey(id, full_name)")
         .eq("referrer_id", id)
         .order("created_at", { ascending: false }),
       supabase.from("wallet_entries").select("*").eq("customer_id", id).order("created_at", { ascending: false }).limit(50),
       supabase.from("point_entries").select("*").eq("customer_id", id).order("created_at", { ascending: false }).limit(50),
-      supabase.from("reward_redemptions").select("*").eq("customer_id", id).order("created_at", { ascending: false }).limit(20),
+      supabase.from("wallet_topups").select("*").eq("customer_id", id).order("created_at", { ascending: false }).limit(20),
       canLoyalty
         ? supabase.from("withdrawal_requests").select("*").eq("customer_id", id).order("created_at", { ascending: false }).limit(20)
         : Promise.resolve({ data: [] }),
@@ -85,7 +85,7 @@ export default async function CustomerDetail({ params }: PageProps<"/admin/custo
         {[
           { label: "Poin", value: formatNumber(l?.points ?? 0) },
           { label: "Saldo", value: formatIDR(Number(l?.wallet_idr ?? 0)) },
-          { label: "Bisa dicairkan", value: formatIDR(Number(l?.cashable_idr ?? 0)), hint: l?.has_completed_order ? undefined : "Belum pernah belanja" },
+          { label: "Pesanan selesai", value: l?.has_completed_order ? "Pernah" : "Belum", hint: "Menentukan bonus ajak teman untuk pengajaknya" },
         ].map((s) => (
           <div key={s.label} className="card-float rounded-[22px] p-5">
             <p className="text-xs font-semibold uppercase tracking-wider text-silver-500">{s.label}</p>
@@ -231,11 +231,8 @@ export default async function CustomerDetail({ params }: PageProps<"/admin/custo
                     "Akun dihapus"
                   )}
                   <span className="text-xs text-silver-500">{fmtDate(r.created_at)}</span>
-                  <span className={`text-xs ${r.signup_bonus_at ? "text-emerald-700" : "text-silver-500"}`}>
-                    {r.signup_bonus_at ? "bonus daftar ✓" : "menunggu verifikasi"}
-                  </span>
                   <span className={`text-xs ${r.purchase_bonus_at ? "text-emerald-700" : "text-silver-500"}`}>
-                    {r.purchase_bonus_at ? "bonus belanja ✓" : "belum belanja"}
+                    {r.purchase_bonus_at ? "sudah belanja, bonus poin ✓" : "belum belanja"}
                   </span>
                 </li>
               ))}
@@ -297,19 +294,21 @@ export default async function CustomerDetail({ params }: PageProps<"/admin/custo
         </Card>
       </div>
 
-      {((redemptions?.length ?? 0) > 0 || (withdrawals?.length ?? 0) > 0) && (
+      {((topups?.length ?? 0) > 0 || (withdrawals?.length ?? 0) > 0) && (
         <div className="grid gap-6 lg:grid-cols-2">
-          <Card title="Penukaran poin">
-            {!redemptions || redemptions.length === 0 ? (
+          <Card title="Top up saldo">
+            {!topups || topups.length === 0 ? (
               <Empty>Belum ada.</Empty>
             ) : (
               <ul className="space-y-2">
-                {redemptions.map((r) => (
-                  <li key={r.id} className="flex flex-wrap items-center gap-2">
-                    <span className="text-ink-900">{r.reward_title}</span>
-                    <span className="text-xs text-silver-500">{formatNumber(r.points)} poin · {fmtDate(r.created_at)}</span>
-                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${REDEMPTION_STATUS[r.status]?.style ?? ""}`}>
-                      {REDEMPTION_STATUS[r.status]?.label ?? r.status}
+                {topups.map((t) => (
+                  <li key={t.id} className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-ink-900">{formatIDR(t.confirmed_amount_idr ?? t.amount_idr)}</span>
+                    <span className="text-xs text-silver-500">
+                      <span className="font-mono">{t.code}</span> · {fmtDate(t.created_at)}
+                    </span>
+                    <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TOPUP_STATUS[t.status]?.style ?? ""}`}>
+                      {TOPUP_STATUS[t.status]?.label ?? t.status}
                     </span>
                   </li>
                 ))}

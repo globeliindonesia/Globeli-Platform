@@ -6,16 +6,20 @@ import type { LoyaltySettings } from "@/types/database";
 const DEFAULT_SETTINGS: LoyaltySettings = {
   id: 1,
   points_enabled: true,
-  idr_per_point: 10000,
+  idr_per_point: 50000,
+  point_value_idr: 1000,
+  signup_bonus_points: 10,
   referral_enabled: true,
-  referral_signup_bonus_idr: 10000,
-  referral_purchase_bonus_idr: 20000,
+  referral_purchase_bonus_points: 50,
+  min_points_to_convert: 200,
+  topup_min_idr: 10000,
+  topup_max_idr: 10000000,
   min_withdrawal_idr: 25000,
   created_at: "",
   updated_at: "",
 };
 
-/** Point rate, referral bonuses and withdrawal minimum (CMS → Loyalty). Public data. */
+/** Point earning and value, sign-up/referral points, conversion, top-up and withdrawal limits (CMS → Loyalty). Public data. */
 export const getLoyaltySettings = cache(async (): Promise<LoyaltySettings> => {
   const supabase = await createClient();
   const { data, error } = await supabase.from("loyalty_settings").select("*").eq("id", 1).maybeSingle();
@@ -26,12 +30,11 @@ export const getLoyaltySettings = cache(async (): Promise<LoyaltySettings> => {
 export type MyLoyalty = {
   points: number;
   wallet_idr: number;
-  cashable_idr: number;
   has_completed_order: boolean;
   referral_code: string;
 };
 
-/** Signed-in customer's points, wallet balance (and how much can be withdrawn) and referral code. */
+/** Signed-in customer's points, saldo and referral code. */
 export const getMyLoyalty = cache(async (): Promise<MyLoyalty | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("my_loyalty");

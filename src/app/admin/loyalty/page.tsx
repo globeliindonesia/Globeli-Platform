@@ -24,8 +24,12 @@ export default async function LoyaltyPage() {
 
   const stats = [
     { label: "Saldo pelanggan beredar", value: formatIDR(walletOutstanding), hint: "Total saldo yang belum dipakai / dicairkan" },
-    { label: "Poin beredar", value: formatNumber(pointsOutstanding), hint: "Poin yang belum ditukar" },
-    { label: "Teman diundang", value: formatNumber(referrals), hint: "Akun yang mendaftar dengan kode" },
+    {
+      label: "Poin beredar",
+      value: formatNumber(pointsOutstanding),
+      hint: `Senilai ${formatIDR(pointsOutstanding * settings.point_value_idr)} bila dipakai semua`,
+    },
+    { label: "Teman diajak", value: formatNumber(referrals), hint: "Akun yang mendaftar dengan kode referral" },
   ];
 
   return (
@@ -33,7 +37,7 @@ export default async function LoyaltyPage() {
       <AdminHeading
         eyebrow="Loyalty"
         title="Poin, saldo & referral"
-        description="Atur nilai poin, bonus referral dan minimum pencairan. Perubahan berlaku untuk transaksi berikutnya."
+        description="Atur nilai poin, bonus daftar dan ajak teman, batas top up dan pencairan. Perubahan berlaku untuk transaksi berikutnya."
       />
       <LoyaltyTabs active="/admin/loyalty" counts={counts} />
 
@@ -54,14 +58,28 @@ export default async function LoyaltyPage() {
       <section className="rounded-[24px] border border-silver-200 bg-silver-50 p-6 text-sm leading-relaxed text-silver-700">
         <p className="mb-2 font-semibold text-ink-900">Cara kerja</p>
         <ul className="list-disc space-y-1.5 pl-5">
-          <li>Poin diberikan otomatis saat status pesanan menjadi &quot;Selesai&quot;, dihitung dari total penawaran.</li>
           <li>
-            Bonus daftar diberikan ke pengundang dan teman setelah teman melengkapi profil dan memverifikasi nomor HP. Satu nomor HP hanya
-            sekali dapat bonus.
+            <b>Bonus daftar</b>: {formatNumber(settings.signup_bonus_points)} poin, sekali per akun, saat pelanggan selesai mengisi data diri.
           </li>
-          <li>Bonus belanja pertama diberikan ke keduanya saat pesanan pertama teman berstatus &quot;Selesai&quot;.</li>
-          <li>Saldo selalu bisa dipakai sebagai potongan pesanan. Pencairan ke rekening hanya setelah akun itu sendiri pernah belanja.</li>
-          <li>Pesanan yang dibatalkan / ditolak otomatis mengembalikan saldo yang dipakai.</li>
+          <li>
+            <b>Ajak teman</b>: teman memasukkan kode referral saat daftar (atau lewat link undangan). Pengajak tidak dapat apa-apa saat teman
+            daftar; pengajak dapat {formatNumber(settings.referral_purchase_bonus_points)} poin saat pesanan pertama teman berstatus
+            &quot;Selesai&quot;, tanpa minimum belanja. Teman tetap dapat bonus daftar biasa.
+          </li>
+          <li>
+            <b>Belanja</b>: 1 poin setiap kelipatan {formatIDR(settings.idr_per_point)} dari total penawaran dikurangi potongan poin, saat status
+            menjadi &quot;Selesai&quot;.
+          </li>
+          <li>
+            <b>Pakai poin</b>: 1 poin = {formatIDR(settings.point_value_idr)}. Bisa memotong harga tanpa batas saat pelanggan menyetujui penawaran,
+            atau ditukar ke saldo mulai {formatNumber(settings.min_points_to_convert)} poin.
+          </li>
+          <li>
+            <b>Saldo</b>: diisi lewat top up (transfer manual, dikonfirmasi di tab Top up saldo) atau tukar poin; dipakai bayar pesanan; bisa
+            dicairkan ke rekening atau e-wallet.
+          </li>
+          <li>Penawaran yang lunas penuh dengan poin dan saldo langsung berstatus &quot;Lunas&quot;.</li>
+          <li>Pesanan yang dibatalkan / ditolak otomatis mengembalikan poin dan saldo yang dipakai.</li>
         </ul>
       </section>
     </div>

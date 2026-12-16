@@ -51,12 +51,15 @@ export function ProfileEditor({
   customer,
   phones: savedPhones,
   addresses: savedAddresses,
+  referral,
 }: {
   mode: "onboarding" | "edit";
   next?: string;
   customer: Customer;
   phones: CustomerPhone[];
   addresses: CustomerAddress[];
+  /** Onboarding only: referral program on/off and the code already applied from an invite link. */
+  referral?: { enabled: boolean; applied: string | null };
 }) {
   const onboarding = mode === "onboarding";
   const [step, setStep] = useState(0);
@@ -74,6 +77,7 @@ export function ProfileEditor({
   const [email, setEmail] = useState(customer.email ?? "");
   const [birthPlace, setBirthPlace] = useState(customer.birth_place ?? "");
   const [birthDate, setBirthDate] = useState(customer.birth_date ?? "");
+  const [referralCode, setReferralCode] = useState("");
   const today = new Date().toISOString().slice(0, 10);
 
   /* ---------------------------------------------------------------- Phones */
@@ -264,6 +268,37 @@ export function ProfileEditor({
             </div>
           )}
         </Section>
+
+        {onboarding && referral?.enabled && (
+          <Section title="Kode referral" subtitle="Opsional. Diajak teman? Masukkan kodenya di sini.">
+            {referral.applied ? (
+              <p className="flex items-center gap-2 rounded-2xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800 ring-1 ring-emerald-200">
+                <IconCheck className="h-4 w-4 shrink-0" strokeWidth={2.4} />
+                <span>
+                  Anda bergabung lewat undangan dengan kode <b className="font-mono">{referral.applied}</b>.
+                </span>
+              </p>
+            ) : (
+              <Field
+                label="Kode referral teman"
+                optional
+                error={err.referral_code}
+                hint="Contoh: BL7KQ2XM. Hanya bisa diisi sekarang atau dalam 30 hari setelah daftar."
+              >
+                <input
+                  name="referral_code"
+                  value={referralCode}
+                  onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  maxLength={12}
+                  className="input font-mono uppercase sm:max-w-xs"
+                  placeholder="BL7KQ2XM"
+                />
+              </Field>
+            )}
+          </Section>
+        )}
 
         <Section title="Foto & bio" subtitle="Opsional. Membantu tim kami mengenali Anda.">
           <AvatarUploader
