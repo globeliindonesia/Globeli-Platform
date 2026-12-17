@@ -51,6 +51,9 @@ commit messages and docs are in English.
   session cookie. If you turn it on later for public pages, read
   `node_modules/next/dist/docs/app/guides/authentication-with-cache-components.md` first.
 - When unsure about an API, read `node_modules/next/dist/docs/` rather than guessing.
+- **Never import a value (constant, helper, select string) from a `"use client"` file into a server component**: the
+  server gets a client reference instead of the value (this broke the portal home page once). Put shared values in
+  `src/lib/…` (e.g. `src/lib/portal/stories-shared.ts`) and import components only from client files.
 
 ## Project layout
 

@@ -270,6 +270,10 @@ The CMS became the **Company Portal** for every employee (UI never says "CMS").
       delete, read receipts (ticks, "Dibaca", who read in groups), typing indicator, group admin tools, shared media
 - [x] Notifikasi (live), unread badges for chat / notifications / approvals
 - [ ] GIF search: needs `GIPHY_API_KEY` (upload GIF works without it)
+- [x] Verified live on 2026-12-17 (borderlinkdevelopment, Playwright, founder + co-founder accounts): sign-in with
+      username, every portal page, post with a photo upload, reaction, comment, notifications + badge, direct chat both
+      ways with realtime delivery and read ticks, mobile layout, deleting a post removes its file. Test data was removed.
+      The cloud environment "Globeli-Platform" allows `ubxqvrwxuczhtxmoqddo.supabase.co` so browser tests can reach Supabase
 
 ### v0.2 (branch `claude/borderlink-website`): Borderlink website
 - [x] Rebrand to b'OrderLink: logos, favicon/app icon, palette (white/silver + charcoal + orange), Plus Jakarta Sans
