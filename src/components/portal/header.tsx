@@ -12,8 +12,9 @@ import { Avatar } from "./avatar";
 import { CountBadge, useBadges } from "./badges";
 import { IBell, IChat, ILogout, IMenu, ISearch, IUser, IX, IExternal } from "./icons";
 import { usePortal } from "./portal-context";
+import { PortalClock } from "./time";
 
-/** Top bar: mobile menu, people search, chat + notification shortcuts with live counts, account menu. */
+/** Top bar: mobile menu, people search, local clock, chat + notification shortcuts with live counts, account menu. */
 export function PortalHeader({ access }: { access: Access }) {
   const { me, people } = usePortal();
   const badges = useBadges();
@@ -101,6 +102,7 @@ export function PortalHeader({ access }: { access: Access }) {
         </form>
 
         <div className="ml-auto flex items-center gap-2">
+          <PortalClock />
           <Link
             href="/admin/chat"
             aria-label="Chat"

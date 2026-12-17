@@ -10,7 +10,9 @@ import { FileChip, Lightbox, parseAttachments, useMediaUrl, type Attachment } fr
 import { Modal } from "@/components/portal/modal";
 import { PeoplePicker } from "@/components/portal/people-picker";
 import { usePortal } from "@/components/portal/portal-context";
-import { formatDate, isOnline, portalError, timeAgo, type PortalPerson } from "@/lib/portal/shared";
+import { LastActive } from "@/components/portal/presence";
+import { ColleagueTime, useTimeZone } from "@/components/portal/time";
+import { formatDate, portalError, type PortalPerson } from "@/lib/portal/shared";
 import { GroupAvatar } from "./group-avatar";
 import type { ChatConversation, ChatMember } from "./thread";
 
@@ -204,6 +206,7 @@ export function ChatInfo({
   onChanged: () => void;
 }) {
   const { supabase, me, person } = usePortal();
+  const tz = useTimeZone();
   const router = useRouter();
   const [renaming, setRenaming] = useState(false);
   const [title, setTitle] = useState(conversation.title ?? "");
@@ -275,7 +278,7 @@ export function ChatInfo({
               </p>
             )}
             <p className="mt-1 text-sm text-silver-600">
-              Grup · {members.length} anggota · dibuat {formatDate(conversation.created_at, { dateStyle: "medium" })}
+              Grup · {members.length} anggota · dibuat {formatDate(conversation.created_at, { dateStyle: "medium" }, tz)}
             </p>
           </div>
         ) : (
@@ -285,7 +288,12 @@ export function ChatInfo({
             <p className="text-sm text-silver-600">{other?.position ?? ""}</p>
             {other && (
               <p className="mt-1 text-xs text-silver-500">
-                {isOnline(other.lastSeen) ? "Online sekarang" : other.lastSeen ? `Terakhir aktif ${timeAgo(other.lastSeen)}` : ""}
+                <LastActive id={other.id} lastSeen={other.lastSeen} />
+              </p>
+            )}
+            {other?.timeZone && (
+              <p className="mt-1.5 rounded-full bg-silver-100 px-3 py-1 text-xs text-ink-800">
+                Waktu setempat: <ColleagueTime tz={other.timeZone} compact />
               </p>
             )}
             {other && (

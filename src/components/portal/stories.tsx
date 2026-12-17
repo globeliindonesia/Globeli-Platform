@@ -4,7 +4,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { timeAgo } from "@/lib/portal/shared";
+import { channelTopic } from "@/lib/portal/shared";
 import { STORY_BACKGROUNDS, STORY_SELECT, type Story } from "@/lib/portal/stories-shared";
 import { Avatar, PersonName } from "./avatar";
 import { QUICK_REACTIONS } from "./emoji";
@@ -12,6 +12,7 @@ import { ICamera, IEye, IImage, IMute, IPause, IPlay, IPlus, ISend, ITrash, ITyp
 import { removeMedia, uploadMedia, useMediaUrl } from "./media";
 import { Modal } from "./modal";
 import { usePortal } from "./portal-context";
+import { TimeAgo } from "./time";
 
 const DURATION = 6000;
 
@@ -54,6 +55,27 @@ export function StoriesBar({ initialStories, initialSeen }: { initialStories: St
       .order("created_at");
     if (data) setStories(data);
   }, [supabase]);
+
+  // Live: new and deleted stories from everyone.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const later = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => void reload(), 400);
+    };
+    const channel = supabase
+      .channel(channelTopic("stories"))
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "portal_stories" }, later)
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "portal_stories" }, (payload) => {
+        const id = (payload.old as { id?: string }).id;
+        if (id) setStories((list) => list.filter((s) => s.id !== id));
+      })
+      .subscribe();
+    return () => {
+      if (timer) clearTimeout(timer);
+      void supabase.removeChannel(channel);
+    };
+  }, [supabase, reload]);
 
   const open = (index: number) => {
     const g = groups[index];
@@ -348,7 +370,7 @@ function StoryViewer({
           <div className="min-w-0 flex-1 leading-tight text-white">
             <p className="truncate text-sm font-semibold">{author?.name ?? "Akun dihapus"}</p>
             <p className="truncate text-[11px] text-white/70">
-              {author?.position ?? "Pegawai"} · {timeAgo(story.created_at)}
+              {author?.position ?? "Pegawai"} · <TimeAgo value={story.created_at} />
             </p>
           </div>
           {story.media_kind === "video" && (
@@ -463,7 +485,7 @@ function StoryViewer({
                   }}
                   className="cursor-pointer"
                 >
-                  <PersonName person={person(v.viewer_id)} size="sm" link={false} subtitle={timeAgo(v.viewed_at)} />
+                  <PersonName person={person(v.viewer_id)} size="sm" link={false} subtitle={<TimeAgo value={v.viewed_at} />} />
                 </span>
                 {v.reaction && <span className="text-xl">{v.reaction}</span>}
               </li>

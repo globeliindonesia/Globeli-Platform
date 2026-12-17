@@ -10,6 +10,7 @@ import {
   avatarUrl,
   displayName,
   formatDate,
+  GENDER_LABELS,
   PROFILE_FIELD_LABELS,
   profileFieldValue,
   RANK_LABELS,
@@ -17,6 +18,8 @@ import {
 } from "@/lib/portal/shared";
 import { createClient } from "@/lib/supabase/server";
 import { CancelRequestButton, MyAvatar, PasswordForm, ProfileForm } from "./forms";
+import { getViewerTimeZone } from "@/lib/portal/viewer-time";
+import { LiveRefresh } from "@/components/portal/live-refresh";
 
 export const metadata: Metadata = { title: "Profil saya" };
 
@@ -29,6 +32,7 @@ const STATUS = {
 
 export default async function MyProfilePage() {
   const me = await requireStaff();
+  const tz = await getViewerTimeZone();
   const supabase = await createClient();
   const { data: requests } = await supabase
     .from("profile_change_requests")
@@ -45,6 +49,8 @@ export default async function MyProfilePage() {
   // The form starts from what is waiting for approval, so a new submission adds to it.
   const values = {
     full_name: (has("full_name") ? changes.full_name : me.full_name) ?? "",
+    gender: (has("gender") ? changes.gender : me.gender) ?? "",
+    email: (has("email") ? changes.email : me.email) ?? "",
     birth_place: (has("birth_place") ? changes.birth_place : me.birth_place) ?? "",
     birth_date: (has("birth_date") ? changes.birth_date : me.birth_date) ?? "",
     phone: (has("phone") ? changes.phone : me.phone) ?? "",
@@ -55,13 +61,15 @@ export default async function MyProfilePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
+      <LiveRefresh tables={["profiles"]} filter={`id=eq.${me.id}`} />
+      <LiveRefresh tables={["profile_change_requests"]} filter={`profile_id=eq.${me.id}`} />
       <AdminHeading
         eyebrow="Profil saya"
         title={name}
         description={
           me.isOwner
             ? "Perubahan profil Anda langsung tersimpan."
-            : "Nama, foto, tempat dan tanggal lahir, nomor HP dan bio bisa diganti setelah disetujui Founder atau Co-Founder."
+            : "Setiap perubahan data (nama, jenis kelamin, email, foto, tempat dan tanggal lahir, nomor HP, bio) berlaku setelah disetujui Founder atau Co-Founder."
         }
         actions={
           <Link href={`/admin/people/${me.id}`} className="btn-secondary">
@@ -78,7 +86,7 @@ export default async function MyProfilePage() {
               <IClock className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
               <div>
                 <p className="font-semibold text-amber-950">Menunggu persetujuan</p>
-                <p className="text-sm text-amber-900/80">Dikirim {timeAgo(pending.created_at, now)} lalu. Anda bisa menambah atau mengubahnya.</p>
+                <p className="text-sm text-amber-900/80">Dikirim {timeAgo(pending.created_at, now, tz)} lalu. Anda bisa menambah atau mengubahnya.</p>
               </div>
             </div>
             <CancelRequestButton id={pending.id} />
@@ -130,7 +138,7 @@ export default async function MyProfilePage() {
                           </span>
                         )}
                       </span>
-                      <span className="text-xs text-silver-500">{timeAgo(r.reviewed_at ?? r.created_at, now)}</span>
+                      <span className="text-xs text-silver-500">{timeAgo(r.reviewed_at ?? r.created_at, now, tz)}</span>
                     </li>
                   );
                 })}
@@ -149,6 +157,7 @@ export default async function MyProfilePage() {
                   ["ID pegawai", me.employee_code ?? "-"],
                   ["Tanggal masuk", me.join_date ? formatDate(me.join_date) : "-"],
                   ["Email perusahaan", me.email ?? "-"],
+                  ["Jenis kelamin", me.gender ? GENDER_LABELS[me.gender] : "-"],
                   ...(me.username ? ([["Username", me.username]] as const) : []),
                 ] as const
               ).map(([k, v]) => (

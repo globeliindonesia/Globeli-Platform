@@ -242,20 +242,23 @@ export const MentionInput = forwardRef<
   );
 });
 
-const TOKEN = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])|(@[a-z0-9][a-z0-9._-]{1,28}[a-z0-9])/gi;
+const TOKEN = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])|(@[a-z0-9][a-z0-9._-]{1,28}[a-z0-9])|((?<![\p{L}\p{N}_&/])#[\p{L}\p{N}_]{2,40})/giu;
 
-/** Text with clickable links and @mentions (never renders HTML). */
+/** Text with clickable links, @mentions and (feed) #hashtags (never renders HTML). */
 export function RichBody({
   text,
   className = "",
   clamp,
   dark = false,
+  tags = false,
 }: {
   text: string;
   className?: string;
   clamp?: number;
-  /** Light text on a dark chat bubble. */
+  /** Light text on a dark chat bubble or a coloured post background. */
   dark?: boolean;
+  /** Link #hashtags to the feed filtered by that tag. */
+  tags?: boolean;
 }) {
   const { people } = usePortal();
   const [expanded, setExpanded] = useState(false);
@@ -273,6 +276,21 @@ export function RichBody({
           {m[1].replace(/^https?:\/\/(www\.)?/, "").slice(0, 60)}
           {m[1].replace(/^https?:\/\/(www\.)?/, "").length > 60 ? "…" : ""}
         </a>,
+      );
+    } else if (m[3]) {
+      const tag = m[3].slice(1);
+      parts.push(
+        tags && /\p{L}/u.test(tag) ? (
+          <Link
+            key={i}
+            href={`/admin?tag=${encodeURIComponent(tag.toLowerCase())}`}
+            className={`font-semibold hover:underline ${dark ? "text-white underline decoration-white/40" : "text-sky-700"}`}
+          >
+            {m[3]}
+          </Link>
+        ) : (
+          m[3]
+        ),
       );
     } else {
       const person = byHandle.get(m[2].slice(1).toLowerCase());

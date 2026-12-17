@@ -9,13 +9,13 @@ export async function staffNames(supabase: SupabaseClient<Database>, ids: (strin
   return new Map((data ?? []).map((p) => [p.id, p.full_name || p.email || "Staf"]));
 }
 
-export function formatEditedAt(iso: string): string {
+export function formatEditedAt(iso: string, timeZone: string): string {
   return new Date(iso).toLocaleString("id-ID", {
     day: "numeric",
     month: "short",
     year: "numeric",
     hour: "2-digit",
     minute: "2-digit",
-    timeZone: "Asia/Jakarta",
+    timeZone,
   });
 }

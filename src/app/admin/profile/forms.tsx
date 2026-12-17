@@ -9,6 +9,8 @@ import { cancelProfileChange, changeMyPassword, requestAvatarChange, requestProf
 
 export type ProfileValues = {
   full_name: string;
+  gender: string;
+  email: string;
   birth_place: string;
   birth_date: string;
   phone: string;
@@ -23,6 +25,16 @@ export function ProfileForm({ values, isOwner }: { values: ProfileValues; isOwne
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Nama lengkap" hint="Nama asli sesuai KTP." className="sm:col-span-2">
           <input name="full_name" defaultValue={values.full_name} maxLength={120} className="input" required />
+        </Field>
+        <Field label="Jenis kelamin">
+          <select name="gender" defaultValue={values.gender} className="input">
+            <option value="">Belum diisi</option>
+            <option value="male">Laki-laki</option>
+            <option value="female">Perempuan</option>
+          </select>
+        </Field>
+        <Field label="Email perusahaan" hint={isOwner ? "Dipakai untuk login." : "Dipakai untuk login. Diganti setelah disetujui."}>
+          <input name="email" type="email" defaultValue={values.email} maxLength={200} className="input" required />
         </Field>
         <Field label="Tempat lahir" optional>
           <input name="birth_place" defaultValue={values.birth_place} maxLength={80} className="input" placeholder="Jakarta" />

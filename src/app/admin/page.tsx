@@ -4,30 +4,19 @@ import { NAV_ITEMS } from "@/components/admin/nav";
 import { NAV_ICONS } from "@/components/admin/nav-icons";
 import { PersonName } from "@/components/portal/avatar";
 import { Feed } from "@/components/portal/feed/feed";
-import { IChevronRight, IShield } from "@/components/portal/icons";
+import { HomeHero, OnlineCard } from "@/components/portal/home";
+import { IChevronRight, IHash, IShield } from "@/components/portal/icons";
 import { StoriesBar } from "@/components/portal/stories";
 import { requireStaff } from "@/lib/auth";
 import { can } from "@/lib/permissions";
-import { fetchPosts } from "@/lib/portal/feed-shared";
+import { fetchPosts, topHashtags } from "@/lib/portal/feed-shared";
 import { getPortalPeople } from "@/lib/portal/people";
 import { STORY_SELECT } from "@/lib/portal/stories-shared";
-import { displayName, formatDate, isOnline } from "@/lib/portal/shared";
+import { dayKey, formatDate } from "@/lib/portal/shared";
+import { getViewerTimeZone } from "@/lib/portal/viewer-time";
 import { createClient } from "@/lib/supabase/server";
 
-const TZ = "Asia/Jakarta";
-
-function todayParts(now: Date) {
-  const [y, m, d] = new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(now).split("-").map(Number);
-  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }).format(now));
-  return { y, m, d, hour };
-}
-
-function greeting(hour: number) {
-  if (hour < 11) return "Selamat pagi";
-  if (hour < 15) return "Selamat siang";
-  if (hour < 18) return "Selamat sore";
-  return "Selamat malam";
-}
+const TAG = /^[\p{L}\p{N}_]{2,40}$/u;
 
 function SideCard({ title, children, action }: { title: string; children: ReactNode; action?: ReactNode }) {
   return (
@@ -43,23 +32,26 @@ function SideCard({ title, children, action }: { title: string; children: ReactN
 
 export default async function PortalHome({ searchParams }: PageProps<"/admin">) {
   const me = await requireStaff();
-  const { error } = await searchParams;
+  const tz = await getViewerTimeZone();
+  const { error, tag: tagParam } = await searchParams;
+  const tag = typeof tagParam === "string" && TAG.test(tagParam) ? tagParam.toLowerCase() : null;
   const supabase = await createClient();
   const now = new Date();
   const nowIso = now.toISOString();
+  const since = new Date(now.getTime() - 14 * 86_400_000).toISOString();
 
-  const [people, feed, { data: stories }, { data: views }, { data: dates }] = await Promise.all([
+  const [people, feed, { data: stories }, { data: views }, { data: dates }, { data: recent }] = await Promise.all([
     getPortalPeople(),
-    fetchPosts(supabase),
+    fetchPosts(supabase, { tag }),
     supabase.from("portal_stories").select(STORY_SELECT).gt("expires_at", nowIso).order("created_at"),
     supabase.from("portal_story_views").select("story_id").eq("viewer_id", me.id),
     supabase.from("profiles").select("id, birth_date, join_date").eq("is_active", true),
+    supabase.from("portal_posts").select("body").gte("created_at", since).like("body", "%#%").limit(300),
   ]);
 
-  const { y, m, d, hour } = todayParts(now);
-  const firstName = displayName(me).split(" ")[0];
+  const [y, m, d] = dayKey(now, tz).split("-").map(Number);
   const byId = new Map(people.map((p) => [p.id, p]));
-  const online = people.filter((p) => p.id !== me.id && isOnline(p.lastSeen, now.getTime()));
+  const trending = topHashtags((recent ?? []).map((r) => r.body));
   const birthdays = (dates ?? [])
     .filter((p) => p.birth_date && Number(p.birth_date.slice(5, 7)) === m && byId.has(p.id))
     .map((p) => ({ person: byId.get(p.id)!, day: Number(p.birth_date!.slice(8, 10)) }))
@@ -73,7 +65,8 @@ export default async function PortalHome({ searchParams }: PageProps<"/admin">) 
   const modules = NAV_ITEMS.filter(
     (item) => (item.group === "Operasional" || item.group === "Website") && item.ready !== false && can(me, item.permission),
   ).slice(0, 6);
-  const monthName = new Intl.DateTimeFormat("id-ID", { month: "long", timeZone: TZ }).format(now);
+  const monthName = new Intl.DateTimeFormat("id-ID", { month: "long", timeZone: tz }).format(now);
+  const birthdaysToday = birthdays.filter((b) => b.day === d).map((b) => b.person.id);
 
   return (
     <div className="mx-auto grid max-w-6xl gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
@@ -91,41 +84,15 @@ export default async function PortalHome({ searchParams }: PageProps<"/admin">) 
           </p>
         )}
 
-        <div data-reveal className="px-1">
-          <p className="text-sm font-medium text-silver-600">
-            {greeting(hour)}, {formatDate(nowIso, { weekday: "long", day: "numeric", month: "long", timeZone: TZ })}
-          </p>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight text-ink-900">
-            Halo, <span className="text-gradient-brand">{firstName}</span>
-          </h1>
-        </div>
+        {!tag && <HomeHero birthdaysToday={birthdaysToday} />}
 
-        <StoriesBar initialStories={stories ?? []} initialSeen={(views ?? []).map((v) => v.story_id)} />
-        <Feed initialPinned={feed.pinned} initialPosts={feed.posts} />
+        {!tag && <StoriesBar initialStories={stories ?? []} initialSeen={(views ?? []).map((v) => v.story_id)} />}
+        <Feed key={tag ?? "all"} initialPinned={feed.pinned} initialPosts={feed.posts} tag={tag} showTabs />
       </div>
 
       <aside className="hidden space-y-5 xl:block">
         <div className="sticky top-24 space-y-5">
-          <SideCard
-            title={`Online · ${online.length}`}
-            action={
-              <Link href="/admin/people" className="text-xs font-semibold text-brand-700 hover:underline">
-                Semua
-              </Link>
-            }
-          >
-            {online.length === 0 ? (
-              <p className="text-sm text-silver-500">Belum ada rekan lain yang online.</p>
-            ) : (
-              <ul className="space-y-3">
-                {online.slice(0, 8).map((p) => (
-                  <li key={p.id}>
-                    <PersonName person={p} size="sm" />
-                  </li>
-                ))}
-              </ul>
-            )}
-          </SideCard>
+          <OnlineCard />
 
           <SideCard title={`Ulang tahun ${monthName}`}>
             {birthdays.length === 0 ? (
@@ -142,12 +109,33 @@ export default async function PortalHome({ searchParams }: PageProps<"/admin">) 
             )}
           </SideCard>
 
+          {trending.length > 0 && (
+            <SideCard title="Tagar populer">
+              <ul className="flex flex-wrap gap-2">
+                {trending.map((t) => (
+                  <li key={t.tag}>
+                    <Link
+                      href={`/admin?tag=${encodeURIComponent(t.tag)}`}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-sm font-semibold transition ${
+                        tag === t.tag ? "bg-ink-900 text-white" : "bg-sky-50 text-sky-800 hover:bg-sky-100"
+                      }`}
+                    >
+                      <IHash className="h-3.5 w-3.5" />
+                      {t.tag}
+                      <span className="text-xs font-normal opacity-70">{t.count}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </SideCard>
+          )}
+
           {newcomers.length > 0 && (
             <SideCard title="Rekan baru">
               <ul className="space-y-3">
                 {newcomers.map(({ person, joined }) => (
                   <li key={person.id}>
-                    <PersonName person={person} size="sm" subtitle={`Bergabung ${formatDate(joined, { day: "numeric", month: "short" })}`} />
+                    <PersonName person={person} size="sm" subtitle={`Bergabung ${formatDate(joined, { day: "numeric", month: "short" }, tz)}`} />
                   </li>
                 ))}
               </ul>

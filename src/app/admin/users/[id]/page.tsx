@@ -9,6 +9,8 @@ import { getStaffEmailDomain, requireOwner } from "@/lib/auth";
 import { avatarUrl, displayName, formatDate, RANK_LABELS, timeAgo } from "@/lib/portal/shared";
 import { createClient } from "@/lib/supabase/server";
 import { AccountAvatar, AccountForm, DeleteAccountForm, PasswordPanel, RankForm, StatusForm } from "../forms";
+import { getViewerTimeZone } from "@/lib/portal/viewer-time";
+import { LiveRefresh } from "@/components/portal/live-refresh";
 
 export const metadata: Metadata = { title: "Kelola akun" };
 
@@ -16,6 +18,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default async function AccountDetailPage({ params, searchParams }: PageProps<"/admin/users/[id]">) {
   const me = await requireOwner();
+  const tz = await getViewerTimeZone();
   const { id } = await params;
   const sp = await searchParams;
   if (!UUID.test(id)) notFound();
@@ -48,6 +51,7 @@ export default async function AccountDetailPage({ params, searchParams }: PagePr
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
+      <LiveRefresh tables={["profiles"]} filter={`id=eq.${id}`} />
       <Link href="/admin/users" className="inline-flex items-center gap-1.5 text-sm font-semibold text-silver-600 hover:text-ink-900">
         <IArrowLeft className="h-4 w-4" />
         Akun & akses
@@ -81,7 +85,7 @@ export default async function AccountDetailPage({ params, searchParams }: PagePr
               <span>Bergabung {formatDate(account.join_date ?? account.created_at.slice(0, 10))}</span>
               <span className="inline-flex items-center gap-1">
                 <IClock className="h-3.5 w-3.5" />
-                {st?.last_sign_in_at ? `Terakhir masuk ${timeAgo(st.last_sign_in_at, now)}` : "Belum pernah masuk"}
+                {st?.last_sign_in_at ? `Terakhir masuk ${timeAgo(st.last_sign_in_at, now, tz)}` : "Belum pernah masuk"}
               </span>
             </p>
           </div>

@@ -8,6 +8,8 @@ import { avatarUrl, displayName, RANK_LABELS, timeAgo } from "@/lib/portal/share
 import { createClient } from "@/lib/supabase/server";
 import { EmailDomainForm } from "./forms";
 import { StaffTabs } from "./tabs";
+import { getViewerTimeZone } from "@/lib/portal/viewer-time";
+import { LiveRefresh } from "@/components/portal/live-refresh";
 
 export const metadata: Metadata = { title: "Akun & akses" };
 
@@ -20,6 +22,7 @@ const FILTERS = [
 
 export default async function AccountsPage({ searchParams }: PageProps<"/admin/users">) {
   const me = await requireOwner();
+  const tz = await getViewerTimeZone();
   const sp = await searchParams;
   const q = (typeof sp.q === "string" ? sp.q : "").trim().toLowerCase();
   const filter = typeof sp.f === "string" ? sp.f : "";
@@ -66,6 +69,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
+      <LiveRefresh tables={["profiles"]} />
       <AdminHeading
         eyebrow="Khusus Founder & Co-Founder"
         title="Akun & akses"
@@ -205,7 +209,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
                         <ILock className="h-4 w-4" />
                       )}
                     </span>
-                    <span className="whitespace-nowrap">{lastSignIn ? `Masuk ${timeAgo(lastSignIn, now)}` : "Belum pernah masuk"}</span>
+                    <span className="whitespace-nowrap">{lastSignIn ? `Masuk ${timeAgo(lastSignIn, now, tz)}` : "Belum pernah masuk"}</span>
                   </span>
                 </Link>
               </li>

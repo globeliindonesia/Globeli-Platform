@@ -5,7 +5,7 @@ import { AvatarPicker } from "@/components/portal/avatar-picker";
 import { Feedback, Field, randomPassword, useFormAction, type FormState } from "@/components/portal/form-ui";
 import { ICheck, ICopy, ICrown, IEye, IEyeOff, IKey, ILock, IShield, ISparkle, IUser } from "@/components/portal/icons";
 import { PERMISSION_GROUPS, PERMISSIONS } from "@/lib/permissions";
-import type { PortalRank } from "@/types/database";
+import type { Gender, PortalRank } from "@/types/database";
 import {
   createAccount,
   deleteAccount,
@@ -39,6 +39,7 @@ export type AccountData = {
   birth_date: string | null;
   phone: string | null;
   bio: string | null;
+  gender: Gender | null;
   rank: PortalRank;
 };
 
@@ -325,8 +326,21 @@ export function AccountForm({
               placeholder={editing ? "BL-0001" : "Otomatis"}
             />
           </Field>
+          <Field label="Jenis kelamin">
+            <select name="gender" defaultValue={account?.gender ?? ""} className="input">
+              <option value="">Belum diisi</option>
+              <option value="male">Laki-laki</option>
+              <option value="female">Perempuan</option>
+            </select>
+          </Field>
           <Field label="Tanggal masuk" optional>
             <input name="join_date" type="date" defaultValue={account?.join_date ?? ""} className="input" />
+          </Field>
+          <Field label="Tempat lahir" optional>
+            <input name="birth_place" defaultValue={account?.birth_place ?? ""} maxLength={80} className="input" placeholder="Jakarta" />
+          </Field>
+          <Field label="Tanggal lahir" optional>
+            <input name="birth_date" type="date" defaultValue={account?.birth_date ?? ""} className="input" />
           </Field>
           <Field label="No. HP" optional>
             <input
@@ -337,12 +351,6 @@ export function AccountForm({
               className="input"
               placeholder="0812 3456 7890"
             />
-          </Field>
-          <Field label="Tempat lahir" optional>
-            <input name="birth_place" defaultValue={account?.birth_place ?? ""} maxLength={80} className="input" placeholder="Jakarta" />
-          </Field>
-          <Field label="Tanggal lahir" optional>
-            <input name="birth_date" type="date" defaultValue={account?.birth_date ?? ""} className="input" />
           </Field>
           {editing && (
             <Field label="Bio" optional className="sm:col-span-2">

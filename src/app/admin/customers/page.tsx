@@ -6,14 +6,17 @@ import Link from "next/link";
 import { formatPhone } from "@/lib/intl-formats";
 import { createClient } from "@/lib/supabase/server";
 import { ReviewForm } from "./review-form";
+import { getViewerTimeZone } from "@/lib/portal/viewer-time";
 
 export const metadata: Metadata = { title: "Pelanggan" };
 
 const PROVIDERS: Record<string, string> = { google: "Google", facebook: "Facebook", email: "Email / HP" };
-const fmtDate = (d: string) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+const fmtDate = (d: string, tz: string) =>
+  new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: /^\d{4}-\d{2}-\d{2}$/.test(d) ? "UTC" : tz });
 
 export default async function CustomersPage({ searchParams }: PageProps<"/admin/customers">) {
   const profile = await requirePermission("customers.view");
+  const tz = await getViewerTimeZone();
   const { q: rawQ } = await searchParams;
   const q = typeof rawQ === "string" ? rawQ.trim().slice(0, 80) : "";
   // Strip characters that have meaning in PostgREST filter syntax.
@@ -65,6 +68,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
           <>
             {(emailChanges ?? []).map((c) => (
               <ChangeCard
+                tz={tz}
                 key={c.id}
                 label="Email"
                 name={nameOf.get(c.customer_id)}
@@ -80,6 +84,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
             ))}
             {(phoneChanges ?? []).map((c) => (
               <ChangeCard
+                tz={tz}
                 key={c.id}
                 label="Nomor HP"
                 name={nameOf.get(c.customer_id)}
@@ -137,7 +142,7 @@ export default async function CustomersPage({ searchParams }: PageProps<"/admin/
                     <span className="rounded-full bg-silver-100 px-2 py-0.5 text-xs font-semibold text-silver-600">Email belum verifikasi</span>
                   )}
                   {c.signup_provider && <span className="text-xs text-silver-500">{PROVIDERS[c.signup_provider] ?? c.signup_provider}</span>}
-                  <span className="text-xs text-silver-500">{fmtDate(c.created_at)}</span>
+                  <span className="text-xs text-silver-500">{fmtDate(c.created_at, tz)}</span>
                   <span aria-hidden className="text-silver-400">→</span>
                 </span>
               </Link>
@@ -158,6 +163,7 @@ function ChangeCard({
   reason,
   createdAt,
   verified,
+  tz,
   children,
 }: {
   label: string;
@@ -168,6 +174,7 @@ function ChangeCard({
   reason: string | null;
   createdAt: string;
   verified: boolean;
+  tz: string;
   children: React.ReactNode;
 }) {
   return (
@@ -188,7 +195,7 @@ function ChangeCard({
           {from} → <span className="font-semibold text-ink-900">{to}</span>
         </p>
         {reason && <p className="mt-1 text-silver-600">Alasan: {reason}</p>}
-        <p className="mt-1 text-xs text-silver-500">Diajukan {fmtDate(createdAt)}</p>
+        <p className="mt-1 text-xs text-silver-500">Diajukan {fmtDate(createdAt, tz)}</p>
       </div>
       {children}
     </div>

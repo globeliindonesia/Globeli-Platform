@@ -4,9 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { emailMatchesDomain, getStaffEmailDomain, requireOwner } from "@/lib/auth";
 import { isPermission, type Permission } from "@/lib/permissions";
-import { normalizePhone, portalError } from "@/lib/portal/shared";
+import { isGender, normalizePhone, portalError } from "@/lib/portal/shared";
 import { createClient } from "@/lib/supabase/server";
-import type { Database } from "@/types/database";
+import type { Database, Gender } from "@/types/database";
 
 /*
  * Akun & akses (founder and co-founders). Every write goes through the portal_* database functions, which check
@@ -38,6 +38,7 @@ type AccountFields = {
   birthDate: string | null;
   phone: string | null;
   bio: string | null;
+  gender: Gender | null;
 };
 
 /** Reads and checks the fields shared by "Tambah akun" and "Simpan". */
@@ -55,6 +56,7 @@ function readAccount(fd: FormData): AccountFields | { error: string } {
   const birthDate = text(fd, "birth_date") || null;
   const phoneRaw = text(fd, "phone");
   const bio = text(fd, "bio") || null;
+  const gender = text(fd, "gender");
 
   if (fullName.length < 2 || fullName.length > 120) return { error: "Nama lengkap 2–120 karakter." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return { error: "Format email tidak valid." };
@@ -65,6 +67,7 @@ function readAccount(fd: FormData): AccountFields | { error: string } {
   if (employeeCode && !/^[A-Z0-9][A-Z0-9-]{1,19}$/.test(employeeCode)) {
     return { error: "ID pegawai: huruf besar, angka dan tanda minus (2–20 karakter)." };
   }
+  if (gender && !isGender(gender)) return { error: "Pilih jenis kelamin." };
   if (positionId && !UUID.test(positionId)) return { error: "Jabatan tidak valid." };
   if (roleId && !UUID.test(roleId)) return { error: "Role tidak valid." };
   if (access === "custom" && !permissions.every(isPermission)) return { error: "Izin tidak dikenal." };
@@ -87,6 +90,7 @@ function readAccount(fd: FormData): AccountFields | { error: string } {
     birthDate,
     phone,
     bio,
+    gender: isGender(gender) ? gender : null,
   };
 }
 
@@ -123,6 +127,7 @@ export async function createAccount(_prev: FormState, fd: FormData): Promise<For
     p_birth_place: fields.birthPlace,
     p_birth_date: fields.birthDate,
     p_phone: fields.phone,
+    p_gender: fields.gender,
   } as Fns["portal_create_account"]["Args"];
   const { data: id, error } = await supabase.rpc("portal_create_account", args);
   if (error || !id) {
@@ -167,6 +172,7 @@ export async function saveAccount(_prev: FormState, fd: FormData): Promise<FormS
     p_birth_date: fields.birthDate,
     p_phone: fields.phone,
     p_bio: fields.bio,
+    p_gender: fields.gender,
   } as Fns["portal_save_account"]["Args"];
   const { error } = await supabase.rpc("portal_save_account", args);
   if (error) return { error: portalError(error) };

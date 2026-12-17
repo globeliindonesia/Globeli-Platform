@@ -363,3 +363,69 @@ export const ICopy = (p: P) => (
     <path d="M15.5 8.5V6a2.5 2.5 0 0 0-2.5-2.5H6A2.5 2.5 0 0 0 3.5 6v7A2.5 2.5 0 0 0 6 15.5h2.5" />
   </svg>
 );
+export const ISun = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
+  </svg>
+);
+export const IMoon = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z" />
+  </svg>
+);
+export const IMapPin = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" />
+    <circle cx="12" cy="10" r="2.3" />
+  </svg>
+);
+export const IGlobe = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="12" r="8.5" />
+    <path d="M3.5 12h17M12 3.5c2.3 2.4 3.5 5.2 3.5 8.5s-1.2 6.1-3.5 8.5c-2.3-2.4-3.5-5.2-3.5-8.5S9.7 5.9 12 3.5Z" />
+  </svg>
+);
+export const IBookmark = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M6.5 4.5A1.5 1.5 0 0 1 8 3h8a1.5 1.5 0 0 1 1.5 1.5V21L12 17l-5.5 4V4.5Z" />
+  </svg>
+);
+export const IMegaphone = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M4 10v4a1 1 0 0 0 1 1h2l9 4.5V4.5L7 9H5a1 1 0 0 0-1 1Z" />
+    <path d="M7 15l1.2 4.5a1 1 0 0 0 1 .7h1.3M19 9.5a3.5 3.5 0 0 1 0 5" />
+  </svg>
+);
+export const IPoll = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="3.5" y="4.5" width="17" height="4" rx="2" />
+    <rect x="3.5" y="10" width="11" height="4" rx="2" />
+    <rect x="3.5" y="15.5" width="7" height="4" rx="2" />
+  </svg>
+);
+export const IAward = (p: P) => (
+  <svg {...base(p)}>
+    <circle cx="12" cy="9" r="5.5" />
+    <path d="m8.5 13.3-1.5 7.2 5-2.5 5 2.5-1.5-7.2" />
+    <path d="m12 6.5.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2.8-1.6Z" strokeWidth={1.3} />
+  </svg>
+);
+export const IHash = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M9.5 3.5 7.5 20.5M16.5 3.5l-2 17M4 9h16.5M3.5 15H20" />
+  </svg>
+);
+export const IFlame = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 21a6.5 6.5 0 0 0 6.5-6.5c0-4.5-4-6.5-4.5-11-3 2-4 4.5-4 7-1-.5-1.8-1.6-2-3C6.3 9.2 5.5 11.7 5.5 14.5A6.5 6.5 0 0 0 12 21Z" />
+  </svg>
+);
+export const IPalette = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M12 3.5a8.5 8.5 0 0 0 0 17c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.6-1-2.6 0-1 .8-1.7 1.8-1.7h2.2a3.7 3.7 0 0 0 3.7-3.7c0-4.2-3.8-7.3-8.5-7.3Z" />
+    <circle cx="7.8" cy="11.5" r="1" />
+    <circle cx="10.5" cy="7.6" r="1" />
+    <circle cx="15" cy="7.8" r="1" />
+  </svg>
+);

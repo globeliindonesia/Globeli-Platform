@@ -7,14 +7,16 @@ import { formatIDR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { TopupReviewForm } from "../forms";
 import { LoyaltyTabs, pendingCounts } from "../tabs";
+import { getViewerTimeZone } from "@/lib/portal/viewer-time";
 
 export const metadata: Metadata = { title: "Top up saldo" };
 
-const fmt = (d: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+const fmt = (d: string, tz: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: tz });
 
 /** Queue of saldo top-ups by manual transfer: match the code in the bank statement, then confirm. */
 export default async function TopupsPage({ searchParams }: PageProps<"/admin/loyalty/topups">) {
   await requirePermission("loyalty");
+  const tz = await getViewerTimeZone();
   const { status } = await searchParams;
   const filter = status === "done" ? "done" : "pending";
   const supabase = await createClient();
@@ -75,9 +77,9 @@ export default async function TopupsPage({ searchParams }: PageProps<"/admin/loy
                     · {t.customers.email}
                   </p>
                 )}
-                <p className="mt-2 text-xs text-silver-500">Dibuat {fmt(t.created_at)}</p>
+                <p className="mt-2 text-xs text-silver-500">Dibuat {fmt(t.created_at, tz)}</p>
                 {t.staff_note && <p className="mt-2 whitespace-pre-line text-silver-700">Catatan: {t.staff_note}</p>}
-                {t.reviewed_at && <p className="mt-1 text-xs text-silver-500">Diproses {fmt(t.reviewed_at)}</p>}
+                {t.reviewed_at && <p className="mt-1 text-xs text-silver-500">Diproses {fmt(t.reviewed_at, tz)}</p>}
               </div>
               {t.status === "pending" && <TopupReviewForm id={t.id} amount={t.amount_idr} />}
             </div>

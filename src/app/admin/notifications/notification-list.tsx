@@ -4,12 +4,14 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/portal/avatar";
 import { useBadges } from "@/components/portal/badges";
-import { IAt, IBell, ICheck, IChat, IPen, IShield, ITag } from "@/components/portal/icons";
+import { IAt, IAward, IBell, ICheck, IChat, IMegaphone, IPen, IShield, ITag } from "@/components/portal/icons";
 import { usePortal } from "@/components/portal/portal-context";
-import { NOTIFICATION_PAGE, channelTopic, timeAgo } from "@/lib/portal/shared";
+import { NOTIFICATION_PAGE, channelTopic, dayKey } from "@/lib/portal/shared";
+import { isKudosBadge, KUDOS_BADGES } from "@/lib/portal/social";
+import { TimeAgo, useNow, useTimeZone } from "@/components/portal/time";
 import type { PortalNotification } from "@/types/database";
 
-type Data = { excerpt?: string; emoji?: string; approved?: boolean; note?: string | null };
+type Data = { excerpt?: string; emoji?: string; approved?: boolean; note?: string | null; badge?: string };
 type Filter = "all" | "unread" | "mentions";
 
 const MENTION_KINDS = new Set(["post_mention", "post_tag", "comment_mention", "message_mention"]);
@@ -34,6 +36,14 @@ function describe(n: PortalNotification): { text: string; icon: ReactNode; tone:
       return { text: "menanggapi komentar Anda", icon: emoji, tone: "bg-white" };
     case "story_reaction":
       return { text: "menanggapi story Anda", icon: emoji, tone: "bg-white" };
+    case "announcement":
+      return { text: "membuat pengumuman", icon: <IMegaphone className="h-3 w-3" />, tone: "bg-brand-600" };
+    case "kudos":
+      return {
+        text: `memberi Anda apresiasi${isKudosBadge(d.badge) ? ` “${KUDOS_BADGES[d.badge].label}” ${KUDOS_BADGES[d.badge].emoji}` : ""}`,
+        icon: <IAward className="h-3 w-3" />,
+        tone: "bg-fuchsia-500",
+      };
     case "message_mention":
       return { text: "menyebut Anda di chat", icon: <IAt className="h-3 w-3" />, tone: "bg-sky-500" };
     case "profile_request":
@@ -56,10 +66,9 @@ function linkOf(n: PortalNotification): string {
   return "/admin";
 }
 
-function bucket(iso: string, now: number) {
+function bucket(iso: string, now: number, tz: string) {
   const d = new Date(iso);
-  const today = new Date(now);
-  if (d.toDateString() === today.toDateString()) return "Hari ini";
+  if (dayKey(d, tz) === dayKey(now, tz)) return "Hari ini";
   if (now - d.getTime() < 7 * 24 * 3600 * 1000) return "7 hari terakhir";
   return "Sebelumnya";
 }
@@ -72,7 +81,8 @@ export function NotificationList({ initial }: { initial: PortalNotification[] })
   const [filter, setFilter] = useState<Filter>("all");
   const [hasMore, setHasMore] = useState(initial.length === NOTIFICATION_PAGE);
   const [loading, setLoading] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
+  const tz = useTimeZone();
+  const now = useNow(60_000);
 
   useEffect(() => {
     const channel = supabase
@@ -81,15 +91,12 @@ export function NotificationList({ initial }: { initial: PortalNotification[] })
         "postgres_changes",
         { event: "INSERT", schema: "public", table: "portal_notifications", filter: `user_id=eq.${me.id}` },
         ({ new: row }) => {
-          setNow(Date.now());
           setItems((list) => (list.some((x) => x.id === row.id) ? list : [row as PortalNotification, ...list]));
         },
       )
       .subscribe();
-    const tick = setInterval(() => setNow(Date.now()), 60_000);
     return () => {
       void supabase.removeChannel(channel);
-      clearInterval(tick);
     };
   }, [supabase, me.id]);
 
@@ -123,7 +130,7 @@ export function NotificationList({ initial }: { initial: PortalNotification[] })
   const shown = items.filter((x) => (filter === "unread" ? !x.read_at : filter === "mentions" ? MENTION_KINDS.has(x.kind) : true));
   const groups: [string, PortalNotification[]][] = [];
   for (const n of shown) {
-    const label = bucket(n.created_at, now);
+    const label = bucket(n.created_at, now, tz);
     const g = groups.find(([l]) => l === label);
     if (g) g[1].push(n);
     else groups.push([label, [n]]);
@@ -215,7 +222,7 @@ export function NotificationList({ initial }: { initial: PortalNotification[] })
                             <span className="mt-1 line-clamp-2 block text-[13px] text-silver-600">Catatan: {d.note}</span>
                           )}
                           <span className={`mt-1 block text-xs ${n.read_at ? "text-silver-500" : "font-semibold text-brand-700"}`}>
-                            {timeAgo(n.created_at, now)}
+                            <TimeAgo value={n.created_at} />
                           </span>
                         </span>
                         {!n.read_at && <span className="bg-brand-gradient mt-2 h-2.5 w-2.5 shrink-0 rounded-full" aria-label="Belum dibaca" />}

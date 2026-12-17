@@ -198,6 +198,16 @@ Migration files:
 - `20261217120000_portal_worker_id_login.sql` (part 4): `portal_login_email()` also accepts the worker ID
   (`employee_code`, case-insensitive, e.g. BL-0001); username is optional (`portal_check_fields` only checks a non-empty
   one, trigger `profiles_blank_username` stores blank as null).
+- `20261217140000_portal_social_v2.sql` (part 5): `profiles.gender` (male / female) and `profiles.timezone`
+  (`portal_set_timezone`); `portal_create_account` / `portal_save_account` take `p_gender` and change the company email
+  through `private.portal_set_email` (auth user + identity + profile); employee change requests also cover gender and
+  email (email domain checked for staff). Feed post kinds `portal_posts.kind` post / announcement (pimpinan only, notifies
+  every active member) / poll / kudos, `extra` (poll options, multiple, closes_at; kudos badge) cleaned by
+  `private.portal_clean_post_extra`, `background` 1-10 (short text-only posts); `portal_poll_votes` (`portal_vote`),
+  `portal_post_views` (`portal_mark_seen`), `portal_post_saves` (own rows). Notification kinds `announcement`, `kudos`.
+  Realtime publication adds comments, post / comment reactions, stories, story views, poll votes, post views, profiles,
+  profile change requests; RLS on `realtime.messages` for the private channels `portal:presence`, `portal:feed` and
+  `portal:chat:<conversation id>` (members only).
 
 | Object | Details |
 |---|---|
@@ -236,10 +246,10 @@ Migration files:
 | `shopping_requests` money columns | `wallet_used_idr`, `points_used`, `points_discount_idr` (only `accept_quote` sets them; trigger `guard_money` reverts other changes), `paid_amount_idr`, `accepted_at`, `paid_at`, `completed_at` (stamped by the trigger). Cancel/reject refunds saldo and points; "completed" awards purchase points + the inviter's referral points |
 | Customer RPCs | `apply_referral_code`, `my_referrals`, `my_loyalty`, `convert_points`, `request_topup`, `cancel_topup`, `request_withdrawal`, `accept_quote(id, wallet, points)`, `decline_quote`, `claim_guest_requests` |
 | Staff RPCs | `review_topup`, `review_withdrawal`, `adjust_wallet`, `adjust_points`, `loyalty_overview`, `customer_loyalty` (all check `staff_can`) |
-| `profiles` (portal) | `rank` founder / cofounder / staff, `username` (optional), `employee_code` (worker ID, the main sign-in), `position_id` → `positions`, `birth_place`, `birth_date`, `join_date`, `phone`, `avatar_path`, `bio`, `is_active`, `permissions_override`, `last_seen_at`. Changed only through `portal_*` RPCs or approved change requests |
+| `profiles` (portal) | `rank` founder / cofounder / staff, `username` (optional), `employee_code` (worker ID, the main sign-in), `position_id` → `positions`, `gender`, `birth_place`, `birth_date`, `join_date`, `phone`, `avatar_path`, `bio`, `is_active`, `permissions_override`, `last_seen_at`, `timezone` (device time zone, set by the member's browser). Changed only through `portal_*` RPCs or approved change requests |
 | `public.positions` | Jabatan (`name`, `sort_order`): Founder, Co-Founder, Operasional, Customer Service, Keuangan, Marketing & Konten (editable in Akun & akses → Jabatan) |
-| `public.profile_change_requests` | Employee asks to change name / birth place / birth date / phone / bio / photo: `changes` jsonb, `status`, `review_note`, `reviewed_by`. One pending per person |
-| `portal_*` social tables | Posts, comments, reactions, stories, story views, conversations, members, messages, message reactions, notifications. RLS: active portal members; authors edit / delete own; pimpinan delete and pin; chat rows only for members |
+| `public.profile_change_requests` | Employee asks to change name / gender / company email / birth place / birth date / phone / bio / photo: `changes` jsonb, `status`, `review_note`, `reviewed_by`. One pending per person; approved by the founder **or** a co-founder |
+| `portal_*` social tables | Posts (kinds post / announcement / poll / kudos), comments, reactions, poll votes, post views, saved posts, stories, story views, conversations, members, messages, message reactions, notifications. RLS: active portal members; authors edit / delete own; pimpinan delete, pin and announce; chat rows only for members; saves private |
 
 RLS on `shopping_requests`: anon/authenticated may **insert only** a fresh row (`status = 'new'`,
 staff fields null, `user_id` null or the caller); a signed-in customer reads only their own rows; staff (admin/editor) read and update; admins delete.
@@ -265,13 +275,24 @@ The CMS became the **Company Portal** for every employee (UI never says "CMS").
       birth place / date, join date, phone, photo; access by role or custom checklist; view the assigned password until
       the employee changes it, reset password, deactivate, delete; jabatan and role editors; rank (founder only)
 - [x] Sign-in with the ID pegawai (BL-0001), username or email (`/login`), lockout after 5 wrong attempts
-- [x] Profil saya: changes to name, birth data, phone, bio and photo need approval (Persetujuan); change own password
+- [x] Profil saya: changes to name, gender, company email, birth data, phone, bio and photo need approval by the founder
+      or a co-founder (Persetujuan); change own password. Pimpinan set gender and company email directly in Akun & akses
+      (the founder for everyone, a co-founder for everyone except the founder)
 - [x] Pegawai: directory grouped by jabatan, search by name / ID pegawai / email / username; profile page with details
 - [x] Beranda: feed (text, photos, videos, documents, tags, mentions, pin, edit, delete), emoji reactions on posts and
       comments, comments with replies, GIF / emoji / photo / document; stories (photo, video, text) with viewers and reactions
 - [x] Chat: direct and group, reply to a message, mentions, emoji reactions, photos / videos / GIFs / documents, edit and
       delete, read receipts (ticks, "Dibaca", who read in groups), typing indicator, group admin tools, shared media
-- [x] Notifikasi (live), unread badges for chat / notifications / approvals
+- [x] Notifikasi (live), unread badges for chat / notifications / approvals (approvals live for pimpinan)
+- [x] Social v2: feed tabs (Semua, Pengumuman, Polling, Apresiasi, Foto & video, Disimpan), #hashtags (links, `?tag=`
+      filter, "Tagar populer"), composer modes (post with coloured backgrounds, poll with live results, kudos with six
+      badges, announcement for pimpinan with "Dibaca x dari y"), double-tap ❤️, live floating reactions, "dilihat"
+      counts, saved posts, "sedang menulis komentar…", Beranda hero with live greeting / online colleagues / shortcuts
+- [x] Realtime everywhere: posts, comments, reactions, polls, views, stories, colleague data (name, photo, time zone),
+      online status via Presence, account / approval / profile pages refresh themselves when their data changes
+- [x] Location-aware time: header clock (local time + zone, popover with Jakarta and the five route countries), every
+      portal date in the device time zone (cookie `bl_tz`, Vercel IP time zone before the first visit), colleagues'
+      local time on profiles and in chat
 - [ ] GIF search: needs `GIPHY_API_KEY` (upload GIF works without it)
 - [x] Verified live on 2026-12-17 (borderlinkdevelopment, Playwright, founder + co-founder accounts): sign-in with
       username, every portal page, post with a photo upload, reaction, comment, notifications + badge, direct chat both

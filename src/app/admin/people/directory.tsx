@@ -6,7 +6,8 @@ import { Avatar } from "@/components/portal/avatar";
 import { ICrown, IGrid, IMail, IMenu, ISearch, IX } from "@/components/portal/icons";
 import { MessageButton } from "@/components/portal/message-button";
 import { usePortal } from "@/components/portal/portal-context";
-import { isOnline, RANK_LABELS, type PortalPerson } from "@/lib/portal/shared";
+import { useIsOnline } from "@/components/portal/presence";
+import { RANK_LABELS, type PortalPerson } from "@/lib/portal/shared";
 
 const NO_POSITION = "Belum ada jabatan";
 
@@ -19,6 +20,7 @@ function matches(p: PortalPerson, q: string) {
 /** Company directory: grouped by position, instant search on name, employee ID, email, username and position. */
 export function Directory({ initialQuery }: { initialQuery: string }) {
   const { people, me } = usePortal();
+  const isOnline = useIsOnline();
   const [query, setQuery] = useState(initialQuery);
   const [position, setPosition] = useState<string | null>(null);
   const [view, setView] = useState<"grid" | "list">("grid");
@@ -42,7 +44,7 @@ export function Directory({ initialQuery }: { initialQuery: string }) {
       .filter((g) => g.people.length > 0);
   }, [people, positions, q, position]);
   const total = groups.reduce((n, g) => n + g.people.length, 0);
-  const online = people.filter((p) => isOnline(p.lastSeen)).length;
+  const online = people.filter((p) => isOnline(p.id, p.lastSeen)).length;
 
   return (
     <div className="space-y-6">

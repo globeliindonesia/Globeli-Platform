@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import { COMMENT_SELECT, type FeedComment, type FeedPost } from "@/lib/portal/feed-shared";
-import { timeAgo } from "@/lib/portal/shared";
+import { COMMENT_SELECT, type FeedComment, type FeedPost, type Reaction } from "@/lib/portal/feed-shared";
+import { channelTopic } from "@/lib/portal/shared";
+import { TimeAgo } from "../time";
 import { Avatar } from "../avatar";
 import { EmojiButton, isEmojiOnly } from "../emoji";
 import { GifButton } from "../gif-picker";
@@ -13,6 +14,7 @@ import { extractMentions, mentionHandle, MentionInput, RichBody, type MentionInp
 import { usePortal } from "../portal-context";
 import { ReactButton, ReactionsDialog, groupReactions } from "../reactions";
 import { useUploads } from "../use-uploads";
+import { useCommentTyping } from "./feed-live";
 
 type ReplyTarget = { parentId: string; name: string; handle: string | null };
 
@@ -23,6 +25,8 @@ function CommentComposer({
   onSent,
   autoFocus,
   inputRef,
+  onTyping,
+  onStopTyping,
 }: {
   postId: string;
   replyTo: ReplyTarget | null;
@@ -30,6 +34,8 @@ function CommentComposer({
   onSent: (c: FeedComment) => void;
   autoFocus?: boolean;
   inputRef: RefObject<MentionInputHandle | null>;
+  onTyping: () => void;
+  onStopTyping: () => void;
 }) {
   const { me, supabase, people } = usePortal();
   const [body, setBody] = useState("");
@@ -43,6 +49,7 @@ function CommentComposer({
     if (!canSend) return;
     setSending(true);
     setError(null);
+    onStopTyping();
     const { data, error: err } = await supabase
       .from("portal_post_comments")
       .insert({
@@ -97,7 +104,11 @@ function CommentComposer({
             <MentionInput
               ref={inputRef}
               value={body}
-              onChange={setBody}
+              onChange={(v) => {
+                setBody(v);
+                if (v.trim()) onTyping();
+                else onStopTyping();
+              }}
               placeholder={replyTo ? "Tulis balasan…" : "Tulis komentar…"}
               maxLength={2000}
               maxHeight={160}
@@ -224,7 +235,7 @@ function CommentItem({
                   {author?.name ?? "Akun dihapus"}
                 </Link>
                 {author?.position && <span className="ml-1.5 text-[11px] text-silver-500">{author.position}</span>}
-                {comment.body && <RichBody text={comment.body} className={bigEmoji ? "text-4xl leading-tight" : "text-sm text-ink-800"} clamp={500} />}
+                {comment.body && <RichBody text={comment.body} tags className={bigEmoji ? "text-4xl leading-tight" : "text-sm text-ink-800"} clamp={500} />}
               </div>
             )}
             {groups.length > 0 && (
@@ -248,7 +259,7 @@ function CommentItem({
         )}
         {!editing && (
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 px-2 text-xs text-silver-500">
-            <span>{timeAgo(comment.created_at)}</span>
+            <TimeAgo value={comment.created_at} />
             <ReactButton mine={mine} onReact={react} compact />
             <button type="button" onClick={onReply} className="font-semibold text-silver-600 hover:text-ink-900">
               Balas
@@ -283,7 +294,30 @@ function CommentItem({
   );
 }
 
-/** Comment thread of a post: top-level comments with one level of replies. */
+function TypingLine({ ids }: { ids: string[] }) {
+  const { person } = usePortal();
+  const names = ids.map((id) => person(id)?.name.split(" ")[0] ?? "Seseorang");
+  const label = names.length > 2 ? `${names.slice(0, 2).join(", ")} dan ${names.length - 2} lainnya` : names.join(" dan ");
+  return (
+    <p className="flex items-center gap-2 pl-1 text-xs text-silver-600" aria-live="polite">
+      <span className="flex -space-x-1.5">
+        {ids.slice(0, 3).map((id) => (
+          <Avatar key={id} person={person(id)} size="xs" className="ring-2 ring-white" />
+        ))}
+      </span>
+      <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 shadow-sm ring-1 ring-silver-200">
+        <span className="typing-dot h-1.5 w-1.5 rounded-full bg-brand-500" />
+        <span className="typing-dot h-1.5 w-1.5 rounded-full bg-brand-500" />
+        <span className="typing-dot h-1.5 w-1.5 rounded-full bg-brand-500" />
+      </span>
+      <span>
+        <strong className="font-semibold text-ink-900">{label}</strong> sedang menulis komentar…
+      </span>
+    </p>
+  );
+}
+
+/** Comment thread of a post: top-level comments with one level of replies, live for everyone. */
 export function Comments({
   post,
   onCount,
@@ -304,7 +338,10 @@ export function Comments({
   useEffect(() => {
     countRef.current = onCount;
   });
-  const setCount = (n: number) => countRef.current(n);
+  useEffect(() => {
+    if (comments) countRef.current(comments.length);
+  }, [comments]);
+  const typing = useCommentTyping(post.id);
 
   const load = useCallback(async () => {
     const { data } = await supabase
@@ -314,7 +351,6 @@ export function Comments({
       .order("created_at", { ascending: true });
     const list = ((data ?? []) as FeedComment[]).map((c) => ({ ...c, reactions: c.reactions ?? [] }));
     setComments(list);
-    countRef.current(list.length);
   }, [supabase, post.id]);
 
   useEffect(() => {
@@ -326,6 +362,46 @@ export function Comments({
       cancelled = true;
     };
   }, [load]);
+
+  // Live: comments, edits, deletions and comment reactions from everyone.
+  useEffect(() => {
+    const patchComment = (id: string | undefined, fn: (c: FeedComment) => FeedComment) => {
+      if (!id) return;
+      setComments((list) => (list && list.some((c) => c.id === id) ? list.map((c) => (c.id === id ? fn(c) : c)) : list));
+    };
+    const channel = supabase
+      .channel(channelTopic(`comments-${post.id}`))
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "portal_post_comments", filter: `post_id=eq.${post.id}` }, (payload) => {
+        const row = payload.new as FeedComment;
+        setComments((list) => (!list || list.some((c) => c.id === row.id) ? list : [...list, { ...row, reactions: [] }]));
+        if (row.parent_id) setExpanded((s) => new Set(s).add(row.parent_id!));
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "portal_post_comments", filter: `post_id=eq.${post.id}` }, (payload) => {
+        const row = payload.new as FeedComment;
+        patchComment(row.id, (c) => ({ ...c, body: row.body, mentions: row.mentions, edited_at: row.edited_at }));
+      })
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "portal_post_comments" }, (payload) => {
+        const id = (payload.old as { id?: string }).id;
+        if (!id) return;
+        setComments((list) => (list && list.some((c) => c.id === id) ? list.filter((c) => c.id !== id && c.parent_id !== id) : list));
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "portal_comment_reactions" }, (payload) => {
+        if (payload.eventType === "DELETE") {
+          const old = payload.old as { comment_id?: string; user_id?: string };
+          patchComment(old.comment_id, (c) => ({ ...c, reactions: c.reactions.filter((r) => r.user_id !== old.user_id) }));
+          return;
+        }
+        const row = payload.new as Reaction & { comment_id: string };
+        patchComment(row.comment_id, (c) => ({
+          ...c,
+          reactions: [...c.reactions.filter((r) => r.user_id !== row.user_id), { user_id: row.user_id, emoji: row.emoji }],
+        }));
+      })
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [supabase, post.id]);
 
   const { top, replies } = useMemo(() => {
     const top: FeedComment[] = [];
@@ -343,9 +419,7 @@ export function Comments({
     const { error } = await supabase.from("portal_post_comments").delete().eq("id", c.id);
     if (error) return;
     void removeMedia(supabase, parseAttachments(c.attachments));
-    const next = (comments ?? []).filter((x) => x.id !== c.id && x.parent_id !== c.id);
-    setComments(next);
-    setCount(next.length);
+    setComments((list) => (list ?? []).filter((x) => x.id !== c.id && x.parent_id !== c.id));
   };
   const canDelete = (c: FeedComment) => c.author_id === me.id || post.author_id === me.id || me.isOwner;
   const reply = (c: FeedComment) => {
@@ -414,16 +488,17 @@ export function Comments({
           </div>
         );
       })}
+      {typing.typers.length > 0 && <TypingLine ids={typing.typers} />}
       <CommentComposer
         postId={post.id}
         replyTo={replyTo}
         onCancelReply={() => setReplyTo(null)}
         inputRef={input}
         autoFocus={autoFocus}
+        onTyping={typing.notify}
+        onStopTyping={typing.stop}
         onSent={(c) => {
-          const next = [...(comments ?? []), c];
-          setComments(next);
-          setCount(next.length);
+          setComments((list) => (list?.some((x) => x.id === c.id) ? list : [...(list ?? []), c]));
           if (c.parent_id) setExpanded((s) => new Set(s).add(c.parent_id!));
         }}
       />

@@ -6,11 +6,13 @@ import { createClient } from "@/lib/supabase/server";
 import { REQUEST_STATUS_LABELS, REQUEST_STATUSES, STATUS_STYLES } from "@/lib/requests";
 import type { RequestItem, RequestStatus } from "@/types/database";
 import { AdminHeading } from "@/components/admin/ui";
+import { getViewerTimeZone } from "@/lib/portal/viewer-time";
 
 export const metadata: Metadata = { title: "Permintaan" };
 
 export default async function RequestsPage({ searchParams }: PageProps<"/admin/requests">) {
   await requirePermission("requests");
+  const tz = await getViewerTimeZone();
   const { status: statusParam } = await searchParams;
   const filter =
     typeof statusParam === "string" && REQUEST_STATUSES.includes(statusParam as RequestStatus)
@@ -94,7 +96,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/admin/r
               </span>
               {r.quoted_total_idr !== null && <span className="text-sm font-semibold text-ink-900">{formatIDR(r.quoted_total_idr)}</span>}
               <span className="ml-auto text-xs text-silver-500">
-                {new Date(r.created_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" })}
+                {new Date(r.created_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: tz })}
               </span>
             </Link>
           );

@@ -6,6 +6,7 @@ import { Avatar } from "@/components/portal/avatar";
 import {
   IArrowLeft,
   IBriefcase,
+  IClock,
   ICake,
   ICalendar,
   ICrown,
@@ -17,19 +18,21 @@ import {
   IUser,
 } from "@/components/portal/icons";
 import { MessageButton } from "@/components/portal/message-button";
+import { LastActive } from "@/components/portal/presence";
+import { ColleagueTime } from "@/components/portal/time";
 import { requireStaff } from "@/lib/auth";
 import {
   avatarUrl,
   displayName,
   formatDate,
   formatPhone,
-  isOnline,
+  GENDER_LABELS,
   RANK_LABELS,
-  timeAgo,
   yearsSince,
 } from "@/lib/portal/shared";
 import { createClient } from "@/lib/supabase/server";
 import { ProfilePosts } from "./profile-posts";
+import { LiveRefresh } from "@/components/portal/live-refresh";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -53,11 +56,6 @@ function Detail({ icon, label, children }: { icon: ReactNode; label: string; chi
   );
 }
 
-function lastSeenLabel(lastSeen: string | null, now: number) {
-  if (isOnline(lastSeen, now)) return "Online";
-  return lastSeen ? `Aktif ${timeAgo(lastSeen, now)} lalu` : "Belum pernah aktif";
-}
-
 export default async function PersonPage({ params }: PageProps<"/admin/people/[id]">) {
   const me = await requireStaff();
   const { id } = await params;
@@ -67,7 +65,7 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
   const { data: p } = await supabase
     .from("profiles")
     .select(
-      "id, full_name, username, email, employee_code, avatar_path, rank, bio, birth_place, birth_date, join_date, phone, is_active, last_seen_at, created_at, position:positions(name)",
+      "id, full_name, username, email, employee_code, avatar_path, rank, gender, timezone, bio, birth_place, birth_date, join_date, phone, is_active, last_seen_at, created_at, position:positions(name)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -80,13 +78,12 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
   const canManage = me.isOwner && (me.isFounder || p.rank !== "founder");
   const tenure = yearsSince(p.join_date);
   const age = yearsSince(p.birth_date);
-  const now = new Date().getTime(); // server component: rendered once per request
-  const online = isOnline(p.last_seen_at, now);
   const ttl = [p.birth_place, p.birth_date ? formatDate(p.birth_date) : null].filter(Boolean).join(", ");
   const waNumber = p.phone?.replace(/^\+/, "");
 
   return (
     <div className="mx-auto max-w-5xl space-y-6">
+      <LiveRefresh tables={["profiles"]} filter={`id=eq.${p.id}`} />
       <Link href="/admin/people" className="inline-flex items-center gap-1.5 text-sm font-semibold text-silver-600 hover:text-ink-900">
         <IArrowLeft className="h-4 w-4" />
         Daftar pegawai
@@ -105,7 +102,7 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
         <div className="relative px-6 pb-6">
           <div className="-mt-14 flex flex-wrap items-end gap-5 sm:-mt-16">
             <span className="rounded-full bg-white p-1.5 shadow-xl">
-              <Avatar person={person} size="2xl" />
+              <Avatar person={person} size="2xl" showOnline />
             </span>
             <div className="flex flex-1 flex-wrap justify-end gap-2 pb-2">
               {isSelf ? (
@@ -139,10 +136,13 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
             </div>
             <p className="mt-1 text-lg text-silver-600">{p.position?.name ?? "Jabatan belum ditentukan"}</p>
             <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-silver-600">
-              <span className="inline-flex items-center gap-1.5">
-                <span className={`h-2 w-2 rounded-full ${online ? "bg-emerald-500" : "bg-silver-300"}`} />
-                {lastSeenLabel(p.last_seen_at, now)}
-              </span>
+              <LastActive id={p.id} lastSeen={p.last_seen_at} />
+              {p.timezone && !isSelf && (
+                <span className="inline-flex items-center gap-1.5">
+                  <IClock className="h-4 w-4 text-silver-500" />
+                  <ColleagueTime tz={p.timezone} compact />
+                </span>
+              )}
               {p.employee_code && <span className="font-mono">{p.employee_code}</span>}
               <span>{postCount ?? 0} postingan</span>
             </p>
@@ -164,6 +164,9 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
             <Detail icon={<IId className="h-4 w-4" />} label="ID pegawai">
               <span className="font-mono">{p.employee_code ?? "-"}</span>
             </Detail>
+            <Detail icon={<IUser className="h-4 w-4" />} label="Jenis kelamin">
+              {p.gender ? GENDER_LABELS[p.gender] : "-"}
+            </Detail>
             <Detail icon={<ICake className="h-4 w-4" />} label="Tempat, tanggal lahir">
               {ttl || "-"}
               {age !== null && <span className="ml-1 text-silver-500">({age} tahun)</span>}
@@ -174,6 +177,11 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
                 <span className="ml-1 text-silver-500">({tenure < 1 ? "kurang dari 1 tahun" : `${tenure} tahun`})</span>
               )}
             </Detail>
+            {p.timezone && (
+              <Detail icon={<IClock className="h-4 w-4" />} label="Waktu setempat">
+                <ColleagueTime tz={p.timezone} />
+              </Detail>
+            )}
             <Detail icon={<IMail className="h-4 w-4" />} label="Email perusahaan">
               {p.email ? (
                 <a href={`mailto:${p.email}`} className="hover:text-brand-700 hover:underline">

@@ -7,14 +7,16 @@ import { formatPhone } from "@/lib/intl-formats";
 import { createClient } from "@/lib/supabase/server";
 import { INQUIRY_STATUS_LABELS, INQUIRY_STATUS_STYLES } from "../labels";
 import { InquiryStatusForm, ReplyForm } from "./forms";
+import { getViewerTimeZone } from "@/lib/portal/viewer-time";
 
 export const metadata: Metadata = { title: "Pesan masuk" };
 
 const CHANNEL_LABEL = { email: "Email terkirim", whatsapp: "Dibalas di WhatsApp", note: "Catatan internal" } as const;
-const when = (d: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+const when = (d: string, tz: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: tz });
 
 export default async function InquiryPage({ params }: PageProps<"/admin/inbox/[id]">) {
   await requirePermission("inbox");
+  const tz = await getViewerTimeZone();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
@@ -45,7 +47,7 @@ export default async function InquiryPage({ params }: PageProps<"/admin/inbox/[i
       <AdminHeading
         eyebrow="Pertanyaan"
         title={q.full_name}
-        description={`Masuk ${when(q.created_at)}${q.page_path ? ` dari halaman ${q.page_path}` : ""}`}
+        description={`Masuk ${when(q.created_at, tz)}${q.page_path ? ` dari halaman ${q.page_path}` : ""}`}
         actions={
           <span className={`rounded-full px-3 py-1.5 text-sm font-semibold ${INQUIRY_STATUS_STYLES[q.status]}`}>
             {INQUIRY_STATUS_LABELS[q.status]}
@@ -70,7 +72,7 @@ export default async function InquiryPage({ params }: PageProps<"/admin/inbox/[i
                   <li key={r.id} className={`rounded-xl p-3 text-sm ${r.channel === "note" ? "bg-amber-50" : "bg-silver-50"}`}>
                     <p className="text-xs text-silver-500">
                       <span className="font-semibold text-ink-800">{CHANNEL_LABEL[r.channel]}</span> · {staffName(r.staff_id)} ·{" "}
-                      {when(r.created_at)}
+                      {when(r.created_at, tz)}
                     </p>
                     <p className="mt-1 whitespace-pre-wrap text-ink-800">{r.body}</p>
                   </li>

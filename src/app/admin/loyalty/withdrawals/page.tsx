@@ -7,13 +7,15 @@ import { formatIDR } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { WithdrawalReviewForm } from "../forms";
 import { LoyaltyTabs, pendingCounts } from "../tabs";
+import { getViewerTimeZone } from "@/lib/portal/viewer-time";
 
 export const metadata: Metadata = { title: "Pencairan saldo" };
 
-const fmt = (d: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+const fmt = (d: string, tz: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: tz });
 
 export default async function WithdrawalsPage({ searchParams }: PageProps<"/admin/loyalty/withdrawals">) {
   await requirePermission("loyalty");
+  const tz = await getViewerTimeZone();
   const { status } = await searchParams;
   const filter = status === "done" ? "done" : "pending";
   const supabase = await createClient();
@@ -78,9 +80,9 @@ export default async function WithdrawalsPage({ searchParams }: PageProps<"/admi
                   <dt className="text-silver-500">Atas nama</dt>
                   <dd className="font-semibold text-ink-900">{w.account_name}</dd>
                 </dl>
-                <p className="mt-2 text-xs text-silver-500">Diajukan {fmt(w.created_at)}</p>
+                <p className="mt-2 text-xs text-silver-500">Diajukan {fmt(w.created_at, tz)}</p>
                 {w.staff_note && <p className="mt-2 whitespace-pre-line text-silver-700">Catatan: {w.staff_note}</p>}
-                {w.reviewed_at && <p className="mt-1 text-xs text-silver-500">Diproses {fmt(w.reviewed_at)}</p>}
+                {w.reviewed_at && <p className="mt-1 text-xs text-silver-500">Diproses {fmt(w.reviewed_at, tz)}</p>}
               </div>
               {w.status === "pending" && <WithdrawalReviewForm id={w.id} />}
             </div>

@@ -11,7 +11,7 @@ type BadgeContextValue = BadgeCounts & { refresh: () => void };
 const BadgeContext = createContext<BadgeContextValue>({ chats: 0, notifications: 0, approvals: 0, refresh: () => {} });
 
 /**
- * Unread chats, unread notifications and pending approvals, kept live with Supabase Realtime.
+ * Unread chats, unread notifications and pending approvals (pimpinan), kept live with Supabase Realtime.
  * Also reports "last active" every two minutes while the portal is open.
  */
 export function BadgeProvider({ initial, children }: { initial: BadgeCounts; children: ReactNode }) {
@@ -31,18 +31,17 @@ export function BadgeProvider({ initial, children }: { initial: BadgeCounts; chi
   }, [load]);
 
   useEffect(() => {
-    const channel = supabase
+    let channel = supabase
       .channel(channelTopic(`badges-${me.id}`))
       .on("postgres_changes", { event: "*", schema: "public", table: "portal_notifications", filter: `user_id=eq.${me.id}` }, refresh)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "portal_messages" }, refresh)
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "portal_conversation_members", filter: `user_id=eq.${me.id}` }, refresh)
-      .subscribe();
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "portal_conversation_members", filter: `user_id=eq.${me.id}` }, refresh);
+    // Pimpinan: the "Persetujuan" badge follows new and reviewed requests live.
+    if (me.isOwner) channel = channel.on("postgres_changes", { event: "*", schema: "public", table: "profile_change_requests" }, refresh);
+    channel.subscribe();
     const touch = () => void supabase.rpc("portal_touch");
     touch();
-    const interval = setInterval(() => {
-      touch();
-      if (me.isOwner) refresh();
-    }, 120_000);
+    const interval = setInterval(touch, 120_000);
     const onFocus = () => refresh();
     window.addEventListener("focus", onFocus);
     return () => {

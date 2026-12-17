@@ -141,14 +141,18 @@ src/
                               form-ui (useFormAction, Field, Panel, Feedback), avatar-picker, modal, popover, emoji (picker,
                               quick reactions), reactions (ReactButton, chips, who-reacted dialog), mention-input (@mentions,
                               RichBody), media (signed URLs, uploads, gallery, lightbox, file chips), use-uploads, gif-picker,
-                              people-picker, message-button, stories (bar, viewer, creator), feed/ (composer, post-card,
-                              comments, feed, single-post)
+                              people-picker, message-button, stories (bar, viewer, creator), feed/ (composer with modes,
+                              post-card, post-parts (poll, kudos, seen by), comments, feed (tabs, realtime), feed-live
+                              (typing, views), single-post), time (TimeProvider, header clock, TimeAgo, ColleagueTime),
+                              presence (OnlineDot, LastActive), home (Beranda hero, online card), live-refresh
   lib/
     auth.ts                   getCurrentProfile(), getStaff() (rank, isOwner, isFounder, permissions, role / position name),
                               requireStaff(), requirePermission(perm), requireOwner() (founder or co-founder), staff email domain
     permissions.ts            PERMISSIONS catalogue (keys, labels, groups) + can(access, perm). Client-safe
-    portal/                   shared.ts (PortalPerson, labels, formatters, avatarUrl, portalError, channelTopic), people.ts
-                              (getPortalPeople), feed-shared.ts (post selects, fetchPosts / fetchPost)
+    portal/                   shared.ts (PortalPerson, labels, formatters with time zone, avatarUrl, portalError, channelTopic),
+                              people.ts (getPortalPeople), feed-shared.ts (post selects, tabs, fetchPosts / fetchPost,
+                              hashtags), social.ts (kudos badges, backgrounds, polls), time.ts (zones, world clocks,
+                              shared ticker; client-safe), viewer-time.ts (server: getViewerTimeZone, getViewerPlace)
     supabase/server.ts        createClient() for server code (cookies)
     supabase/client.ts        createClient() for client components
     supabase/env.ts           Env var guard with a helpful error
@@ -266,9 +270,19 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 - **Identity**: the worker ID (`employee_code`, auto `BL-0001…` from `private.employee_code_seq`) is the main ID; the
   directory, profiles and account list show it instead of a username. Username is optional (blank → null by trigger).
   Mentions use `mentionHandle()` (username, else worker ID: `@BL-0002`) and render as `@<full name>`.
-- **Profile changes** by employees (name, birth place / date, phone, bio, photo) go through `profile_change_requests`
-  (`portal_request_profile_change`, one pending request per person, merged); pimpinan approve / reject
-  (`portal_review_profile_change`) in Persetujuan; pimpinan edit directly.
+- **Profile changes** by employees (name, gender, company email, birth place / date, phone, bio, photo) go through
+  `profile_change_requests` (`portal_request_profile_change`, one pending request per person, merged); the founder or a
+  co-founder approves / rejects (`portal_review_profile_change`) in Persetujuan; pimpinan edit directly (company email
+  via `private.portal_set_email`). Passwords stay self-service.
+- **Feed post kinds** (`portal_posts.kind`): `post`, `announcement` (pimpinan only, notifies everyone, "Dibaca x dari y"),
+  `poll` (`extra.options` 2-6, `multiple`, `closes_at`; vote only with `portal_vote`), `kudos` (`extra.badge`, people in
+  `tagged`). `background` 1-10 = coloured text post (text-only, max 280 chars). Labels and helpers in
+  `src/lib/portal/social.ts`; feed queries / tabs in `src/lib/portal/feed-shared.ts`. Views via `portal_mark_seen`, saves
+  in `portal_post_saves` (own rows only).
+- **Time**: every portal date uses the member's device time zone: `getViewerTimeZone()` (server, cookie `bl_tz`, then
+  Vercel's `x-vercel-ip-timezone`, then Jakarta) and `useTimeZone()` / `useNow()` / `<TimeAgo>` (client,
+  `src/components/portal/time.tsx`). Pass the zone to `formatDate` / `formatDateTime` / `formatTime` / `timeAgo` /
+  `dayKey`; never format a timestamp without it. Plain dates (YYYY-MM-DD) are never shifted.
 - **Social** (feed, comments, reactions, stories, chat, notifications) is written from the browser with the user's session
   and **RLS** (`portal_*` tables), not Server Actions; group chat changes go through RPCs (`portal_create_group`,
   `portal_add_group_members`, `portal_remove_group_member`, `portal_set_group_admin`, `portal_rename_group`,
@@ -277,10 +291,13 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 - **Files**: public bucket `portal-avatars` (`<uid>/…`), private bucket `portal-media` (50 MB a file): `feed/<uid>/`,
   `stories/<uid>/`, `chat/<conversation>/<uid>/`, shown through 1-hour signed URLs (`useMediaUrl`). Attachments are JSON
   `[{kind: image|video|file|gif, path | url, name, size, mime, w, h}]`; `url` only for GIPHY GIFs (checked in SQL).
-- **Realtime**: `portal_messages`, `portal_message_reactions`, `portal_conversation_members`, `portal_notifications`,
-  `portal_posts` are in `supabase_realtime`. Always name channels with `channelTopic()` (supabase-js reuses a channel
-  with the same topic and a closing one rejects new listeners); typing indicators use the broadcast channel
-  `typing-<conversation>`.
+- **Realtime**: every portal table the UI shows is in `supabase_realtime` (posts, comments, reactions, poll votes, views,
+  stories, messages, members, notifications, profiles, change requests). Name `postgres_changes` channels with
+  `channelTopic()` (supabase-js reuses a channel with the same topic and a closing one rejects new listeners). Shared
+  broadcast / presence channels are **private** and checked by RLS on `realtime.messages`: `portal:presence` (who is
+  online, `PortalProvider`), `portal:feed` (comment typing, `feed/feed-live.ts`), `portal:chat:<conversation id>` (chat
+  typing, members only). DELETE payloads carry only the primary key. Server pages that show live data render
+  `<LiveRefresh tables=… />` (debounced `router.refresh()`).
 - GIF search needs the optional server env `GIPHY_API_KEY`; without it the picker shows "belum diaktifkan" and uploads
   still work.
 
@@ -365,7 +382,8 @@ Table conventions: `id uuid primary key default gen_random_uuid()`, `created_at`
   respects `prefers-reduced-motion`. Orange = logo gradient (`.bg-brand-gradient`, `.btn-accent`,
   `.text-gradient-brand`): CTAs, step badges, accent words; never orange blur glows on dark.
 - Indonesian copy, friendly and short ("Simpan", "Keluar", "Segera hadir").
-- Dates: `toLocaleDateString("id-ID", …)`. Money: format per currency (IDR / TWD) with `Intl.NumberFormat`.
+- Dates: `toLocaleDateString("id-ID", …)` with the viewer's `timeZone` in the portal (see Company Portal → Time).
+  Money: format per currency (IDR / TWD) with `Intl.NumberFormat`.
 
 ## Commands
 

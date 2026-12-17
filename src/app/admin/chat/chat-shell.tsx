@@ -8,7 +8,9 @@ import { IChat, IPlus, ISearch, IUsers } from "@/components/portal/icons";
 import { Modal } from "@/components/portal/modal";
 import { PeoplePicker } from "@/components/portal/people-picker";
 import { usePortal } from "@/components/portal/portal-context";
-import { channelTopic, formatTime, isOnline, portalError, timeAgo, type PortalPerson } from "@/lib/portal/shared";
+import { useIsOnline } from "@/components/portal/presence";
+import { useNow, useTimeZone } from "@/components/portal/time";
+import { channelTopic, dayKey, formatTime, portalError, timeAgo, type PortalPerson } from "@/lib/portal/shared";
 import { GroupAvatar } from "./group-avatar";
 import { ChatThread } from "./thread";
 
@@ -26,10 +28,6 @@ export type ConversationRow = {
   last_attachment_kind: string | null;
   last_deleted: boolean | null;
 };
-
-function sameDay(a: Date, b: Date) {
-  return a.toDateString() === b.toDateString();
-}
 
 function preview(c: ConversationRow, me: string, person: (id: string | null) => PortalPerson | null) {
   if (!c.last_kind) return c.kind === "group" ? "Grup dibuat" : "Mulai percakapan";
@@ -167,6 +165,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
  * stays mounted while switching chats; the open chat comes from the URL segment.
  */
 export function ChatShell() {
+  const tz = useTimeZone();
+  const now = useNow(60_000);
+  const online = useIsOnline();
   const segment = useSelectedLayoutSegment();
   const activeId = segment && UUID.test(segment) ? segment : null;
   const { supabase, me, person } = usePortal();
@@ -220,7 +221,7 @@ export function ChatShell() {
   );
   const q = query.trim().toLowerCase();
   const shown = q ? titled.filter((c) => c.name.toLowerCase().includes(q)) : titled;
-  const today = new Date();
+  const today = dayKey(now, tz);
 
   return (
     <div className="card-float mx-auto flex h-[calc(100dvh-7.5rem)] min-h-[520px] max-w-6xl overflow-hidden rounded-[28px] sm:h-[calc(100dvh-8.5rem)]">
@@ -272,7 +273,6 @@ export function ChatShell() {
           {shown.map((c) => {
             const active = c.id === activeId;
             const unread = c.unread_count > 0 && !active;
-            const at = new Date(c.last_message_at);
             return (
               <li key={c.id}>
                 <Link
@@ -284,7 +284,7 @@ export function ChatShell() {
                     <span className="flex items-baseline gap-2">
                       <span className={`truncate text-sm ${unread ? "font-bold text-ink-900" : "font-semibold text-ink-900"}`}>{c.name}</span>
                       <span className={`ml-auto shrink-0 text-[11px] ${unread ? "font-semibold text-brand-700" : "text-silver-500"}`}>
-                        {c.last_kind ? (sameDay(at, today) ? formatTime(c.last_message_at) : timeAgo(c.last_message_at)) : ""}
+                        {c.last_kind ? (dayKey(c.last_message_at, tz) === today ? formatTime(c.last_message_at, tz) : timeAgo(c.last_message_at, now, tz)) : ""}
                       </span>
                     </span>
                     <span className="mt-0.5 flex items-center gap-2">
@@ -322,7 +322,7 @@ export function ChatShell() {
               Pesan baru
             </button>
             <p className="mt-6 text-xs text-silver-500">
-              {(list ?? []).filter((c) => c.kind === "direct" && isOnline(person(c.other_user_id)?.lastSeen)).length} rekan dari chat Anda sedang online
+              {(list ?? []).filter((c) => c.kind === "direct" && online(c.other_user_id, person(c.other_user_id)?.lastSeen)).length} rekan dari chat Anda sedang online
             </p>
           </div>
         )}

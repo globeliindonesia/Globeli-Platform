@@ -10,12 +10,14 @@ import { formatIDR, formatNumber } from "@/lib/money";
 import { REQUEST_STATUS_LABELS, STATUS_STYLES } from "@/lib/requests";
 import { createClient } from "@/lib/supabase/server";
 import { AdjustForm } from "../../loyalty/forms";
+import { getViewerTimeZone } from "@/lib/portal/viewer-time";
 
 export const metadata: Metadata = { title: "Detail pelanggan" };
 
 const PROVIDERS: Record<string, string> = { google: "Google", facebook: "Facebook", email: "email / nomor HP + password" };
-const fmtDate = (d: string) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
-const fmtTime = (d: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+const fmtDate = (d: string, tz: string) =>
+  new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: /^\d{4}-\d{2}-\d{2}$/.test(d) ? "UTC" : tz });
+const fmtTime = (d: string, tz: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: tz });
 
 function Card({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   return (
@@ -32,6 +34,7 @@ function Empty({ children }: { children: React.ReactNode }) {
 
 export default async function CustomerDetail({ params }: PageProps<"/admin/customers/[id]">) {
   const profile = await requirePermission("customers.view");
+  const tz = await getViewerTimeZone();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
@@ -73,7 +76,7 @@ export default async function CustomerDetail({ params }: PageProps<"/admin/custo
       <AdminHeading
         eyebrow="Pelanggan"
         title={c.full_name || "Tanpa nama"}
-        description={`Bergabung ${fmtDate(c.created_at)}${c.signup_provider ? ` lewat ${PROVIDERS[c.signup_provider] ?? c.signup_provider}` : ""}`}
+        description={`Bergabung ${fmtDate(c.created_at, tz)}${c.signup_provider ? ` lewat ${PROVIDERS[c.signup_provider] ?? c.signup_provider}` : ""}`}
         actions={
           c.referral_code ? (
             <span className="rounded-full bg-silver-100 px-3 py-1.5 font-mono text-sm font-semibold text-ink-900">{c.referral_code}</span>
@@ -120,12 +123,12 @@ export default async function CustomerDetail({ params }: PageProps<"/admin/custo
                 <dt className="text-silver-500">TTL</dt>
                 <dd>
                   {c.birth_place}
-                  {c.birth_date ? `, ${fmtDate(c.birth_date)}` : ""}
+                  {c.birth_date ? `, ${fmtDate(c.birth_date, tz)}` : ""}
                 </dd>
               </>
             )}
             <dt className="text-silver-500">Profil lengkap</dt>
-            <dd>{c.profile_completed_at ? fmtDate(c.profile_completed_at) : "Belum"}</dd>
+            <dd>{c.profile_completed_at ? fmtDate(c.profile_completed_at, tz) : "Belum"}</dd>
             {c.bio && (
               <>
                 <dt className="text-silver-500">Bio</dt>
@@ -203,7 +206,7 @@ export default async function CustomerDetail({ params }: PageProps<"/admin/custo
                       <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATUS_STYLES[o.status]}`}>{REQUEST_STATUS_LABELS[o.status]}</span>
                     </td>
                     <td className="px-2 py-2 text-right">{o.quoted_total_idr !== null ? formatIDR(o.quoted_total_idr) : "-"}</td>
-                    <td className="px-2 py-2 text-right text-silver-600">{fmtDate(o.created_at)}</td>
+                    <td className="px-2 py-2 text-right text-silver-600">{fmtDate(o.created_at, tz)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -238,7 +241,7 @@ export default async function CustomerDetail({ params }: PageProps<"/admin/custo
                   ) : (
                     "Akun dihapus"
                   )}
-                  <span className="text-xs text-silver-500">{fmtDate(r.created_at)}</span>
+                  <span className="text-xs text-silver-500">{fmtDate(r.created_at, tz)}</span>
                   <span className={`text-xs ${r.purchase_bonus_at ? "text-emerald-700" : "text-silver-500"}`}>
                     {r.purchase_bonus_at ? "sudah belanja, bonus poin ✓" : "belum belanja"}
                   </span>
@@ -268,7 +271,7 @@ export default async function CustomerDetail({ params }: PageProps<"/admin/custo
                   <span>
                     <span className="block text-ink-900">{WALLET_KIND_LABELS[e.kind] ?? e.kind}</span>
                     {e.note && <span className="block text-xs text-silver-500">{e.note}</span>}
-                    <span className="block text-xs text-silver-500">{fmtTime(e.created_at)}</span>
+                    <span className="block text-xs text-silver-500">{fmtTime(e.created_at, tz)}</span>
                   </span>
                   <span className={`shrink-0 font-semibold ${e.amount_idr >= 0 ? "text-emerald-700" : "text-ink-900"}`}>
                     {e.amount_idr >= 0 ? "+" : "−"}
@@ -289,7 +292,7 @@ export default async function CustomerDetail({ params }: PageProps<"/admin/custo
                   <span>
                     <span className="block text-ink-900">{POINT_KIND_LABELS[e.kind] ?? e.kind}</span>
                     {e.note && <span className="block text-xs text-silver-500">{e.note}</span>}
-                    <span className="block text-xs text-silver-500">{fmtTime(e.created_at)}</span>
+                    <span className="block text-xs text-silver-500">{fmtTime(e.created_at, tz)}</span>
                   </span>
                   <span className={`shrink-0 font-semibold ${e.points >= 0 ? "text-emerald-700" : "text-ink-900"}`}>
                     {e.points >= 0 ? "+" : "−"}
@@ -313,7 +316,7 @@ export default async function CustomerDetail({ params }: PageProps<"/admin/custo
                   <li key={t.id} className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-ink-900">{formatIDR(t.confirmed_amount_idr ?? t.amount_idr)}</span>
                     <span className="text-xs text-silver-500">
-                      <span className="font-mono">{t.code}</span> · {fmtDate(t.created_at)}
+                      <span className="font-mono">{t.code}</span> · {fmtDate(t.created_at, tz)}
                     </span>
                     <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${TOPUP_STATUS[t.status]?.style ?? ""}`}>
                       {TOPUP_STATUS[t.status]?.label ?? t.status}
@@ -332,7 +335,7 @@ export default async function CustomerDetail({ params }: PageProps<"/admin/custo
                   <li key={w.id} className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-ink-900">{formatIDR(w.amount_idr)}</span>
                     <span className="text-xs text-silver-500">
-                      {w.provider} · {fmtDate(w.created_at)}
+                      {w.provider} · {fmtDate(w.created_at, tz)}
                     </span>
                     <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${WITHDRAWAL_STATUS[w.status]?.style ?? ""}`}>
                       {WITHDRAWAL_STATUS[w.status]?.label ?? w.status}

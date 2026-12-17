@@ -1,7 +1,8 @@
 /**
  * Company Portal helpers shared by server and client code (no secrets, no server imports).
  */
-import type { PortalRank } from "@/types/database";
+import type { Gender, PortalRank } from "@/types/database";
+import { DEFAULT_TIME_ZONE } from "./time";
 
 /** A portal member as the client sees them (names, photo, job title). */
 export type PortalPerson = {
@@ -12,10 +13,19 @@ export type PortalPerson = {
   code: string | null;
   avatar: string | null;
   position: string | null;
+  positionId: string | null;
   positionOrder: number;
   rank: PortalRank;
   lastSeen: string | null;
+  gender: Gender | null;
+  timeZone: string | null;
 };
+
+export const GENDER_LABELS: Record<Gender, string> = { male: "Laki-laki", female: "Perempuan" };
+
+export function isGender(value: unknown): value is Gender {
+  return value === "male" || value === "female";
+}
 
 export const RANK_LABELS: Record<PortalRank, string> = {
   founder: "Founder",
@@ -44,8 +54,8 @@ export function displayName(p: { full_name?: string | null; username?: string | 
   return p.full_name?.trim() || p.username || p.email || "Tanpa nama";
 }
 
-/** "baru saja", "5 mnt", "3 jam", "kemarin", "12 Des". */
-export function timeAgo(value: string | Date, now: number = Date.now()): string {
+/** "baru saja", "5 mnt", "3 jam", "kemarin", "12 Des" (calendar dates in `timeZone`, default Jakarta). */
+export function timeAgo(value: string | Date, now: number = Date.now(), timeZone: string = DEFAULT_TIME_ZONE): string {
   const date = typeof value === "string" ? new Date(value) : value;
   const diff = Math.max(0, now - date.getTime());
   const min = Math.floor(diff / 60000);
@@ -56,19 +66,44 @@ export function timeAgo(value: string | Date, now: number = Date.now()): string 
   const days = Math.floor(hours / 24);
   if (days === 1) return "kemarin";
   if (days < 7) return `${days} hari`;
-  const sameYear = date.getFullYear() === new Date(now).getFullYear();
-  return date.toLocaleDateString("id-ID", { day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) });
+  const year = (d: Date | number) => new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric" }).format(d);
+  const sameYear = year(date) === year(now);
+  return date.toLocaleDateString("id-ID", { timeZone, day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) });
 }
 
-export function formatDate(value: string | null | undefined, opts: Intl.DateTimeFormatOptions = { dateStyle: "long" }): string {
+/**
+ * A date in the viewer's time zone (`timeZone`, default Jakarta). Plain dates (YYYY-MM-DD) are calendar days and are
+ * never shifted.
+ */
+export function formatDate(
+  value: string | null | undefined,
+  opts: Intl.DateTimeFormatOptions = { dateStyle: "long" },
+  timeZone: string = DEFAULT_TIME_ZONE,
+): string {
   if (!value) return "-";
-  // Plain dates (YYYY-MM-DD) are calendar days: read them as UTC so the day never shifts.
-  const date = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00Z`) : new Date(value);
-  return date.toLocaleDateString("id-ID", { ...opts, ...(/^\d{4}-\d{2}-\d{2}$/.test(value) ? { timeZone: "UTC" } : {}) });
+  const plain = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  const date = plain ? new Date(`${value}T00:00:00Z`) : new Date(value);
+  return date.toLocaleDateString("id-ID", { ...opts, timeZone: plain ? "UTC" : timeZone });
 }
 
-export function formatTime(value: string): string {
-  return new Date(value).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+/** Date + time in the viewer's time zone ("17 Desember 2026 pukul 14.05"). */
+export function formatDateTime(
+  value: string | null | undefined,
+  timeZone: string = DEFAULT_TIME_ZONE,
+  opts: Intl.DateTimeFormatOptions = { dateStyle: "long", timeStyle: "short" },
+): string {
+  if (!value) return "-";
+  return new Date(value).toLocaleString("id-ID", { ...opts, timeZone });
+}
+
+export function formatTime(value: string, timeZone: string = DEFAULT_TIME_ZONE): string {
+  return new Date(value).toLocaleTimeString("id-ID", { timeZone, hour: "2-digit", minute: "2-digit" });
+}
+
+/** YYYY-MM-DD of `date` in `timeZone` (for "today", "yesterday" and birthday checks). */
+export function dayKey(date: Date | number | string, timeZone: string = DEFAULT_TIME_ZONE): string {
+  const d = typeof date === "string" || typeof date === "number" ? new Date(date) : date;
+  return new Intl.DateTimeFormat("en-CA", { timeZone, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
 }
 
 /** Years between a date (YYYY-MM-DD) and today. */
@@ -130,6 +165,12 @@ const ERRORS: Record<string, string> = {
   invalid_birth_place: "Tempat lahir maksimal 80 karakter.",
   invalid_bio: "Bio maksimal 300 karakter.",
   invalid_permissions: "Izin tidak dikenal.",
+  invalid_gender: "Pilih jenis kelamin.",
+  email_domain: "Gunakan email perusahaan.",
+  invalid_timezone: "Zona waktu tidak dikenal.",
+  invalid_poll: "Polling perlu 2–6 pilihan (maks. 80 karakter) dan waktu tutup yang valid.",
+  poll_closed: "Polling ini sudah ditutup.",
+  invalid_kudos: "Pilih rekan dan jenis apresiasi.",
   invalid_password: "Password 6–72 karakter.",
   wrong_password: "Password saat ini salah.",
   same_password: "Password baru harus berbeda dari yang sekarang.",
@@ -157,6 +198,8 @@ export function portalError(error: { message?: string } | null | undefined, fall
 /** Profile fields an employee can ask to change (profile_change_requests.changes keys). */
 export const PROFILE_FIELD_LABELS: Record<string, string> = {
   full_name: "Nama lengkap",
+  gender: "Jenis kelamin",
+  email: "Email perusahaan",
   birth_place: "Tempat lahir",
   birth_date: "Tanggal lahir",
   phone: "No. HP",
@@ -169,6 +212,7 @@ export function profileFieldValue(key: string, value: unknown): string {
   if (value === null || value === undefined || value === "") return "-";
   if (key === "birth_date") return formatDate(String(value));
   if (key === "phone") return formatPhone(String(value));
+  if (key === "gender") return isGender(value) ? GENDER_LABELS[value] : String(value);
   return String(value);
 }
 

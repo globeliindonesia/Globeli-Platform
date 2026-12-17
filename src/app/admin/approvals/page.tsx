@@ -8,6 +8,8 @@ import { requireOwner } from "@/lib/auth";
 import { avatarUrl, displayName, PROFILE_FIELD_LABELS, profileFieldValue, timeAgo } from "@/lib/portal/shared";
 import { createClient } from "@/lib/supabase/server";
 import { ReviewForm } from "./review-form";
+import { getViewerTimeZone } from "@/lib/portal/viewer-time";
+import { LiveRefresh } from "@/components/portal/live-refresh";
 
 export const metadata: Metadata = { title: "Persetujuan" };
 
@@ -18,10 +20,11 @@ const STATUS = {
 } as const;
 
 const PROFILE_SELECT =
-  "id, full_name, username, email, avatar_path, rank, birth_place, birth_date, phone, bio, last_seen_at, position:positions(name)";
+  "id, full_name, username, email, avatar_path, rank, gender, birth_place, birth_date, phone, bio, last_seen_at, position:positions(name)";
 
 export default async function ApprovalsPage() {
   const me = await requireOwner();
+  const tz = await getViewerTimeZone();
   const supabase = await createClient();
   const [{ data: pending }, { data: history }] = await Promise.all([
     supabase
@@ -42,6 +45,7 @@ export default async function ApprovalsPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
+      <LiveRefresh tables={["profile_change_requests"]} />
       <AdminHeading
         eyebrow="Khusus Founder & Co-Founder"
         title="Persetujuan perubahan profil"
@@ -75,7 +79,7 @@ export default async function ApprovalsPage() {
                       <span className="block truncate text-xs text-silver-500">{p.position?.name ?? "Pegawai"}</span>
                     </span>
                   </Link>
-                  <span className="text-xs text-silver-500">Diajukan {timeAgo(r.created_at, now)} lalu</span>
+                  <span className="text-xs text-silver-500">Diajukan {timeAgo(r.created_at, now, tz)} lalu</span>
                 </div>
                 <div className="space-y-4 p-5">
                   {r.note && (
@@ -156,7 +160,7 @@ export default async function ApprovalsPage() {
                   </span>
                   <span className="text-xs text-silver-500">
                     {r.reviewer?.full_name ? `${r.reviewer.full_name} · ` : ""}
-                    {timeAgo(r.reviewed_at ?? r.created_at, now)}
+                    {timeAgo(r.reviewed_at ?? r.created_at, now, tz)}
                   </span>
                 </li>
               );

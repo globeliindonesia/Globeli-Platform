@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
 import { getPortalPeople } from "@/lib/portal/people";
+import { getViewerPlace, getViewerTimeZone } from "@/lib/portal/viewer-time";
 import { avatarUrl, displayName } from "@/lib/portal/shared";
 import { createClient } from "@/lib/supabase/server";
 import { Sidebar } from "@/components/admin/sidebar";
@@ -10,6 +11,7 @@ import { BadgeProvider } from "@/components/portal/badges";
 import { PortalHeader } from "@/components/portal/header";
 import { IExternal } from "@/components/portal/icons";
 import { PortalProvider } from "@/components/portal/portal-context";
+import { TimeProvider } from "@/components/portal/time";
 
 export const metadata: Metadata = {
   title: { default: "Beranda", template: "%s · b'OrderLink Company Portal" },
@@ -19,7 +21,12 @@ export const metadata: Metadata = {
 export default async function PortalLayout({ children }: LayoutProps<"/admin">) {
   const staff = await requireStaff();
   const supabase = await createClient();
-  const [people, { data: counts }] = await Promise.all([getPortalPeople(), supabase.rpc("portal_unread_counts")]);
+  const [people, { data: counts }, tz, place] = await Promise.all([
+    getPortalPeople(),
+    supabase.rpc("portal_unread_counts"),
+    getViewerTimeZone(),
+    getViewerPlace(),
+  ]);
   const self = people.find((p) => p.id === staff.id);
   const me = {
     id: staff.id,
@@ -29,9 +36,12 @@ export default async function PortalLayout({ children }: LayoutProps<"/admin">) 
     code: staff.employee_code,
     avatar: avatarUrl(staff.avatar_path),
     position: staff.positionName,
+    positionId: staff.position_id,
     positionOrder: self?.positionOrder ?? 9999,
     rank: staff.rank,
     lastSeen: staff.last_seen_at,
+    gender: staff.gender,
+    timeZone: staff.timezone,
     isOwner: staff.isOwner,
   };
   const access = { isOwner: staff.isOwner, permissions: staff.permissions };
@@ -39,6 +49,7 @@ export default async function PortalLayout({ children }: LayoutProps<"/admin">) 
 
   return (
     <PortalProvider me={me} people={people}>
+      <TimeProvider initialTz={tz} savedTz={staff.timezone} place={place} serverNow={new Date().getTime()}>
       <BadgeProvider initial={initial}>
         <div className="surface-silver flex min-h-screen">
           <aside className="sticky top-0 hidden h-screen w-64 shrink-0 p-3 md:block">
@@ -77,6 +88,7 @@ export default async function PortalLayout({ children }: LayoutProps<"/admin">) 
           </div>
         </div>
       </BadgeProvider>
+      </TimeProvider>
     </PortalProvider>
   );
 }

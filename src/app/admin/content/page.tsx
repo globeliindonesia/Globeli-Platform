@@ -5,11 +5,13 @@ import { requirePermission } from "@/lib/auth";
 import { CONTENT, CONTENT_KEYS, CONTENT_PAGES } from "@/lib/content/schema";
 import { createClient } from "@/lib/supabase/server";
 import { formatEditedAt, staffNames } from "./names";
+import { getViewerTimeZone } from "@/lib/portal/viewer-time";
 
 export const metadata: Metadata = { title: "Konten" };
 
 export default async function ContentPage() {
   await requirePermission("content");
+  const tz = await getViewerTimeZone();
   const supabase = await createClient();
   const { data: rows, error } = await supabase.from("site_content").select("key, updated_at, updated_by");
   const saved = new Map((rows ?? []).map((r) => [r.key, r]));
@@ -45,7 +47,7 @@ export default async function ContentPage() {
                     <span className="mt-4 text-xs">
                       {row ? (
                         <span className="font-medium text-emerald-700">
-                          Diubah {formatEditedAt(row.updated_at)}
+                          Diubah {formatEditedAt(row.updated_at, tz)}
                           {row.updated_by && names.get(row.updated_by) ? ` oleh ${names.get(row.updated_by)}` : ""}
                         </span>
                       ) : (

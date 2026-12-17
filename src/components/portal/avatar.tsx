@@ -1,6 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- profile photos come from Supabase Storage at any size */
 import Link from "next/link";
-import { initials, isOnline } from "@/lib/portal/shared";
+import type { ReactNode } from "react";
+import { initials } from "@/lib/portal/shared";
+import { OnlineDot } from "./presence";
 
 const SIZES = {
   xs: "h-6 w-6 text-[10px]",
@@ -62,9 +64,7 @@ export function Avatar({
       ) : (
         inner
       )}
-      {showOnline && isOnline(person?.lastSeen) && (
-        <span className="absolute right-0 bottom-0 h-[28%] max-h-3.5 w-[28%] max-w-3.5 rounded-full bg-emerald-500 ring-2 ring-white" />
-      )}
+      {showOnline && person && <OnlineDot id={person.id} lastSeen={person.lastSeen} />}
     </span>
   );
 }
@@ -80,7 +80,7 @@ export function PersonName({
   person: { id: string; name: string; avatar: string | null; position: string | null; lastSeen?: string | null } | null;
   size?: "sm" | "md" | "lg";
   showAvatar?: boolean;
-  subtitle?: string | null;
+  subtitle?: ReactNode;
   link?: boolean;
 }) {
   const avatarSize = size === "sm" ? "sm" : size === "lg" ? "lg" : "md";

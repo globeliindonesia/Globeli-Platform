@@ -1,0 +1,44 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useEffect } from "react";
+import { channelTopic } from "@/lib/portal/shared";
+import { usePortal } from "./portal-context";
+
+type Table = "profiles" | "profile_change_requests" | "portal_posts";
+
+/**
+ * Re-renders a server page when rows it shows change (Supabase Realtime → router.refresh, debounced). Forms on the
+ * page keep their state; only server data is refreshed.
+ */
+export function LiveRefresh({ tables, filter }: { tables: Table[]; filter?: string }) {
+  const { supabase } = usePortal();
+  const router = useRouter();
+  const key = tables.join(",");
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const refresh = () => {
+      if (timer) clearTimeout(timer);
+      timer = setTimeout(() => router.refresh(), 700);
+    };
+    let channel = supabase.channel(channelTopic(`live-${key}`));
+    for (const table of key.split(",")) {
+      channel = channel.on("postgres_changes", { event: "*", schema: "public", table, ...(filter ? { filter } : {}) }, (payload) => {
+        // Last-active pings change every profile every two minutes; only real edits refresh the page.
+        if (table === "profiles" && payload.eventType === "UPDATE") {
+          const row = payload.new as { updated_at?: string; last_seen_at?: string | null };
+          if (row.updated_at && row.last_seen_at && Math.abs(new Date(row.updated_at).getTime() - new Date(row.last_seen_at).getTime()) < 2000) return;
+        }
+        refresh();
+      });
+    }
+    channel.subscribe();
+    return () => {
+      if (timer) clearTimeout(timer);
+      void supabase.removeChannel(channel);
+    };
+  }, [supabase, router, key, filter]);
+
+  return null;
+}

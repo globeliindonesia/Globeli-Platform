@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireOwner, requireStaff } from "@/lib/auth";
-import { normalizePhone, portalError } from "@/lib/portal/shared";
+import { isGender, normalizePhone, portalError } from "@/lib/portal/shared";
 import { createClient } from "@/lib/supabase/server";
 
 export type FormState = { ok?: boolean; error?: string; message?: string };
@@ -22,6 +22,8 @@ function done(isOwner: boolean, requestId: string | null): FormState {
 export async function requestProfileChange(_prev: FormState, fd: FormData): Promise<FormState> {
   const me = await requireStaff();
   const fullName = text(fd, "full_name").replace(/\s+/g, " ");
+  const genderRaw = text(fd, "gender");
+  const email = text(fd, "email").toLowerCase();
   const birthPlace = text(fd, "birth_place");
   const birthDate = text(fd, "birth_date");
   const phoneRaw = text(fd, "phone");
@@ -29,6 +31,8 @@ export async function requestProfileChange(_prev: FormState, fd: FormData): Prom
   const note = text(fd, "note");
 
   if (fullName.length < 2 || fullName.length > 120) return { error: "Nama lengkap 2–120 karakter." };
+  if (genderRaw && !isGender(genderRaw)) return { error: "Pilih jenis kelamin." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return { error: "Format email tidak valid." };
   if (birthPlace.length > 80) return { error: "Tempat lahir maksimal 80 karakter." };
   if (birthDate && !DATE.test(birthDate)) return { error: "Tanggal lahir tidak valid." };
   if (bio.length > 300) return { error: "Bio maksimal 300 karakter." };
@@ -38,7 +42,7 @@ export async function requestProfileChange(_prev: FormState, fd: FormData): Prom
 
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("portal_request_profile_change", {
-    p_changes: { full_name: fullName, birth_place: birthPlace, birth_date: birthDate, phone: phone ?? "", bio },
+    p_changes: { full_name: fullName, gender: genderRaw, email, birth_place: birthPlace, birth_date: birthDate, phone: phone ?? "", bio },
     p_note: note,
   });
   if (error) return { error: error.message === "no_changes" ? "Belum ada yang diubah." : portalError(error) };

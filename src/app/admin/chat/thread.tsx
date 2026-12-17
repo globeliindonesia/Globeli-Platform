@@ -29,10 +29,12 @@ import { MentionInput, RichBody, extractMentions, type MentionInputHandle } from
 import { Modal } from "@/components/portal/modal";
 import { Popover } from "@/components/portal/popover";
 import { usePortal } from "@/components/portal/portal-context";
+import { useIsOnline } from "@/components/portal/presence";
 import { ReactionChips, type Reaction } from "@/components/portal/reactions";
 
+import { ColleagueTime, useNow, useTimeZone } from "@/components/portal/time";
 import { useUploads } from "@/components/portal/use-uploads";
-import { channelTopic, formatTime, isOnline, portalError, timeAgo, type PortalPerson } from "@/lib/portal/shared";
+import { channelTopic, dayKey, formatTime, portalError, timeAgo, type PortalPerson } from "@/lib/portal/shared";
 import { STORY_BACKGROUNDS, STORY_SELECT, type Story } from "@/lib/portal/stories-shared";
 import type { PortalConversation, PortalConversationMember, PortalMessage } from "@/types/database";
 import { GroupAvatar } from "./group-avatar";
@@ -45,22 +47,17 @@ export type ChatConversation = Pick<PortalConversation, "id" | "kind" | "title" 
 const PAGE = 50;
 const RUN_GAP = 5 * 60 * 1000;
 
-function dayKey(iso: string) {
-  return new Date(iso).toDateString();
-}
-
-function dayLabel(iso: string) {
-  const d = new Date(iso);
-  const today = new Date();
-  const yesterday = new Date();
-  yesterday.setDate(today.getDate() - 1);
-  if (d.toDateString() === today.toDateString()) return "Hari ini";
-  if (d.toDateString() === yesterday.toDateString()) return "Kemarin";
-  return d.toLocaleDateString("id-ID", {
+/** "Hari ini", "Kemarin" or the full date, in the reader's time zone. */
+function dayLabel(iso: string, tz: string, now: number) {
+  const key = dayKey(iso, tz);
+  if (key === dayKey(now, tz)) return "Hari ini";
+  if (key === dayKey(now - 86_400_000, tz)) return "Kemarin";
+  return new Date(iso).toLocaleDateString("id-ID", {
+    timeZone: tz,
     weekday: "long",
     day: "numeric",
     month: "long",
-    ...(d.getFullYear() === today.getFullYear() ? {} : { year: "numeric" }),
+    ...(key.slice(0, 4) === dayKey(now, tz).slice(0, 4) ? {} : { year: "numeric" }),
   });
 }
 
@@ -144,6 +141,7 @@ type RowProps = {
 };
 
 function MessageRow(props: RowProps) {
+  const tz = useTimeZone();
   const { m, mine, isGroup, first, last, sender, reply, replySender, story, reactions, receipt, highlight } = props;
   const { me } = usePortal();
   const reactBtn = useRef<HTMLButtonElement>(null);
@@ -186,7 +184,7 @@ function MessageRow(props: RowProps) {
   const meta = (
     <span className={`inline-flex items-center gap-1 text-[10.5px] ${mine ? "text-white/55" : "text-silver-500"}`}>
       {m.edited_at && !deleted && <span>diedit</span>}
-      <span>{formatTime(m.created_at)}</span>
+      <span>{formatTime(m.created_at, tz)}</span>
       {mine && !deleted && <ReceiptIcon state={receipt} />}
     </span>
   );
@@ -255,13 +253,13 @@ function MessageRow(props: RowProps) {
               <p className="flex items-center gap-1.5 px-3.5 py-2 text-[13px] italic">
                 <ITrash className="h-3.5 w-3.5" />
                 {mine ? "Anda menghapus pesan ini" : "Pesan dihapus"}
-                <span className="ml-1 text-[10.5px] not-italic text-silver-400">{formatTime(m.created_at)}</span>
+                <span className="ml-1 text-[10.5px] not-italic text-silver-400">{formatTime(m.created_at, tz)}</span>
               </p>
             ) : bigEmoji ? (
               <div className="flex flex-col items-end">
                 <span className="text-[44px] leading-tight">{m.body}</span>
                 <span className="rounded-full bg-white/80 px-1.5 text-[10.5px] text-silver-500 shadow-sm">
-                  {formatTime(m.created_at)}
+                  {formatTime(m.created_at, tz)}
                   {mine && (
                     <span className="ml-1 inline-flex align-[-2px] text-silver-500">
                       <ReceiptIcon state={receipt} />
@@ -469,6 +467,9 @@ function MenuItems({
 
 export function ChatThread({ conversationId, onActivity }: { conversationId: string; onActivity: () => void }) {
   const { supabase, me, person } = usePortal();
+  const tz = useTimeZone();
+  const now = useNow(60_000);
+  const online = useIsOnline();
   const [conv, setConv] = useState<ChatConversation | null | undefined>(undefined);
   const [members, setMembers] = useState<ChatMember[]>([]);
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -724,7 +725,7 @@ export function ChatThread({ conversationId, onActivity }: { conversationId: str
 
     const timers = typingTimers.current;
     const typingCh = supabase
-      .channel(`typing-${conversationId}`)
+      .channel(`portal:chat:${conversationId}`, { config: { private: true } })
       .on("broadcast", { event: "typing" }, ({ payload }) => {
         const id = (payload as { user?: string }).user;
         if (!id || id === me.id) return;
@@ -968,14 +969,22 @@ export function ChatThread({ conversationId, onActivity }: { conversationId: str
       .map((p) => firstName(p))
       .join(", ")}${members.length > 4 ? ", …" : ""}`
   ) : other ? (
-    isOnline(other.lastSeen) ? (
-      <span className="inline-flex items-center gap-1.5">
-        <span className="h-2 w-2 rounded-full bg-emerald-500" />
-        Online
-      </span>
-    ) : (
-      `${other.position ?? "Pegawai"}${other.lastSeen ? ` · aktif ${timeAgo(other.lastSeen)}` : ""}`
-    )
+    <span className="inline-flex flex-wrap items-center gap-x-1.5">
+      {online(other.id, other.lastSeen) ? (
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          Online
+        </span>
+      ) : (
+        `${other.position ?? "Pegawai"}${other.lastSeen ? ` · aktif ${timeAgo(other.lastSeen, now, tz)}` : ""}`
+      )}
+      {other.timeZone && other.timeZone !== tz && (
+        <>
+          <span aria-hidden>·</span>
+          <ColleagueTime tz={other.timeZone} compact />
+        </>
+      )}
+    </span>
   ) : (
     ""
   );
@@ -1062,13 +1071,13 @@ export function ChatThread({ conversationId, onActivity }: { conversationId: str
           {textMessages.map((m, i) => {
             const prev = textMessages[i - 1];
             const next = textMessages[i + 1];
-            const newDay = !prev || dayKey(prev.created_at) !== dayKey(m.created_at);
+            const newDay = !prev || dayKey(prev.created_at, tz) !== dayKey(m.created_at, tz);
             const sameRun = (a?: Msg, b?: Msg) =>
               Boolean(a && b) &&
               a!.kind === "text" &&
               b!.kind === "text" &&
               a!.sender_id === b!.sender_id &&
-              dayKey(a!.created_at) === dayKey(b!.created_at) &&
+              dayKey(a!.created_at, tz) === dayKey(b!.created_at, tz) &&
               Math.abs(new Date(b!.created_at).getTime() - new Date(a!.created_at).getTime()) < RUN_GAP &&
               !b!.story_id;
             const first = !sameRun(prev, m);
@@ -1087,7 +1096,7 @@ export function ChatThread({ conversationId, onActivity }: { conversationId: str
                 {newDay && (
                   <div className="sticky top-1 z-[2] my-4 flex justify-center">
                     <span className="rounded-full bg-white/90 px-3 py-1 text-[11px] font-semibold text-silver-600 shadow-sm ring-1 ring-silver-200 backdrop-blur">
-                      {dayLabel(m.created_at)}
+                      {dayLabel(m.created_at, tz, now)}
                     </span>
                   </div>
                 )}

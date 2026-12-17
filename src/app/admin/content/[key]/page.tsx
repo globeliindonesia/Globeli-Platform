@@ -8,11 +8,13 @@ import { CONTENT, isContentKey, mergeContent } from "@/lib/content/schema";
 import { createClient } from "@/lib/supabase/server";
 import { formatEditedAt, staffNames } from "../names";
 import { ContentEditor } from "./editor";
+import { getViewerTimeZone } from "@/lib/portal/viewer-time";
 
 export const metadata: Metadata = { title: "Ubah konten" };
 
 export default async function ContentSectionPage({ params }: PageProps<"/admin/content/[key]">) {
   await requirePermission("content");
+  const tz = await getViewerTimeZone();
   const { key } = await params;
   if (!isContentKey(key)) notFound();
   const def = CONTENT[key];
@@ -50,13 +52,13 @@ export default async function ContentSectionPage({ params }: PageProps<"/admin/c
         tokenValues={tokens}
         status={
           row
-            ? `Terakhir diubah ${formatEditedAt(row.updated_at)}${who(row.updated_by) ? ` oleh ${who(row.updated_by)}` : ""}.`
+            ? `Terakhir diubah ${formatEditedAt(row.updated_at, tz)}${who(row.updated_by) ? ` oleh ${who(row.updated_by)}` : ""}.`
             : "Masih memakai teks bawaan."
         }
         isCustom={Boolean(row)}
         history={(history ?? []).map((h) => ({
           id: h.id,
-          label: `${formatEditedAt(h.saved_at)}${who(h.saved_by) ? ` · ${who(h.saved_by)}` : ""}`,
+          label: `${formatEditedAt(h.saved_at, tz)}${who(h.saved_by) ? ` · ${who(h.saved_by)}` : ""}`,
         }))}
       />
     </div>

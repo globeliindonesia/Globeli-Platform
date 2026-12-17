@@ -906,6 +906,43 @@ export type Database = {
           },
         ]
       }
+      portal_poll_votes: {
+        Row: {
+          choice: number
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          choice: number
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          choice?: number
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_poll_votes_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "portal_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_poll_votes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       portal_post_comments: {
         Row: {
           attachments: NonNullable<Json>
@@ -1005,14 +1042,85 @@ export type Database = {
           },
         ]
       }
+      portal_post_saves: {
+        Row: {
+          created_at: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_post_saves_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "portal_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_post_saves_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_post_views: {
+        Row: {
+          post_id: string
+          seen_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          post_id: string
+          seen_at?: string
+          user_id: string
+        }
+        Update: {
+          post_id?: string
+          seen_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_post_views_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "portal_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_post_views_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       portal_posts: {
         Row: {
           attachments: NonNullable<Json>
           author_id: string
+          background: number | null
           body: string
           created_at: string
           edited_at: string | null
+          extra: NonNullable<Json>
           id: string
+          kind: "post" | "announcement" | "poll" | "kudos"
           mentions: string[]
           pinned_at: string | null
           tagged: string[]
@@ -1022,10 +1130,13 @@ export type Database = {
         Insert: {
           attachments?: NonNullable<Json>
           author_id: string
+          background?: number | null
           body?: string
           created_at?: string
           edited_at?: string | null
+          extra?: NonNullable<Json>
           id?: string
+          kind?: "post" | "announcement" | "poll" | "kudos"
           mentions?: string[]
           pinned_at?: string | null
           tagged?: string[]
@@ -1034,10 +1145,13 @@ export type Database = {
         Update: {
           attachments?: NonNullable<Json>
           author_id?: string
+          background?: number | null
           body?: string
           created_at?: string
           edited_at?: string | null
+          extra?: NonNullable<Json>
           id?: string
+          kind?: "post" | "announcement" | "poll" | "kudos"
           mentions?: string[]
           pinned_at?: string | null
           tagged?: string[]
@@ -1225,6 +1339,7 @@ export type Database = {
           email: string | null
           employee_code: string | null
           full_name: string | null
+          gender: "male" | "female" | null
           id: string
           is_active: boolean
           is_owner: boolean
@@ -1238,6 +1353,7 @@ export type Database = {
           rank: Database["public"]["Enums"]["portal_rank"]
           role: Database["public"]["Enums"]["app_role"]
           staff_role_id: string | null
+          timezone: string | null
           updated_at: string
           username: string | null
         }
@@ -1251,6 +1367,7 @@ export type Database = {
           email?: string | null
           employee_code?: string | null
           full_name?: string | null
+          gender?: "male" | "female" | null
           id: string
           is_active?: boolean
           is_owner?: boolean
@@ -1264,6 +1381,7 @@ export type Database = {
           rank?: Database["public"]["Enums"]["portal_rank"]
           role?: Database["public"]["Enums"]["app_role"]
           staff_role_id?: string | null
+          timezone?: string | null
           updated_at?: string
           username?: string | null
         }
@@ -1276,6 +1394,7 @@ export type Database = {
           email?: string | null
           employee_code?: string | null
           full_name?: string | null
+          gender?: "male" | "female" | null
           id?: string
           is_active?: boolean
           is_owner?: boolean
@@ -1289,6 +1408,7 @@ export type Database = {
           rank?: Database["public"]["Enums"]["portal_rank"]
           role?: Database["public"]["Enums"]["app_role"]
           staff_role_id?: string | null
+          timezone?: string | null
           updated_at?: string
           username?: string | null
         }
@@ -2051,6 +2171,7 @@ export type Database = {
           p_email: string
           p_employee_code: string
           p_full_name: string
+          p_gender: string
           p_join_date: string
           p_password: string
           p_permissions_override: string[]
@@ -2072,6 +2193,7 @@ export type Database = {
         Returns: string
       }
       portal_mark_read: { Args: { p_conversation: string }; Returns: undefined }
+      portal_mark_seen: { Args: { p_posts: string[] }; Returns: undefined }
       portal_open_direct: { Args: { p_other: string }; Returns: string }
       portal_pin_post: {
         Args: { p_pinned: boolean; p_post: string }
@@ -2105,6 +2227,7 @@ export type Database = {
           p_email: string
           p_employee_code: string
           p_full_name: string
+          p_gender: string
           p_id: string
           p_join_date: string
           p_permissions_override: string[]
@@ -2131,6 +2254,7 @@ export type Database = {
         Args: { p_id: string; p_password: string }
         Returns: undefined
       }
+      portal_set_timezone: { Args: { p_timezone: string }; Returns: undefined }
       portal_set_rank: {
         Args: {
           p_id: string
@@ -2139,6 +2263,10 @@ export type Database = {
         Returns: undefined
       }
       portal_touch: { Args: Record<PropertyKey, never>; Returns: undefined }
+      portal_vote: {
+        Args: { p_choices: number[]; p_post: string }
+        Returns: undefined
+      }
       portal_unread_counts: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2241,6 +2369,9 @@ export type Position = PublicSchema["Tables"]["positions"]["Row"];
 export type ProfileChangeRequest = PublicSchema["Tables"]["profile_change_requests"]["Row"];
 export type PortalPost = PublicSchema["Tables"]["portal_posts"]["Row"];
 export type PortalComment = PublicSchema["Tables"]["portal_post_comments"]["Row"];
+export type PortalPostKind = PortalPost["kind"];
+export type PortalPollVote = PublicSchema["Tables"]["portal_poll_votes"]["Row"];
+export type Gender = NonNullable<Profile["gender"]>;
 export type PortalStory = PublicSchema["Tables"]["portal_stories"]["Row"];
 export type PortalStoryView = PublicSchema["Tables"]["portal_story_views"]["Row"];
 export type PortalConversation = PublicSchema["Tables"]["portal_conversations"]["Row"];
