@@ -7,10 +7,10 @@ export default function NoAccessPage() {
   return (
     <main className="surface-silver flex min-h-screen items-center justify-center px-4">
       <div className="card-float page-enter max-w-sm rounded-[28px] p-8 text-center">
-        <h1 className="text-xl font-bold text-ink-900">Belum ada akses</h1>
+        <h1 className="text-xl font-bold text-ink-900">Akun tidak bisa dipakai</h1>
         <p className="mt-2 text-sm leading-relaxed text-silver-600">
-          Akun Anda sudah terdaftar, tetapi belum diberi role, aksesnya dicabut, atau emailnya bukan email perusahaan.
-          Minta pemilik akun master mengaturnya di CMS → Staf &amp; akses.
+          Akun Anda dinonaktifkan atau emailnya bukan email perusahaan. Hubungi Founder / Co-Founder untuk mengaktifkannya
+          lagi di Company Portal → Akun &amp; akses.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <form action={signOut}>

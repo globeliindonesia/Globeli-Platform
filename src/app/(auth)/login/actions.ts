@@ -4,45 +4,56 @@ import { redirect } from "next/navigation";
 import { emailMatchesDomain } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-export type LoginState = { error?: string; email?: string };
+export type LoginState = { error?: string; login?: string };
 
 function safeNext(value: FormDataEntryValue | null): string {
   const next = typeof value === "string" ? value : "";
-  // Only allow internal admin paths, never an external URL.
+  // Only allow internal portal paths, never an external URL.
   return next.startsWith("/admin") && !next.startsWith("//") ? next : "/admin";
 }
 
-export async function signIn(
-  _prev: LoginState,
-  formData: FormData,
-): Promise<LoginState> {
-  const email = String(formData.get("email") ?? "").trim();
+/**
+ * Company Portal sign-in with username OR email + password. portal_login_email() checks the password (with a
+ * 5-tries lockout) and returns the account email; Supabase Auth then starts the session with that email.
+ */
+export async function signIn(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  const login = String(formData.get("login") ?? "").trim().toLowerCase().slice(0, 200);
   const password = String(formData.get("password") ?? "");
 
-  if (!email || !password) {
-    return { error: "Email dan password wajib diisi.", email };
-  }
+  if (!login || !password) return { error: "Username / email dan password wajib diisi.", login };
 
   const supabase = await createClient();
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data: email, error: lookupError } = await supabase.rpc("portal_login_email", { p_login: login, p_password: password });
+  if (lookupError?.message === "locked") {
+    return { error: "Terlalu banyak percobaan. Coba lagi 15 menit lagi.", login };
+  }
+  if (lookupError) {
+    console.error("portal_login_email failed", lookupError.message);
+    return { error: "Gagal masuk. Coba lagi sebentar lagi.", login };
+  }
+  if (!email) return { error: "Username / email atau password salah.", login };
 
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error || !data.user) {
-    return { error: "Email atau password salah.", email };
+    return {
+      error: error?.code === "user_banned" ? "Akun ini dinonaktifkan. Hubungi Founder / Co-Founder." : "Username / email atau password salah.",
+      login,
+    };
   }
 
-  // Only CMS accounts, and (when the owner set one) only company emails; master accounts are exempt.
+  // Only portal accounts, and (when pimpinan set one) only company emails; founder / co-founders are exempt.
   const [{ data: profile }, { data: access }] = await Promise.all([
-    supabase.from("profiles").select("email, is_owner").eq("id", data.user.id).maybeSingle(),
+    supabase.from("profiles").select("email, is_owner, is_active").eq("id", data.user.id).maybeSingle(),
     supabase.from("access_settings").select("staff_email_domain").eq("id", 1).maybeSingle(),
   ]);
-  if (!profile) {
+  if (!profile || !profile.is_active) {
     await supabase.auth.signOut();
-    return { error: "Akun ini bukan akun tim.", email };
+    return { error: profile ? "Akun ini dinonaktifkan." : "Akun ini bukan akun pegawai.", login };
   }
   const domain = access?.staff_email_domain ?? null;
   if (!profile.is_owner && !emailMatchesDomain(profile.email, domain)) {
     await supabase.auth.signOut();
-    return { error: `Gunakan email perusahaan (@${domain}).`, email };
+    return { error: `Gunakan email perusahaan (@${domain}).`, login };
   }
 
   redirect(safeNext(formData.get("next")));

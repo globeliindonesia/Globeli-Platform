@@ -1,0 +1,448 @@
+"use client";
+
+/* eslint-disable @next/next/no-img-element -- files come from Supabase Storage (signed URLs) and GIPHY */
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
+import { formatBytes, MAX_UPLOAD_BYTES, PORTAL_MEDIA_BUCKET } from "@/lib/portal/shared";
+import { IChevronLeft, IChevronRight, IDownload, IFile, IPlay, IX } from "./icons";
+import { usePortal } from "./portal-context";
+
+/** One file in a post, comment, message or story (stored as JSON in the row). */
+export type Attachment = {
+  kind: "image" | "video" | "file" | "gif";
+  path?: string;
+  url?: string;
+  name?: string;
+  size?: number;
+  mime?: string;
+  w?: number;
+  h?: number;
+};
+
+type Supabase = ReturnType<typeof usePortal>["supabase"];
+
+export function parseAttachments(value: unknown): Attachment[] {
+  return Array.isArray(value) ? (value.filter((a) => a && typeof a === "object" && "kind" in a) as Attachment[]) : [];
+}
+
+// Signed URLs ---------------------------------------------------------------------------------------------------
+// Private bucket: every file is shown through a 1-hour signed URL, shared by every component on the page.
+
+const urls = new Map<string, { url: string; at: number }>();
+const listeners = new Set<() => void>();
+let queue = new Set<string>();
+let timer: ReturnType<typeof setTimeout> | null = null;
+const inflight = new Set<string>();
+const TTL = 3600;
+
+function notify() {
+  for (const l of listeners) l();
+}
+
+function requestUrl(supabase: Supabase, path: string) {
+  const cached = urls.get(path);
+  if ((cached && Date.now() - cached.at < (TTL - 300) * 1000) || inflight.has(path)) return;
+  queue.add(path);
+  if (timer) return;
+  timer = setTimeout(async () => {
+    const batch = [...queue];
+    queue = new Set();
+    timer = null;
+    batch.forEach((p) => inflight.add(p));
+    const { data } = await supabase.storage.from(PORTAL_MEDIA_BUCKET).createSignedUrls(batch, TTL);
+    const now = Date.now();
+    for (const item of data ?? []) if (item.path && item.signedUrl) urls.set(item.path, { url: item.signedUrl, at: now });
+    batch.forEach((p) => inflight.delete(p));
+    notify();
+  }, 30);
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** Signed URL of a portal-media path (null while loading). GIPHY attachments carry their own URL. */
+export function useMediaUrl(item: { path?: string; url?: string } | null | undefined): string | null {
+  const { supabase } = usePortal();
+  const path = item?.path;
+  useEffect(() => {
+    if (path) requestUrl(supabase, path);
+  }, [path, supabase]);
+  const signed = useSyncExternalStore(
+    subscribe,
+    () => (path ? (urls.get(path)?.url ?? null) : null),
+    () => null,
+  );
+  return item?.url ?? signed;
+}
+
+/** Puts a freshly uploaded file's local preview in the cache so it shows without a round trip. */
+export function primeMediaUrl(path: string, url: string) {
+  urls.set(path, { url, at: Date.now() - (TTL - 600) * 1000 });
+  notify();
+}
+
+// Upload --------------------------------------------------------------------------------------------------------
+
+function extension(name: string, mime: string) {
+  const fromName = name.split(".").pop()?.toLowerCase() ?? "";
+  if (/^[a-z0-9]{1,8}$/.test(fromName) && fromName !== name.toLowerCase()) return fromName;
+  return mime.split("/")[1]?.replace(/[^a-z0-9]/g, "").slice(0, 8) || "bin";
+}
+
+async function imageSize(src: string): Promise<{ w: number; h: number; img: HTMLImageElement }> {
+  const img = new Image();
+  img.src = src;
+  await img.decode();
+  return { w: img.naturalWidth, h: img.naturalHeight, img };
+}
+
+/** Large photos are scaled to 2048 px and saved as WebP; GIFs, videos and documents are uploaded as they are. */
+async function prepare(file: File): Promise<{ blob: Blob; mime: string; ext: string; w?: number; h?: number }> {
+  const mime = file.type || "application/octet-stream";
+  if (/^image\/(jpeg|png|webp|heic|heif)$/.test(mime)) {
+    const local = URL.createObjectURL(file);
+    try {
+      const { w, h, img } = await imageSize(local);
+      const scale = Math.min(1, 2048 / Math.max(w, h));
+      if (scale === 1 && file.size < 1.5 * 1024 * 1024 && mime !== "image/heic" && mime !== "image/heif") {
+        return { blob: file, mime, ext: extension(file.name, mime), w, h };
+      }
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.85));
+      if (blob) return { blob, mime: "image/webp", ext: "webp", w: canvas.width, h: canvas.height };
+    } catch {
+      // Not decodable here (e.g. HEIC on some browsers): upload the original.
+    } finally {
+      URL.revokeObjectURL(local);
+    }
+  }
+  if (mime === "image/gif") {
+    const local = URL.createObjectURL(file);
+    try {
+      const { w, h } = await imageSize(local);
+      return { blob: file, mime, ext: "gif", w, h };
+    } catch {
+      return { blob: file, mime, ext: "gif" };
+    } finally {
+      URL.revokeObjectURL(local);
+    }
+  }
+  return { blob: file, mime, ext: extension(file.name, mime) };
+}
+
+export function kindOf(file: File): Attachment["kind"] {
+  if (file.type.startsWith("image/")) return "image";
+  if (file.type.startsWith("video/")) return "video";
+  return "file";
+}
+
+/** Uploads to portal-media under `prefix` (feed/<me>/, stories/<me>/, chat/<conversation>/<me>/). */
+export async function uploadMedia(
+  supabase: Supabase,
+  prefix: string,
+  file: File,
+  kind: Attachment["kind"] = kindOf(file),
+): Promise<Attachment> {
+  if (file.size > MAX_UPLOAD_BYTES) throw new Error(`${file.name} lebih dari ${formatBytes(MAX_UPLOAD_BYTES)}.`);
+  const { blob, mime, ext, w, h } = await prepare(file);
+  const path = `${prefix}${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
+  const { error } = await supabase.storage
+    .from(PORTAL_MEDIA_BUCKET)
+    .upload(path, blob, { contentType: mime, cacheControl: "31536000", upsert: false });
+  if (error) throw new Error(`${file.name} gagal diunggah.`);
+  if (kind === "image" || kind === "gif" || kind === "video") primeMediaUrl(path, URL.createObjectURL(blob));
+  return {
+    kind,
+    path,
+    name: file.name.slice(0, 200),
+    size: blob.size,
+    mime,
+    ...(w && h ? { w, h } : {}),
+  };
+}
+
+export async function removeMedia(supabase: Supabase, items: Attachment[]) {
+  const paths = items.map((a) => a.path).filter((p): p is string => Boolean(p));
+  if (paths.length) await supabase.storage.from(PORTAL_MEDIA_BUCKET).remove(paths);
+}
+
+// Display -------------------------------------------------------------------------------------------------------
+
+function MediaImage({
+  item,
+  className,
+  onClick,
+  ratio,
+}: {
+  item: Attachment;
+  className?: string;
+  onClick?: () => void;
+  ratio?: number;
+}) {
+  const src = useMediaUrl(item);
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={ratio ? { aspectRatio: ratio } : undefined}
+      className={`relative block overflow-hidden bg-silver-100 ${className ?? ""}`}
+    >
+      {src ? (
+        <img src={src} alt={item.name ?? "Foto"} className="h-full w-full object-cover" loading="lazy" />
+      ) : (
+        <span className="absolute inset-0 animate-pulse bg-silver-200" />
+      )}
+      {item.kind === "gif" && (
+        <span className="absolute bottom-2 left-2 rounded bg-black/60 px-1.5 py-0.5 text-[10px] font-bold text-white">GIF</span>
+      )}
+    </button>
+  );
+}
+
+export function MediaVideo({ item, className = "" }: { item: Attachment; className?: string }) {
+  const src = useMediaUrl(item);
+  if (!src) return <div className={`aspect-video animate-pulse rounded-2xl bg-silver-200 ${className}`} />;
+  return (
+    <video
+      src={src}
+      controls
+      playsInline
+      preload="metadata"
+      className={`max-h-[560px] w-full rounded-2xl bg-ink-900 ${className}`}
+    />
+  );
+}
+
+export function FileChip({ item, dark = false }: { item: Attachment; dark?: boolean }) {
+  const src = useMediaUrl(item);
+  const ext = (item.name?.split(".").pop() ?? "file").slice(0, 4).toUpperCase();
+  const download = src ? `${src}${src.includes("?") ? "&" : "?"}download=${encodeURIComponent(item.name ?? "file")}` : undefined;
+  return (
+    <div
+      className={`flex max-w-full items-center gap-3 rounded-2xl px-3 py-2.5 ${
+        dark ? "bg-white/10 ring-1 ring-white/15" : "bg-white ring-1 ring-silver-200"
+      }`}
+    >
+      <span className="relative flex h-10 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+        <IFile className="h-5 w-5" />
+        <span className="absolute -bottom-1 rounded bg-brand-600 px-1 text-[8px] font-bold text-white">{ext}</span>
+      </span>
+      <a href={src ?? undefined} target="_blank" rel="noreferrer" className="min-w-0 flex-1">
+        <span className={`block truncate text-sm font-semibold ${dark ? "text-white" : "text-ink-900"}`}>{item.name ?? "Dokumen"}</span>
+        <span className={`block text-xs ${dark ? "text-white/60" : "text-silver-500"}`}>{formatBytes(item.size)}</span>
+      </a>
+      <a
+        href={download}
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${
+          dark ? "text-white hover:bg-white/15" : "text-ink-800 hover:bg-silver-100"
+        }`}
+        aria-label="Unduh"
+      >
+        <IDownload className="h-4 w-4" />
+      </a>
+    </div>
+  );
+}
+
+/** Photos / GIFs in a grid (click = lightbox), videos with controls, documents as chips. */
+export function AttachmentGallery({ items, compact = false, dark = false }: { items: Attachment[]; compact?: boolean; dark?: boolean }) {
+  const [open, setOpen] = useState<number | null>(null);
+  const visual = items.filter((a) => a.kind === "image" || a.kind === "gif");
+  const videos = items.filter((a) => a.kind === "video");
+  const files = items.filter((a) => a.kind === "file");
+  if (items.length === 0) return null;
+
+  const shown = visual.slice(0, 4);
+  const extra = visual.length - shown.length;
+  const single = visual.length === 1 ? visual[0] : null;
+  const ratio = single?.w && single?.h ? Math.min(Math.max(single.w / single.h, 0.6), 2) : 4 / 3;
+
+  return (
+    <div className="space-y-2">
+      {single && (
+        <MediaImage
+          item={single}
+          onClick={() => setOpen(0)}
+          ratio={ratio}
+          className={`w-full rounded-2xl ${compact ? "max-h-64 max-w-xs" : "max-h-[560px]"}`}
+        />
+      )}
+      {visual.length > 1 && (
+        <div className={`grid gap-1 overflow-hidden rounded-2xl ${compact ? "max-w-sm" : ""} grid-cols-2`}>
+          {shown.map((a, i) => (
+            <div key={a.path ?? a.url ?? i} className={`relative ${visual.length === 3 && i === 0 ? "row-span-2" : ""}`}>
+              <MediaImage item={a} onClick={() => setOpen(i)} className="aspect-square h-full w-full" />
+              {i === shown.length - 1 && extra > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setOpen(i)}
+                  className="absolute inset-0 flex items-center justify-center bg-black/50 text-2xl font-bold text-white"
+                >
+                  +{extra}
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+      {videos.map((v, i) => (
+        <MediaVideo key={v.path ?? i} item={v} className={compact ? "max-w-sm" : ""} />
+      ))}
+      {files.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {files.map((f, i) => (
+            <FileChip key={f.path ?? i} item={f} dark={dark} />
+          ))}
+        </div>
+      )}
+      {open !== null && <Lightbox items={visual} start={open} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+function LightboxImage({ item }: { item: Attachment }) {
+  const src = useMediaUrl(item);
+  if (src && item.kind === "video") {
+    return <video src={src} controls autoPlay playsInline className="max-h-[86vh] max-w-[92vw] rounded-lg bg-black shadow-2xl" />;
+  }
+  return src ? (
+    <img src={src} alt={item.name ?? "Foto"} className="max-h-[86vh] max-w-[92vw] rounded-lg object-contain shadow-2xl" />
+  ) : (
+    <span className="h-10 w-10 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+  );
+}
+
+export function Lightbox({ items, start, onClose }: { items: Attachment[]; start: number; onClose: () => void }) {
+  const [index, setIndex] = useState(start);
+  const go = useCallback((d: number) => setIndex((i) => (i + d + items.length) % items.length), [items.length]);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowRight") go(1);
+      if (e.key === "ArrowLeft") go(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.style.overflow = "";
+    };
+  }, [go, onClose]);
+  const item = items[index];
+  if (!item) return null;
+
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-ink-900/95 backdrop-blur" onClick={onClose}>
+      <div className="absolute top-4 right-4 flex gap-2" onClick={(e) => e.stopPropagation()}>
+        <LightboxDownload item={item} />
+        <button
+          type="button"
+          onClick={onClose}
+          className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
+          aria-label="Tutup"
+        >
+          <IX className="h-5 w-5" />
+        </button>
+      </div>
+      {items.length > 1 && (
+        <>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              go(-1);
+            }}
+            className="absolute left-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
+            aria-label="Sebelumnya"
+          >
+            <IChevronLeft className="h-6 w-6" />
+          </button>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              go(1);
+            }}
+            className="absolute right-4 flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
+            aria-label="Berikutnya"
+          >
+            <IChevronRight className="h-6 w-6" />
+          </button>
+          <span className="absolute bottom-5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-white">
+            {index + 1} / {items.length}
+          </span>
+        </>
+      )}
+      <div onClick={(e) => e.stopPropagation()}>
+        <LightboxImage item={item} />
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
+function LightboxDownload({ item }: { item: Attachment }) {
+  const src = useMediaUrl(item);
+  if (!src || !item.path) return null;
+  return (
+    <a
+      href={`${src}&download=${encodeURIComponent(item.name ?? "foto")}`}
+      className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white hover:bg-white/20"
+      aria-label="Unduh"
+    >
+      <IDownload className="h-5 w-5" />
+    </a>
+  );
+}
+
+/** Small preview tile for a file waiting to be sent (composer). */
+export function PendingTile({
+  file,
+  preview,
+  busy,
+  error,
+  onRemove,
+}: {
+  file: { name: string; kind: Attachment["kind"]; size: number };
+  preview: string | null;
+  busy: boolean;
+  error?: string;
+  onRemove: () => void;
+}) {
+  return (
+    <div className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl bg-silver-100 ring-1 ring-silver-200">
+      {preview && (file.kind === "image" || file.kind === "gif") ? (
+        <img src={preview} alt={file.name} className="h-full w-full object-cover" />
+      ) : preview && file.kind === "video" ? (
+        <>
+          <video src={preview} muted className="h-full w-full object-cover" />
+          <IPlay className="absolute inset-0 m-auto h-6 w-6 text-white drop-shadow" />
+        </>
+      ) : (
+        <span className="flex h-full w-full flex-col items-center justify-center gap-1 p-1.5 text-center">
+          <IFile className="h-5 w-5 text-brand-600" />
+          <span className="line-clamp-2 text-[10px] leading-tight text-ink-800">{file.name}</span>
+        </span>
+      )}
+      {busy && (
+        <span className="absolute inset-0 flex items-center justify-center bg-white/60">
+          <span className="h-6 w-6 animate-spin rounded-full border-2 border-silver-300 border-t-brand-600" />
+        </span>
+      )}
+      {error && <span className="absolute inset-x-0 bottom-0 bg-red-600 px-1 text-center text-[9px] font-semibold text-white">Gagal</span>}
+      <button
+        type="button"
+        onClick={onRemove}
+        className="absolute top-1 right-1 flex h-6 w-6 items-center justify-center rounded-full bg-ink-900/80 text-white opacity-90 transition hover:bg-ink-900"
+        aria-label="Hapus lampiran"
+      >
+        <IX className="h-3.5 w-3.5" />
+      </button>
+    </div>
+  );
+}

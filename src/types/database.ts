@@ -7,1160 +7,2191 @@ export type Json =
   | boolean
   | null
   | { [key: string]: Json | undefined }
-  | Json[];
+  | Json[]
 
 export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "17.1";
-  };
+    PostgrestVersion: "17.1"
+  }
   public: {
     Tables: {
       access_settings: {
-        Row: { created_at: string; id: number; staff_email_domain: string | null; updated_at: string };
-        Insert: { created_at?: string; id?: number; staff_email_domain?: string | null; updated_at?: string };
-        Update: { created_at?: string; id?: number; staff_email_domain?: string | null; updated_at?: string };
-        Relationships: [];
-      };
+        Row: {
+          created_at: string
+          id: number
+          staff_email_domain: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: number
+          staff_email_domain?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          staff_email_domain?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       countries: {
         Row: {
-          code: string;
-          created_at: string;
-          currency: string;
-          is_active: boolean;
-          name: string;
-          sort_order: number;
-          updated_at: string;
-        };
+          code: string
+          created_at: string
+          currency: string
+          is_active: boolean
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
         Insert: {
-          code: string;
-          created_at?: string;
-          currency: string;
-          is_active?: boolean;
-          name: string;
-          sort_order?: number;
-          updated_at?: string;
-        };
+          code: string
+          created_at?: string
+          currency: string
+          is_active?: boolean
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
         Update: {
-          code?: string;
-          created_at?: string;
-          currency?: string;
-          is_active?: boolean;
-          name?: string;
-          sort_order?: number;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
+          code?: string
+          created_at?: string
+          currency?: string
+          is_active?: boolean
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       customer_addresses: {
         Row: {
-          address: string;
-          address_line2: string | null;
-          city: string | null;
-          country_code: string;
-          created_at: string;
-          customer_id: string;
-          district: string | null;
-          id: string;
-          is_default: boolean;
-          label: string;
-          postal_code: string;
-          province: string | null;
-          recipient_name: string;
-          updated_at: string;
-        };
+          address: string
+          address_line2: string | null
+          city: string | null
+          country_code: string
+          created_at: string
+          customer_id: string
+          district: string | null
+          id: string
+          is_default: boolean
+          label: string
+          postal_code: string
+          province: string | null
+          recipient_name: string
+          updated_at: string
+        }
+        ComputedFields: never
         Insert: {
-          address: string;
-          address_line2?: string | null;
-          city?: string | null;
-          country_code: string;
-          created_at?: string;
-          customer_id: string;
-          district?: string | null;
-          id?: string;
-          is_default?: boolean;
-          label: string;
-          postal_code: string;
-          province?: string | null;
-          recipient_name: string;
-          updated_at?: string;
-        };
+          address: string
+          address_line2?: string | null
+          city?: string | null
+          country_code: string
+          created_at?: string
+          customer_id: string
+          district?: string | null
+          id?: string
+          is_default?: boolean
+          label: string
+          postal_code: string
+          province?: string | null
+          recipient_name: string
+          updated_at?: string
+        }
         Update: {
-          address?: string;
-          address_line2?: string | null;
-          city?: string | null;
-          country_code?: string;
-          created_at?: string;
-          customer_id?: string;
-          district?: string | null;
-          id?: string;
-          is_default?: boolean;
-          label?: string;
-          postal_code?: string;
-          province?: string | null;
-          recipient_name?: string;
-          updated_at?: string;
-        };
+          address?: string
+          address_line2?: string | null
+          city?: string | null
+          country_code?: string
+          created_at?: string
+          customer_id?: string
+          district?: string | null
+          id?: string
+          is_default?: boolean
+          label?: string
+          postal_code?: string
+          province?: string | null
+          recipient_name?: string
+          updated_at?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "customer_addresses_customer_id_fkey";
-            columns: ["customer_id"];
-            isOneToOne: false;
-            referencedRelation: "customers";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      customer_phones: {
-        Row: {
-          created_at: string;
-          customer_id: string;
-          id: string;
-          is_primary: boolean;
-          phone: string;
-          updated_at: string;
-          verified_at: string | null;
-        };
-        Insert: {
-          created_at?: string;
-          customer_id: string;
-          id?: string;
-          is_primary?: boolean;
-          phone: string;
-          updated_at?: string;
-          verified_at?: string | null;
-        };
-        Update: {
-          created_at?: string;
-          customer_id?: string;
-          id?: string;
-          is_primary?: boolean;
-          phone?: string;
-          updated_at?: string;
-          verified_at?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "customer_phones_customer_id_fkey";
-            columns: ["customer_id"];
-            isOneToOne: false;
-            referencedRelation: "customers";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      customers: {
-        Row: {
-          gender: "male" | "female" | null;
-          referral_code: string | null;
-          signup_email: string | null;
-          signup_provider: string | null;
-          avatar_url: string | null;
-          bio: string | null;
-          birth_date: string | null;
-          birth_place: string | null;
-          created_at: string;
-          email: string | null;
-          email_verified_at: string | null;
-          full_name: string | null;
-          id: string;
-          profile_completed_at: string | null;
-          updated_at: string;
-        };
-        Insert: {
-          gender?: "male" | "female" | null;
-          referral_code?: string | null;
-          signup_email?: string | null;
-          signup_provider?: string | null;
-          avatar_url?: string | null;
-          bio?: string | null;
-          birth_date?: string | null;
-          birth_place?: string | null;
-          created_at?: string;
-          email?: string | null;
-          email_verified_at?: string | null;
-          full_name?: string | null;
-          id: string;
-          profile_completed_at?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          gender?: "male" | "female" | null;
-          referral_code?: string | null;
-          signup_email?: string | null;
-          signup_provider?: string | null;
-          avatar_url?: string | null;
-          bio?: string | null;
-          birth_date?: string | null;
-          birth_place?: string | null;
-          created_at?: string;
-          email?: string | null;
-          email_verified_at?: string | null;
-          full_name?: string | null;
-          id?: string;
-          profile_completed_at?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      loyalty_settings: {
-        Row: {
-          created_at: string;
-          id: number;
-          idr_per_point: number;
-          min_withdrawal_idr: number;
-          points_enabled: boolean;
-          referral_enabled: boolean;
-          min_points_to_convert: number;
-          point_value_idr: number;
-          referral_purchase_bonus_points: number;
-          signup_bonus_points: number;
-          topup_max_idr: number;
-          topup_min_idr: number;
-          updated_at: string;
-        };
-        Insert: {
-          created_at?: string;
-          id?: number;
-          idr_per_point?: number;
-          min_withdrawal_idr?: number;
-          points_enabled?: boolean;
-          referral_enabled?: boolean;
-          min_points_to_convert?: number;
-          point_value_idr?: number;
-          referral_purchase_bonus_points?: number;
-          signup_bonus_points?: number;
-          topup_max_idr?: number;
-          topup_min_idr?: number;
-          updated_at?: string;
-        };
-        Update: {
-          created_at?: string;
-          id?: number;
-          idr_per_point?: number;
-          min_withdrawal_idr?: number;
-          points_enabled?: boolean;
-          referral_enabled?: boolean;
-          min_points_to_convert?: number;
-          point_value_idr?: number;
-          referral_purchase_bonus_points?: number;
-          signup_bonus_points?: number;
-          topup_max_idr?: number;
-          topup_min_idr?: number;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      point_entries: {
-        Row: {
-          created_at: string;
-          created_by: string | null;
-          customer_id: string;
-          id: string;
-          kind: string;
-          note: string | null;
-          points: number;
-          redemption_id: string | null;
-          referee_id: string | null;
-          request_id: string | null;
-        };
-        Insert: {
-          created_at?: string;
-          created_by?: string | null;
-          customer_id: string;
-          id?: string;
-          kind: string;
-          note?: string | null;
-          points: number;
-          redemption_id?: string | null;
-          referee_id?: string | null;
-          request_id?: string | null;
-        };
-        Update: {
-          created_at?: string;
-          created_by?: string | null;
-          customer_id?: string;
-          id?: string;
-          kind?: string;
-          note?: string | null;
-          points?: number;
-          redemption_id?: string | null;
-          referee_id?: string | null;
-          request_id?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "point_entries_customer_id_fkey";
-            columns: ["customer_id"];
-            isOneToOne: false;
-            referencedRelation: "customers";
-            referencedColumns: ["id"];
+            foreignKeyName: "customer_addresses_country_code_fkey"
+            columns: ["country_code"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["code"]
           },
           {
-            foreignKeyName: "point_entries_request_id_fkey";
-            columns: ["request_id"];
-            isOneToOne: false;
-            referencedRelation: "shopping_requests";
-            referencedColumns: ["id"];
+            foreignKeyName: "customer_addresses_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
           },
-        ];
-      };
-      profiles: {
-        Row: {
-          created_at: string;
-          email: string | null;
-          full_name: string | null;
-          id: string;
-          is_owner: boolean;
-          role: Database["public"]["Enums"]["app_role"];
-          staff_role_id: string | null;
-          updated_at: string;
-        };
-        Insert: {
-          created_at?: string;
-          email?: string | null;
-          full_name?: string | null;
-          id: string;
-          is_owner?: boolean;
-          role?: Database["public"]["Enums"]["app_role"];
-          staff_role_id?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          created_at?: string;
-          email?: string | null;
-          full_name?: string | null;
-          id?: string;
-          is_owner?: boolean;
-          role?: Database["public"]["Enums"]["app_role"];
-          staff_role_id?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "profiles_staff_role_id_fkey";
-            columns: ["staff_role_id"];
-            isOneToOne: false;
-            referencedRelation: "staff_roles";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      reward_redemptions: {
-        Row: {
-          created_at: string;
-          customer_id: string;
-          id: string;
-          points: number;
-          reviewed_at: string | null;
-          reviewed_by: string | null;
-          reward_id: string | null;
-          reward_title: string;
-          staff_note: string | null;
-          status: string;
-          target_phone: string | null;
-          updated_at: string;
-        };
-        Insert: {
-          created_at?: string;
-          customer_id: string;
-          id?: string;
-          points: number;
-          reviewed_at?: string | null;
-          reviewed_by?: string | null;
-          reward_id?: string | null;
-          reward_title: string;
-          staff_note?: string | null;
-          status?: string;
-          target_phone?: string | null;
-          updated_at?: string;
-        };
-        Update: {
-          created_at?: string;
-          customer_id?: string;
-          id?: string;
-          points?: number;
-          reviewed_at?: string | null;
-          reviewed_by?: string | null;
-          reward_id?: string | null;
-          reward_title?: string;
-          staff_note?: string | null;
-          status?: string;
-          target_phone?: string | null;
-          updated_at?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "reward_redemptions_customer_id_fkey";
-            columns: ["customer_id"];
-            isOneToOne: false;
-            referencedRelation: "customers";
-            referencedColumns: ["id"];
-          },
-          {
-            foreignKeyName: "reward_redemptions_reward_id_fkey";
-            columns: ["reward_id"];
-            isOneToOne: false;
-            referencedRelation: "rewards";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
-      rewards: {
-        Row: {
-          category: string;
-          created_at: string;
-          description: string | null;
-          id: string;
-          is_active: boolean;
-          needs_phone: boolean;
-          points_cost: number;
-          sort_order: number;
-          stock: number | null;
-          title: string;
-          updated_at: string;
-        };
-        Insert: {
-          category?: string;
-          created_at?: string;
-          description?: string | null;
-          id?: string;
-          is_active?: boolean;
-          needs_phone?: boolean;
-          points_cost: number;
-          sort_order?: number;
-          stock?: number | null;
-          title: string;
-          updated_at?: string;
-        };
-        Update: {
-          category?: string;
-          created_at?: string;
-          description?: string | null;
-          id?: string;
-          is_active?: boolean;
-          needs_phone?: boolean;
-          points_cost?: number;
-          sort_order?: number;
-          stock?: number | null;
-          title?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      shopping_requests: {
-        Row: {
-          wallet_used_idr: number;
-          points_used: number;
-          points_discount_idr: number;
-          paid_amount_idr: number | null;
-          accepted_at: string | null;
-          paid_at: string | null;
-          completed_at: string | null;
-          agreed_terms: boolean;
-          code: string;
-          created_at: string;
-          delivery_address: string | null;
-          destination_country: string;
-          domicile_city: string;
-          email: string | null;
-          full_name: string;
-          handover_method: Database["public"]["Enums"]["handover_method"];
-          id: string;
-          items: NonNullable<Json>;
-          meetup_location: string | null;
-          notes: string | null;
-          origin_country: string;
-          quote_valid_until: string | null;
-          quoted_total_idr: number | null;
-          shipping_method: Database["public"]["Enums"]["shipping_method"];
-          staff_notes: string | null;
-          status: Database["public"]["Enums"]["request_status"];
-          updated_at: string;
-          user_id: string | null;
-          photo_folder: string | null;
-          whatsapp: string;
-        };
-        Insert: {
-          wallet_used_idr?: number;
-          points_used?: number;
-          points_discount_idr?: number;
-          paid_amount_idr?: number | null;
-          accepted_at?: string | null;
-          paid_at?: string | null;
-          completed_at?: string | null;
-          agreed_terms: boolean;
-          code: string;
-          created_at?: string;
-          delivery_address?: string | null;
-          destination_country: string;
-          domicile_city: string;
-          email?: string | null;
-          full_name: string;
-          handover_method: Database["public"]["Enums"]["handover_method"];
-          id?: string;
-          items: NonNullable<Json>;
-          meetup_location?: string | null;
-          notes?: string | null;
-          origin_country: string;
-          quote_valid_until?: string | null;
-          quoted_total_idr?: number | null;
-          shipping_method: Database["public"]["Enums"]["shipping_method"];
-          staff_notes?: string | null;
-          status?: Database["public"]["Enums"]["request_status"];
-          updated_at?: string;
-          user_id?: string | null;
-          photo_folder?: string | null;
-          whatsapp: string;
-        };
-        Update: {
-          wallet_used_idr?: number;
-          points_used?: number;
-          points_discount_idr?: number;
-          paid_amount_idr?: number | null;
-          accepted_at?: string | null;
-          paid_at?: string | null;
-          completed_at?: string | null;
-          agreed_terms?: boolean;
-          code?: string;
-          created_at?: string;
-          delivery_address?: string | null;
-          destination_country?: string;
-          domicile_city?: string;
-          email?: string | null;
-          full_name?: string;
-          handover_method?: Database["public"]["Enums"]["handover_method"];
-          id?: string;
-          items?: NonNullable<Json>;
-          meetup_location?: string | null;
-          notes?: string | null;
-          origin_country?: string;
-          quote_valid_until?: string | null;
-          quoted_total_idr?: number | null;
-          shipping_method?: Database["public"]["Enums"]["shipping_method"];
-          staff_notes?: string | null;
-          status?: Database["public"]["Enums"]["request_status"];
-          updated_at?: string;
-          user_id?: string | null;
-          photo_folder?: string | null;
-          whatsapp?: string;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "shopping_requests_destination_country_fkey";
-            columns: ["destination_country"];
-            isOneToOne: false;
-            referencedRelation: "countries";
-            referencedColumns: ["code"];
-          },
-          {
-            foreignKeyName: "shopping_requests_origin_country_fkey";
-            columns: ["origin_country"];
-            isOneToOne: false;
-            referencedRelation: "countries";
-            referencedColumns: ["code"];
-          },
-        ];
-      };
-      inquiries: {
-        Row: {
-          contact: string;
-          contact_channel: "email" | "whatsapp";
-          created_at: string;
-          full_name: string;
-          id: string;
-          message: string;
-          page_path: string | null;
-          staff_notes: string | null;
-          status: "new" | "in_progress" | "closed";
-          updated_at: string;
-          user_id: string | null;
-        };
-        Insert: {
-          contact: string;
-          contact_channel: "email" | "whatsapp";
-          created_at?: string;
-          full_name: string;
-          id?: string;
-          message: string;
-          page_path?: string | null;
-          staff_notes?: string | null;
-          status?: "new" | "in_progress" | "closed";
-          updated_at?: string;
-          user_id?: string | null;
-        };
-        Update: {
-          contact?: string;
-          contact_channel?: "email" | "whatsapp";
-          created_at?: string;
-          full_name?: string;
-          id?: string;
-          message?: string;
-          page_path?: string | null;
-          staff_notes?: string | null;
-          status?: "new" | "in_progress" | "closed";
-          updated_at?: string;
-          user_id?: string | null;
-        };
-        Relationships: [];
-      };
-      inquiry_replies: {
-        Row: {
-          body: string;
-          channel: "email" | "whatsapp" | "note";
-          created_at: string;
-          id: string;
-          inquiry_id: string;
-          staff_id: string | null;
-        };
-        Insert: {
-          body: string;
-          channel: "email" | "whatsapp" | "note";
-          created_at?: string;
-          id?: string;
-          inquiry_id: string;
-          staff_id?: string | null;
-        };
-        Update: {
-          body?: string;
-          channel?: "email" | "whatsapp" | "note";
-          created_at?: string;
-          id?: string;
-          inquiry_id?: string;
-          staff_id?: string | null;
-        };
-        Relationships: [
-          {
-            foreignKeyName: "inquiry_replies_inquiry_id_fkey";
-            columns: ["inquiry_id"];
-            isOneToOne: false;
-            referencedRelation: "inquiries";
-            referencedColumns: ["id"];
-          },
-        ];
-      };
+        ]
+      }
       customer_credentials: {
         Row: {
-          created_at: string;
-          customer_id: string;
-          failed_attempts: number;
-          locked_until: string | null;
-          password_changed_at: string;
-          password_hash: string;
-          updated_at: string;
-        };
+          created_at: string
+          customer_id: string
+          failed_attempts: number
+          locked_until: string | null
+          password_changed_at: string
+          password_hash: string
+          updated_at: string
+        }
+        ComputedFields: never
         Insert: {
-          created_at?: string;
-          customer_id: string;
-          failed_attempts?: number;
-          locked_until?: string | null;
-          password_changed_at?: string;
-          password_hash: string;
-          updated_at?: string;
-        };
+          created_at?: string
+          customer_id: string
+          failed_attempts?: number
+          locked_until?: string | null
+          password_changed_at?: string
+          password_hash: string
+          updated_at?: string
+        }
         Update: {
-          created_at?: string;
-          customer_id?: string;
-          failed_attempts?: number;
-          locked_until?: string | null;
-          password_changed_at?: string;
-          password_hash?: string;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
-      phone_change_requests: {
+          created_at?: string
+          customer_id?: string
+          failed_attempts?: number
+          locked_until?: string | null
+          password_changed_at?: string
+          password_hash?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_credentials_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: true
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customer_phones: {
         Row: {
-          created_at: string;
-          customer_id: string;
-          id: string;
-          new_phone: string;
-          old_phone: string;
-          phone_id: string | null;
-          reason: string | null;
-          reviewed_at: string | null;
-          reviewed_by: string | null;
-          status: "pending" | "approved" | "rejected";
-          updated_at: string;
-          verified_at: string | null;
-        };
+          created_at: string
+          customer_id: string
+          id: string
+          is_primary: boolean
+          phone: string
+          updated_at: string
+          verified_at: string | null
+        }
+        ComputedFields: never
         Insert: {
-          created_at?: string;
-          customer_id: string;
-          id?: string;
-          new_phone: string;
-          old_phone: string;
-          phone_id?: string | null;
-          reason?: string | null;
-          reviewed_at?: string | null;
-          reviewed_by?: string | null;
-          status?: "pending" | "approved" | "rejected";
-          updated_at?: string;
-          verified_at?: string | null;
-        };
+          created_at?: string
+          customer_id: string
+          id?: string
+          is_primary?: boolean
+          phone: string
+          updated_at?: string
+          verified_at?: string | null
+        }
         Update: {
-          created_at?: string;
-          customer_id?: string;
-          id?: string;
-          new_phone?: string;
-          old_phone?: string;
-          phone_id?: string | null;
-          reason?: string | null;
-          reviewed_at?: string | null;
-          reviewed_by?: string | null;
-          status?: "pending" | "approved" | "rejected";
-          updated_at?: string;
-          verified_at?: string | null;
-        };
-        Relationships: [];
-      };
+          created_at?: string
+          customer_id?: string
+          id?: string
+          is_primary?: boolean
+          phone?: string
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "customer_phones_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      customers: {
+        Row: {
+          avatar_url: string | null
+          bio: string | null
+          birth_date: string | null
+          birth_place: string | null
+          created_at: string
+          email: string | null
+          email_verified_at: string | null
+          full_name: string | null
+          gender: "male" | "female" | null
+          id: string
+          profile_completed_at: string | null
+          referral_code: string | null
+          signup_email: string | null
+          signup_provider: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          bio?: string | null
+          birth_date?: string | null
+          birth_place?: string | null
+          created_at?: string
+          email?: string | null
+          email_verified_at?: string | null
+          full_name?: string | null
+          gender?: "male" | "female" | null
+          id: string
+          profile_completed_at?: string | null
+          referral_code?: string | null
+          signup_email?: string | null
+          signup_provider?: string | null
+          updated_at?: string
+        }
+        Update: {
+          avatar_url?: string | null
+          bio?: string | null
+          birth_date?: string | null
+          birth_place?: string | null
+          created_at?: string
+          email?: string | null
+          email_verified_at?: string | null
+          full_name?: string | null
+          gender?: "male" | "female" | null
+          id?: string
+          profile_completed_at?: string | null
+          referral_code?: string | null
+          signup_email?: string | null
+          signup_provider?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       email_change_requests: {
         Row: {
-          created_at: string;
-          customer_id: string;
-          id: string;
-          new_email: string;
-          old_email: string | null;
-          reason: string | null;
-          reviewed_at: string | null;
-          reviewed_by: string | null;
-          status: "pending" | "approved" | "rejected";
-          verified_at: string | null;
-        };
+          created_at: string
+          customer_id: string
+          id: string
+          new_email: string
+          old_email: string | null
+          reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: "pending" | "approved" | "rejected"
+          verified_at: string | null
+        }
+        ComputedFields: never
         Insert: {
-          created_at?: string;
-          customer_id: string;
-          id?: string;
-          new_email: string;
-          old_email?: string | null;
-          reason?: string | null;
-          reviewed_at?: string | null;
-          reviewed_by?: string | null;
-          status?: "pending" | "approved" | "rejected";
-          verified_at?: string | null;
-        };
+          created_at?: string
+          customer_id: string
+          id?: string
+          new_email: string
+          old_email?: string | null
+          reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: "pending" | "approved" | "rejected"
+          verified_at?: string | null
+        }
         Update: {
-          created_at?: string;
-          customer_id?: string;
-          id?: string;
-          new_email?: string;
-          old_email?: string | null;
-          reason?: string | null;
-          reviewed_at?: string | null;
-          reviewed_by?: string | null;
-          status?: "pending" | "approved" | "rejected";
-          verified_at?: string | null;
-        };
-        Relationships: [];
-      };
+          created_at?: string
+          customer_id?: string
+          id?: string
+          new_email?: string
+          old_email?: string | null
+          reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: "pending" | "approved" | "rejected"
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "email_change_requests_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      inquiries: {
+        Row: {
+          contact: string
+          contact_channel: "email" | "whatsapp"
+          created_at: string
+          full_name: string
+          id: string
+          message: string
+          page_path: string | null
+          staff_notes: string | null
+          status: "new" | "in_progress" | "closed"
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          contact: string
+          contact_channel: "email" | "whatsapp"
+          created_at?: string
+          full_name: string
+          id?: string
+          message: string
+          page_path?: string | null
+          staff_notes?: string | null
+          status?: "new" | "in_progress" | "closed"
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          contact?: string
+          contact_channel?: "email" | "whatsapp"
+          created_at?: string
+          full_name?: string
+          id?: string
+          message?: string
+          page_path?: string | null
+          staff_notes?: string | null
+          status?: "new" | "in_progress" | "closed"
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      inquiry_replies: {
+        Row: {
+          body: string
+          channel: "email" | "whatsapp" | "note"
+          created_at: string
+          id: string
+          inquiry_id: string
+          staff_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          body: string
+          channel: "email" | "whatsapp" | "note"
+          created_at?: string
+          id?: string
+          inquiry_id: string
+          staff_id?: string | null
+        }
+        Update: {
+          body?: string
+          channel?: "email" | "whatsapp" | "note"
+          created_at?: string
+          id?: string
+          inquiry_id?: string
+          staff_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "inquiry_replies_inquiry_id_fkey"
+            columns: ["inquiry_id"]
+            isOneToOne: false
+            referencedRelation: "inquiries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      loyalty_settings: {
+        Row: {
+          created_at: string
+          id: number
+          idr_per_point: number
+          min_points_to_convert: number
+          min_withdrawal_idr: number
+          point_value_idr: number
+          points_enabled: boolean
+          referral_enabled: boolean
+          referral_purchase_bonus_points: number
+          signup_bonus_points: number
+          topup_max_idr: number
+          topup_min_idr: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: number
+          idr_per_point?: number
+          min_points_to_convert?: number
+          min_withdrawal_idr?: number
+          point_value_idr?: number
+          points_enabled?: boolean
+          referral_enabled?: boolean
+          referral_purchase_bonus_points?: number
+          signup_bonus_points?: number
+          topup_max_idr?: number
+          topup_min_idr?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: number
+          idr_per_point?: number
+          min_points_to_convert?: number
+          min_withdrawal_idr?: number
+          point_value_idr?: number
+          points_enabled?: boolean
+          referral_enabled?: boolean
+          referral_purchase_bonus_points?: number
+          signup_bonus_points?: number
+          topup_max_idr?: number
+          topup_min_idr?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      phone_change_requests: {
+        Row: {
+          created_at: string
+          customer_id: string
+          id: string
+          new_phone: string
+          old_phone: string
+          phone_id: string | null
+          reason: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: "pending" | "approved" | "rejected"
+          updated_at: string
+          verified_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          customer_id: string
+          id?: string
+          new_phone: string
+          old_phone: string
+          phone_id?: string | null
+          reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: "pending" | "approved" | "rejected"
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Update: {
+          created_at?: string
+          customer_id?: string
+          id?: string
+          new_phone?: string
+          old_phone?: string
+          phone_id?: string | null
+          reason?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: "pending" | "approved" | "rejected"
+          updated_at?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_change_requests_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "phone_change_requests_phone_id_fkey"
+            columns: ["phone_id"]
+            isOneToOne: false
+            referencedRelation: "customer_phones"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      point_entries: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          id: string
+          kind: string
+          note: string | null
+          points: number
+          redemption_id: string | null
+          referee_id: string | null
+          request_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          id?: string
+          kind: string
+          note?: string | null
+          points: number
+          redemption_id?: string | null
+          referee_id?: string | null
+          request_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          points?: number
+          redemption_id?: string | null
+          referee_id?: string | null
+          request_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "point_entries_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "point_entries_referee_id_fkey"
+            columns: ["referee_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "point_entries_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "shopping_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_comment_reactions: {
+        Row: {
+          comment_id: string
+          created_at: string
+          emoji: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment_id: string
+          created_at?: string
+          emoji: string
+          user_id: string
+        }
+        Update: {
+          comment_id?: string
+          created_at?: string
+          emoji?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_comment_reactions_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "portal_post_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_comment_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_conversation_members: {
+        Row: {
+          conversation_id: string
+          joined_at: string
+          last_read_at: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          conversation_id: string
+          joined_at?: string
+          last_read_at?: string
+          role?: string
+          user_id: string
+        }
+        Update: {
+          conversation_id?: string
+          joined_at?: string
+          last_read_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_conversation_members_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "portal_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_conversation_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_conversations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          direct_key: string | null
+          id: string
+          kind: string
+          last_message_at: string
+          title: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          direct_key?: string | null
+          id?: string
+          kind: string
+          last_message_at?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          direct_key?: string | null
+          id?: string
+          kind?: string
+          last_message_at?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_conversations_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_message_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          message_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emoji: string
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "portal_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_message_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_messages: {
+        Row: {
+          attachments: NonNullable<Json>
+          body: string
+          conversation_id: string
+          created_at: string
+          deleted_at: string | null
+          edited_at: string | null
+          id: string
+          kind: string
+          mentions: string[]
+          reply_to_id: string | null
+          sender_id: string | null
+          story_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attachments?: NonNullable<Json>
+          body?: string
+          conversation_id: string
+          created_at?: string
+          deleted_at?: string | null
+          edited_at?: string | null
+          id?: string
+          kind?: string
+          mentions?: string[]
+          reply_to_id?: string | null
+          sender_id?: string | null
+          story_id?: string | null
+        }
+        Update: {
+          attachments?: NonNullable<Json>
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          deleted_at?: string | null
+          edited_at?: string | null
+          id?: string
+          kind?: string
+          mentions?: string[]
+          reply_to_id?: string | null
+          sender_id?: string | null
+          story_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "portal_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_messages_reply_to_id_fkey"
+            columns: ["reply_to_id"]
+            isOneToOne: false
+            referencedRelation: "portal_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_messages_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "portal_stories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_notifications: {
+        Row: {
+          actor_id: string | null
+          change_request_id: string | null
+          comment_id: string | null
+          conversation_id: string | null
+          created_at: string
+          data: NonNullable<Json>
+          id: string
+          kind: string
+          message_id: string | null
+          post_id: string | null
+          read_at: string | null
+          story_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          actor_id?: string | null
+          change_request_id?: string | null
+          comment_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          data?: NonNullable<Json>
+          id?: string
+          kind: string
+          message_id?: string | null
+          post_id?: string | null
+          read_at?: string | null
+          story_id?: string | null
+          user_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          change_request_id?: string | null
+          comment_id?: string | null
+          conversation_id?: string | null
+          created_at?: string
+          data?: NonNullable<Json>
+          id?: string
+          kind?: string
+          message_id?: string | null
+          post_id?: string | null
+          read_at?: string | null
+          story_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_notifications_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_notifications_change_request_id_fkey"
+            columns: ["change_request_id"]
+            isOneToOne: false
+            referencedRelation: "profile_change_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_notifications_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "portal_post_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_notifications_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "portal_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_notifications_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "portal_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_notifications_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "portal_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_notifications_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "portal_stories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_post_comments: {
+        Row: {
+          attachments: NonNullable<Json>
+          author_id: string
+          body: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          mentions: string[]
+          parent_id: string | null
+          post_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attachments?: NonNullable<Json>
+          author_id: string
+          body?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          mentions?: string[]
+          parent_id?: string | null
+          post_id: string
+          updated_at?: string
+        }
+        Update: {
+          attachments?: NonNullable<Json>
+          author_id?: string
+          body?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          mentions?: string[]
+          parent_id?: string | null
+          post_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_post_comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_post_comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "portal_post_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_post_comments_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "portal_posts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_post_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          post_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emoji: string
+          post_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          post_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_post_reactions_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "portal_posts"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_post_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_posts: {
+        Row: {
+          attachments: NonNullable<Json>
+          author_id: string
+          body: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          mentions: string[]
+          pinned_at: string | null
+          tagged: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attachments?: NonNullable<Json>
+          author_id: string
+          body?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          mentions?: string[]
+          pinned_at?: string | null
+          tagged?: string[]
+          updated_at?: string
+        }
+        Update: {
+          attachments?: NonNullable<Json>
+          author_id?: string
+          body?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          mentions?: string[]
+          pinned_at?: string | null
+          tagged?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_posts_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_stories: {
+        Row: {
+          author_id: string
+          background: number
+          caption: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          media_kind: string | null
+          media_path: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          background?: number
+          caption?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          media_kind?: string | null
+          media_path?: string | null
+        }
+        Update: {
+          author_id?: string
+          background?: number
+          caption?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          media_kind?: string | null
+          media_path?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_stories_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_story_views: {
+        Row: {
+          reaction: string | null
+          story_id: string
+          viewed_at: string
+          viewer_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          reaction?: string | null
+          story_id: string
+          viewed_at?: string
+          viewer_id: string
+        }
+        Update: {
+          reaction?: string | null
+          story_id?: string
+          viewed_at?: string
+          viewer_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_story_views_story_id_fkey"
+            columns: ["story_id"]
+            isOneToOne: false
+            referencedRelation: "portal_stories"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_story_views_viewer_id_fkey"
+            columns: ["viewer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      positions: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      profile_change_requests: {
+        Row: {
+          changes: NonNullable<Json>
+          created_at: string
+          id: string
+          note: string | null
+          profile_id: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          changes: NonNullable<Json>
+          created_at?: string
+          id?: string
+          note?: string | null
+          profile_id: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          changes?: NonNullable<Json>
+          created_at?: string
+          id?: string
+          note?: string | null
+          profile_id?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_change_requests_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_change_requests_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          avatar_path: string | null
+          bio: string | null
+          birth_date: string | null
+          birth_place: string | null
+          created_at: string
+          email: string | null
+          employee_code: string | null
+          full_name: string | null
+          id: string
+          is_active: boolean
+          is_owner: boolean
+          join_date: string | null
+          last_seen_at: string | null
+          password_source: string | null
+          password_updated_at: string | null
+          permissions_override: string[] | null
+          phone: string | null
+          position_id: string | null
+          rank: Database["public"]["Enums"]["portal_rank"]
+          role: Database["public"]["Enums"]["app_role"]
+          staff_role_id: string | null
+          updated_at: string
+          username: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_path?: string | null
+          bio?: string | null
+          birth_date?: string | null
+          birth_place?: string | null
+          created_at?: string
+          email?: string | null
+          employee_code?: string | null
+          full_name?: string | null
+          id: string
+          is_active?: boolean
+          is_owner?: boolean
+          join_date?: string | null
+          last_seen_at?: string | null
+          password_source?: string | null
+          password_updated_at?: string | null
+          permissions_override?: string[] | null
+          phone?: string | null
+          position_id?: string | null
+          rank?: Database["public"]["Enums"]["portal_rank"]
+          role?: Database["public"]["Enums"]["app_role"]
+          staff_role_id?: string | null
+          updated_at?: string
+          username?: string | null
+        }
+        Update: {
+          avatar_path?: string | null
+          bio?: string | null
+          birth_date?: string | null
+          birth_place?: string | null
+          created_at?: string
+          email?: string | null
+          employee_code?: string | null
+          full_name?: string | null
+          id?: string
+          is_active?: boolean
+          is_owner?: boolean
+          join_date?: string | null
+          last_seen_at?: string | null
+          password_source?: string | null
+          password_updated_at?: string | null
+          permissions_override?: string[] | null
+          phone?: string | null
+          position_id?: string | null
+          rank?: Database["public"]["Enums"]["portal_rank"]
+          role?: Database["public"]["Enums"]["app_role"]
+          staff_role_id?: string | null
+          updated_at?: string
+          username?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profiles_position_id_fkey"
+            columns: ["position_id"]
+            isOneToOne: false
+            referencedRelation: "positions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profiles_staff_role_id_fkey"
+            columns: ["staff_role_id"]
+            isOneToOne: false
+            referencedRelation: "staff_roles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       referrals: {
         Row: {
-          code: string;
-          created_at: string;
-          purchase_bonus_at: string | null;
-          referee_id: string;
-          referrer_id: string;
-          signup_bonus_at: string | null;
-        };
+          code: string
+          created_at: string
+          purchase_bonus_at: string | null
+          referee_id: string
+          referrer_id: string
+          signup_bonus_at: string | null
+        }
+        ComputedFields: never
         Insert: {
-          code: string;
-          created_at?: string;
-          purchase_bonus_at?: string | null;
-          referee_id: string;
-          referrer_id: string;
-          signup_bonus_at?: string | null;
-        };
+          code: string
+          created_at?: string
+          purchase_bonus_at?: string | null
+          referee_id: string
+          referrer_id: string
+          signup_bonus_at?: string | null
+        }
         Update: {
-          code?: string;
-          created_at?: string;
-          purchase_bonus_at?: string | null;
-          referee_id?: string;
-          referrer_id?: string;
-          signup_bonus_at?: string | null;
-        };
+          code?: string
+          created_at?: string
+          purchase_bonus_at?: string | null
+          referee_id?: string
+          referrer_id?: string
+          signup_bonus_at?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: "referrals_referee_id_fkey";
-            columns: ["referee_id"];
-            isOneToOne: true;
-            referencedRelation: "customers";
-            referencedColumns: ["id"];
+            foreignKeyName: "referrals_referee_id_fkey"
+            columns: ["referee_id"]
+            isOneToOne: true
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "referrals_referrer_id_fkey";
-            columns: ["referrer_id"];
-            isOneToOne: false;
-            referencedRelation: "customers";
-            referencedColumns: ["id"];
+            foreignKeyName: "referrals_referrer_id_fkey"
+            columns: ["referrer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       request_messages: {
         Row: {
-          body: string;
-          created_at: string;
-          id: string;
-          request_id: string;
-          sender_id: string | null;
-          sender_role: "customer" | "staff";
-        };
+          body: string
+          created_at: string
+          id: string
+          request_id: string
+          sender_id: string | null
+          sender_role: "customer" | "staff"
+        }
+        ComputedFields: never
         Insert: {
-          body: string;
-          created_at?: string;
-          id?: string;
-          request_id: string;
-          sender_id?: string | null;
-          sender_role: "customer" | "staff";
-        };
+          body: string
+          created_at?: string
+          id?: string
+          request_id: string
+          sender_id?: string | null
+          sender_role: "customer" | "staff"
+        }
         Update: {
-          body?: string;
-          created_at?: string;
-          id?: string;
-          request_id?: string;
-          sender_id?: string | null;
-          sender_role?: "customer" | "staff";
-        };
-        Relationships: [];
-      };
-      site_content: {
-        Row: { created_at: string; data: Json; key: string; updated_at: string; updated_by: string | null };
-        Insert: { created_at?: string; data: Json; key: string; updated_at?: string; updated_by?: string | null };
-        Update: { created_at?: string; data?: Json; key?: string; updated_at?: string; updated_by?: string | null };
-        Relationships: [];
-      };
-      site_content_history: {
-        Row: { created_at: string; data: Json; id: string; key: string; saved_at: string; saved_by: string | null };
-        Insert: { created_at?: string; data: Json; id?: string; key: string; saved_at: string; saved_by?: string | null };
-        Update: { created_at?: string; data?: Json; id?: string; key?: string; saved_at?: string; saved_by?: string | null };
-        Relationships: [];
-      };
-      staff_roles: {
+          body?: string
+          created_at?: string
+          id?: string
+          request_id?: string
+          sender_id?: string | null
+          sender_role?: "customer" | "staff"
+        }
+        Relationships: [
+          {
+            foreignKeyName: "request_messages_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "shopping_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reward_redemptions: {
         Row: {
-          created_at: string;
-          description: string | null;
-          id: string;
-          name: string;
-          permissions: string[];
-          sort_order: number;
-          updated_at: string;
-        };
+          created_at: string
+          customer_id: string
+          id: string
+          points: number
+          reviewed_at: string | null
+          reviewed_by: string | null
+          reward_id: string | null
+          reward_title: string
+          staff_note: string | null
+          status: string
+          target_phone: string | null
+          updated_at: string
+        }
+        ComputedFields: never
         Insert: {
-          created_at?: string;
-          description?: string | null;
-          id?: string;
-          name: string;
-          permissions?: string[];
-          sort_order?: number;
-          updated_at?: string;
-        };
+          created_at?: string
+          customer_id: string
+          id?: string
+          points: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reward_id?: string | null
+          reward_title: string
+          staff_note?: string | null
+          status?: string
+          target_phone?: string | null
+          updated_at?: string
+        }
         Update: {
-          created_at?: string;
-          description?: string | null;
-          id?: string;
-          name?: string;
-          permissions?: string[];
-          sort_order?: number;
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
+          created_at?: string
+          customer_id?: string
+          id?: string
+          points?: number
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          reward_id?: string | null
+          reward_title?: string
+          staff_note?: string | null
+          status?: string
+          target_phone?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reward_redemptions_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reward_redemptions_reward_id_fkey"
+            columns: ["reward_id"]
+            isOneToOne: false
+            referencedRelation: "rewards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rewards: {
+        Row: {
+          category: string
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          needs_phone: boolean
+          points_cost: number
+          sort_order: number
+          stock: number | null
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          needs_phone?: boolean
+          points_cost: number
+          sort_order?: number
+          stock?: number | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          needs_phone?: boolean
+          points_cost?: number
+          sort_order?: number
+          stock?: number | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      shopping_requests: {
+        Row: {
+          accepted_at: string | null
+          agreed_terms: boolean
+          code: string
+          completed_at: string | null
+          created_at: string
+          delivery_address: string | null
+          destination_country: string
+          domicile_city: string
+          email: string | null
+          full_name: string
+          handover_method: Database["public"]["Enums"]["handover_method"]
+          id: string
+          items: NonNullable<Json>
+          meetup_location: string | null
+          notes: string | null
+          origin_country: string
+          paid_amount_idr: number | null
+          paid_at: string | null
+          photo_folder: string | null
+          points_discount_idr: number
+          points_used: number
+          quote_valid_until: string | null
+          quoted_total_idr: number | null
+          shipping_method: Database["public"]["Enums"]["shipping_method"]
+          staff_notes: string | null
+          status: Database["public"]["Enums"]["request_status"]
+          updated_at: string
+          user_id: string | null
+          wallet_used_idr: number
+          whatsapp: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          agreed_terms: boolean
+          code: string
+          completed_at?: string | null
+          created_at?: string
+          delivery_address?: string | null
+          destination_country: string
+          domicile_city: string
+          email?: string | null
+          full_name: string
+          handover_method: Database["public"]["Enums"]["handover_method"]
+          id?: string
+          items: NonNullable<Json>
+          meetup_location?: string | null
+          notes?: string | null
+          origin_country: string
+          paid_amount_idr?: number | null
+          paid_at?: string | null
+          photo_folder?: string | null
+          points_discount_idr?: number
+          points_used?: number
+          quote_valid_until?: string | null
+          quoted_total_idr?: number | null
+          shipping_method: Database["public"]["Enums"]["shipping_method"]
+          staff_notes?: string | null
+          status?: Database["public"]["Enums"]["request_status"]
+          updated_at?: string
+          user_id?: string | null
+          wallet_used_idr?: number
+          whatsapp: string
+        }
+        Update: {
+          accepted_at?: string | null
+          agreed_terms?: boolean
+          code?: string
+          completed_at?: string | null
+          created_at?: string
+          delivery_address?: string | null
+          destination_country?: string
+          domicile_city?: string
+          email?: string | null
+          full_name?: string
+          handover_method?: Database["public"]["Enums"]["handover_method"]
+          id?: string
+          items?: NonNullable<Json>
+          meetup_location?: string | null
+          notes?: string | null
+          origin_country?: string
+          paid_amount_idr?: number | null
+          paid_at?: string | null
+          photo_folder?: string | null
+          points_discount_idr?: number
+          points_used?: number
+          quote_valid_until?: string | null
+          quoted_total_idr?: number | null
+          shipping_method?: Database["public"]["Enums"]["shipping_method"]
+          staff_notes?: string | null
+          status?: Database["public"]["Enums"]["request_status"]
+          updated_at?: string
+          user_id?: string | null
+          wallet_used_idr?: number
+          whatsapp?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shopping_requests_destination_country_fkey"
+            columns: ["destination_country"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["code"]
+          },
+          {
+            foreignKeyName: "shopping_requests_origin_country_fkey"
+            columns: ["origin_country"]
+            isOneToOne: false
+            referencedRelation: "countries"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
+      site_content: {
+        Row: {
+          created_at: string
+          data: NonNullable<Json>
+          key: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          data: NonNullable<Json>
+          key: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          data?: NonNullable<Json>
+          key?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
+      site_content_history: {
+        Row: {
+          created_at: string
+          data: NonNullable<Json>
+          id: string
+          key: string
+          saved_at: string
+          saved_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          data: NonNullable<Json>
+          id?: string
+          key: string
+          saved_at: string
+          saved_by?: string | null
+        }
+        Update: {
+          created_at?: string
+          data?: NonNullable<Json>
+          id?: string
+          key?: string
+          saved_at?: string
+          saved_by?: string | null
+        }
+        Relationships: []
+      }
       site_settings: {
         Row: {
-          contact_email: string | null;
-          created_at: string;
-          facebook_url: string | null;
-          id: number;
-          instagram_url: string | null;
-          threads_url: string | null;
-          payment_instructions: string | null;
-          tiktok_url: string | null;
-          updated_at: string;
-          whatsapp: string | null;
-          youtube_url: string | null;
-        };
+          contact_email: string | null
+          created_at: string
+          facebook_url: string | null
+          id: number
+          instagram_url: string | null
+          payment_instructions: string | null
+          threads_url: string | null
+          tiktok_url: string | null
+          updated_at: string
+          whatsapp: string | null
+          youtube_url: string | null
+        }
+        ComputedFields: never
         Insert: {
-          contact_email?: string | null;
-          created_at?: string;
-          facebook_url?: string | null;
-          id?: number;
-          instagram_url?: string | null;
-          threads_url?: string | null;
-          payment_instructions?: string | null;
-          tiktok_url?: string | null;
-          updated_at?: string;
-          whatsapp?: string | null;
-          youtube_url?: string | null;
-        };
+          contact_email?: string | null
+          created_at?: string
+          facebook_url?: string | null
+          id?: number
+          instagram_url?: string | null
+          payment_instructions?: string | null
+          threads_url?: string | null
+          tiktok_url?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+          youtube_url?: string | null
+        }
         Update: {
-          contact_email?: string | null;
-          created_at?: string;
-          facebook_url?: string | null;
-          id?: number;
-          instagram_url?: string | null;
-          threads_url?: string | null;
-          payment_instructions?: string | null;
-          tiktok_url?: string | null;
-          updated_at?: string;
-          whatsapp?: string | null;
-          youtube_url?: string | null;
-        };
-        Relationships: [];
-      };
+          contact_email?: string | null
+          created_at?: string
+          facebook_url?: string | null
+          id?: number
+          instagram_url?: string | null
+          payment_instructions?: string | null
+          threads_url?: string | null
+          tiktok_url?: string | null
+          updated_at?: string
+          whatsapp?: string | null
+          youtube_url?: string | null
+        }
+        Relationships: []
+      }
+      staff_roles: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          name: string
+          permissions: string[]
+          sort_order: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name: string
+          permissions?: string[]
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          name?: string
+          permissions?: string[]
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       verification_codes: {
         Row: {
-          attempts: number;
-          channel: string;
-          code_hash: string | null;
-          consumed_at: string | null;
-          created_at: string;
-          expires_at: string;
-          id: string;
-          target: string;
-          user_id: string;
-        };
+          attempts: number
+          channel: string
+          code_hash: string | null
+          consumed_at: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          target: string
+          user_id: string
+        }
+        ComputedFields: never
         Insert: {
-          attempts?: number;
-          channel: string;
-          code_hash?: string | null;
-          consumed_at?: string | null;
-          created_at?: string;
-          expires_at: string;
-          id?: string;
-          target: string;
-          user_id: string;
-        };
+          attempts?: number
+          channel: string
+          code_hash?: string | null
+          consumed_at?: string | null
+          created_at?: string
+          expires_at: string
+          id?: string
+          target: string
+          user_id: string
+        }
         Update: {
-          attempts?: number;
-          channel?: string;
-          code_hash?: string | null;
-          consumed_at?: string | null;
-          created_at?: string;
-          expires_at?: string;
-          id?: string;
-          target?: string;
-          user_id?: string;
-        };
-        Relationships: [];
-      };
+          attempts?: number
+          channel?: string
+          code_hash?: string | null
+          consumed_at?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          target?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       wallet_entries: {
         Row: {
-          amount_idr: number;
-          created_at: string;
-          created_by: string | null;
-          customer_id: string;
-          id: string;
-          kind: string;
-          note: string | null;
-          referee_id: string | null;
-          request_id: string | null;
-          topup_id: string | null;
-          withdrawal_id: string | null;
-        };
+          amount_idr: number
+          created_at: string
+          created_by: string | null
+          customer_id: string
+          id: string
+          kind: string
+          note: string | null
+          referee_id: string | null
+          request_id: string | null
+          topup_id: string | null
+          withdrawal_id: string | null
+        }
+        ComputedFields: never
         Insert: {
-          amount_idr: number;
-          created_at?: string;
-          created_by?: string | null;
-          customer_id: string;
-          id?: string;
-          kind: string;
-          note?: string | null;
-          referee_id?: string | null;
-          request_id?: string | null;
-          topup_id?: string | null;
-          withdrawal_id?: string | null;
-        };
+          amount_idr: number
+          created_at?: string
+          created_by?: string | null
+          customer_id: string
+          id?: string
+          kind: string
+          note?: string | null
+          referee_id?: string | null
+          request_id?: string | null
+          topup_id?: string | null
+          withdrawal_id?: string | null
+        }
         Update: {
-          amount_idr?: number;
-          created_at?: string;
-          created_by?: string | null;
-          customer_id?: string;
-          id?: string;
-          kind?: string;
-          note?: string | null;
-          referee_id?: string | null;
-          request_id?: string | null;
-          topup_id?: string | null;
-          withdrawal_id?: string | null;
-        };
+          amount_idr?: number
+          created_at?: string
+          created_by?: string | null
+          customer_id?: string
+          id?: string
+          kind?: string
+          note?: string | null
+          referee_id?: string | null
+          request_id?: string | null
+          topup_id?: string | null
+          withdrawal_id?: string | null
+        }
         Relationships: [
           {
-            foreignKeyName: "wallet_entries_customer_id_fkey";
-            columns: ["customer_id"];
-            isOneToOne: false;
-            referencedRelation: "customers";
-            referencedColumns: ["id"];
+            foreignKeyName: "wallet_entries_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "wallet_entries_request_id_fkey";
-            columns: ["request_id"];
-            isOneToOne: false;
-            referencedRelation: "shopping_requests";
-            referencedColumns: ["id"];
+            foreignKeyName: "wallet_entries_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "shopping_requests"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "wallet_entries_topup_id_fkey";
-            columns: ["topup_id"];
-            isOneToOne: false;
-            referencedRelation: "wallet_topups";
-            referencedColumns: ["id"];
+            foreignKeyName: "wallet_entries_topup_id_fkey"
+            columns: ["topup_id"]
+            isOneToOne: false
+            referencedRelation: "wallet_topups"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       wallet_topups: {
         Row: {
-          amount_idr: number;
-          code: string;
-          confirmed_amount_idr: number | null;
-          created_at: string;
-          customer_id: string;
-          id: string;
-          reviewed_at: string | null;
-          reviewed_by: string | null;
-          staff_note: string | null;
-          status: string;
-          updated_at: string;
-        };
+          amount_idr: number
+          code: string
+          confirmed_amount_idr: number | null
+          created_at: string
+          customer_id: string
+          id: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          staff_note: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
         Insert: {
-          amount_idr: number;
-          code: string;
-          confirmed_amount_idr?: number | null;
-          created_at?: string;
-          customer_id: string;
-          id?: string;
-          reviewed_at?: string | null;
-          reviewed_by?: string | null;
-          staff_note?: string | null;
-          status?: string;
-          updated_at?: string;
-        };
+          amount_idr: number
+          code: string
+          confirmed_amount_idr?: number | null
+          created_at?: string
+          customer_id: string
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          staff_note?: string | null
+          status?: string
+          updated_at?: string
+        }
         Update: {
-          amount_idr?: number;
-          code?: string;
-          confirmed_amount_idr?: number | null;
-          created_at?: string;
-          customer_id?: string;
-          id?: string;
-          reviewed_at?: string | null;
-          reviewed_by?: string | null;
-          staff_note?: string | null;
-          status?: string;
-          updated_at?: string;
-        };
+          amount_idr?: number
+          code?: string
+          confirmed_amount_idr?: number | null
+          created_at?: string
+          customer_id?: string
+          id?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          staff_note?: string | null
+          status?: string
+          updated_at?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "wallet_topups_customer_id_fkey";
-            columns: ["customer_id"];
-            isOneToOne: false;
-            referencedRelation: "customers";
-            referencedColumns: ["id"];
+            foreignKeyName: "wallet_topups_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       withdrawal_requests: {
         Row: {
-          account_name: string;
-          account_number: string;
-          amount_idr: number;
-          created_at: string;
-          customer_id: string;
-          id: string;
-          method: string;
-          provider: string;
-          reviewed_at: string | null;
-          reviewed_by: string | null;
-          staff_note: string | null;
-          status: string;
-          updated_at: string;
-        };
+          account_name: string
+          account_number: string
+          amount_idr: number
+          created_at: string
+          customer_id: string
+          id: string
+          method: string
+          provider: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          staff_note: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
         Insert: {
-          account_name: string;
-          account_number: string;
-          amount_idr: number;
-          created_at?: string;
-          customer_id: string;
-          id?: string;
-          method: string;
-          provider: string;
-          reviewed_at?: string | null;
-          reviewed_by?: string | null;
-          staff_note?: string | null;
-          status?: string;
-          updated_at?: string;
-        };
+          account_name: string
+          account_number: string
+          amount_idr: number
+          created_at?: string
+          customer_id: string
+          id?: string
+          method: string
+          provider: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          staff_note?: string | null
+          status?: string
+          updated_at?: string
+        }
         Update: {
-          account_name?: string;
-          account_number?: string;
-          amount_idr?: number;
-          created_at?: string;
-          customer_id?: string;
-          id?: string;
-          method?: string;
-          provider?: string;
-          reviewed_at?: string | null;
-          reviewed_by?: string | null;
-          staff_note?: string | null;
-          status?: string;
-          updated_at?: string;
-        };
+          account_name?: string
+          account_number?: string
+          amount_idr?: number
+          created_at?: string
+          customer_id?: string
+          id?: string
+          method?: string
+          provider?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          staff_note?: string | null
+          status?: string
+          updated_at?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "withdrawal_requests_customer_id_fkey";
-            columns: ["customer_id"];
-            isOneToOne: false;
-            referencedRelation: "customers";
-            referencedColumns: ["id"];
+            foreignKeyName: "withdrawal_requests_customer_id_fkey"
+            columns: ["customer_id"]
+            isOneToOne: false
+            referencedRelation: "customers"
+            referencedColumns: ["id"]
           },
-        ];
-      };
-    };
-    Views: { [_ in never]: never };
+        ]
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
     Functions: {
-      accept_quote: { Args: { p_request_id: string; p_use_points?: number; p_use_wallet?: number }; Returns: number };
-      adjust_points: { Args: { p_customer: string; p_note: string; p_points: number }; Returns: undefined };
-      adjust_wallet: { Args: { p_amount: number; p_customer: string; p_note: string }; Returns: undefined };
-      apply_referral_code: { Args: { p_code: string }; Returns: string };
-      cancel_topup: { Args: { p_id: string }; Returns: undefined };
-      claim_guest_requests: { Args: Record<PropertyKey, never>; Returns: number };
-      convert_points: { Args: { p_points: number }; Returns: number };
+      accept_quote: {
+        Args: {
+          p_request_id: string
+          p_use_points?: number
+          p_use_wallet?: number
+        }
+        Returns: number
+      }
+      adjust_points: {
+        Args: { p_customer: string; p_note: string; p_points: number }
+        Returns: undefined
+      }
+      adjust_wallet: {
+        Args: { p_amount: number; p_customer: string; p_note: string }
+        Returns: undefined
+      }
+      apply_referral_code: { Args: { p_code: string }; Returns: string }
+      cancel_topup: { Args: { p_id: string }; Returns: undefined }
+      claim_guest_requests: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      convert_points: { Args: { p_points: number }; Returns: number }
       customer_loyalty: {
-        Args: { p_customer: string };
-        Returns: { has_completed_order: boolean; points: number; wallet_idr: number }[];
-      };
-      decline_quote: { Args: { p_request_id: string }; Returns: undefined };
-      loyalty_overview: {
-        Args: Record<PropertyKey, never>;
-        Returns: { points_outstanding: number; referral_count: number; wallet_outstanding_idr: number }[];
-      };
-      my_loyalty: {
-        Args: Record<PropertyKey, never>;
+        Args: { p_customer: string }
         Returns: {
-          has_completed_order: boolean;
-          points: number;
-          referral_code: string;
-          wallet_idr: number;
-        }[];
-      };
+          has_completed_order: boolean
+          points: number
+          wallet_idr: number
+        }[]
+      }
+      decline_quote: { Args: { p_request_id: string }; Returns: undefined }
+      loyalty_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          points_outstanding: number
+          referral_count: number
+          wallet_outstanding_idr: number
+        }[]
+      }
+      my_loyalty: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          has_completed_order: boolean
+          points: number
+          referral_code: string
+          wallet_idr: number
+        }[]
+      }
       my_referrals: {
-        Args: Record<PropertyKey, never>;
-        Returns: { friend: string; joined_at: string; purchased: boolean }[];
-      };
-      request_topup: { Args: { p_amount: number }; Returns: string };
+        Args: Record<PropertyKey, never>
+        Returns: {
+          friend: string
+          joined_at: string
+          purchased: boolean
+        }[]
+      }
+      portal_account_status: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          has_assigned_password: boolean
+          id: string
+          last_sign_in_at: string
+        }[]
+      }
+      portal_add_group_members: {
+        Args: { p_conversation: string; p_members: string[] }
+        Returns: undefined
+      }
+      portal_assigned_password: { Args: { p_id: string }; Returns: string }
+      portal_cancel_profile_change: {
+        Args: { p_request: string }
+        Returns: undefined
+      }
+      portal_change_my_password: {
+        Args: { p_current: string; p_new: string }
+        Returns: undefined
+      }
+      portal_conversation_list: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          kind: string
+          last_attachment_kind: string
+          last_body: string
+          last_deleted: boolean
+          last_kind: string
+          last_message_at: string
+          last_sender_id: string
+          member_count: number
+          other_user_id: string
+          title: string
+          unread_count: number
+        }[]
+      }
+      portal_create_account: {
+        Args: {
+          p_birth_date: string
+          p_birth_place: string
+          p_email: string
+          p_employee_code: string
+          p_full_name: string
+          p_join_date: string
+          p_password: string
+          p_permissions_override: string[]
+          p_phone: string
+          p_position_id: string
+          p_rank: Database["public"]["Enums"]["portal_rank"]
+          p_staff_role_id: string
+          p_username: string
+        }
+        Returns: string
+      }
+      portal_create_group: {
+        Args: { p_members: string[]; p_title: string }
+        Returns: string
+      }
+      portal_delete_account: { Args: { p_id: string }; Returns: undefined }
+      portal_login_email: {
+        Args: { p_login: string; p_password: string }
+        Returns: string
+      }
+      portal_mark_read: { Args: { p_conversation: string }; Returns: undefined }
+      portal_open_direct: { Args: { p_other: string }; Returns: string }
+      portal_pin_post: {
+        Args: { p_pinned: boolean; p_post: string }
+        Returns: undefined
+      }
+      portal_read_notifications: {
+        Args: { p_ids: string[] }
+        Returns: undefined
+      }
+      portal_remove_group_member: {
+        Args: { p_conversation: string; p_user: string }
+        Returns: undefined
+      }
+      portal_rename_group: {
+        Args: { p_conversation: string; p_title: string }
+        Returns: undefined
+      }
+      portal_request_profile_change: {
+        Args: { p_changes: Json; p_note: string }
+        Returns: string
+      }
+      portal_review_profile_change: {
+        Args: { p_approve: boolean; p_note: string; p_request: string }
+        Returns: undefined
+      }
+      portal_save_account: {
+        Args: {
+          p_bio: string
+          p_birth_date: string
+          p_birth_place: string
+          p_email: string
+          p_employee_code: string
+          p_full_name: string
+          p_id: string
+          p_join_date: string
+          p_permissions_override: string[]
+          p_phone: string
+          p_position_id: string
+          p_staff_role_id: string
+          p_username: string
+        }
+        Returns: undefined
+      }
+      portal_set_active: {
+        Args: { p_active: boolean; p_id: string }
+        Returns: undefined
+      }
+      portal_set_avatar: {
+        Args: { p_id: string; p_path: string }
+        Returns: undefined
+      }
+      portal_set_group_admin: {
+        Args: { p_admin: boolean; p_conversation: string; p_user: string }
+        Returns: undefined
+      }
+      portal_set_password: {
+        Args: { p_id: string; p_password: string }
+        Returns: undefined
+      }
+      portal_set_rank: {
+        Args: {
+          p_id: string
+          p_rank: Database["public"]["Enums"]["portal_rank"]
+        }
+        Returns: undefined
+      }
+      portal_touch: { Args: Record<PropertyKey, never>; Returns: undefined }
+      portal_unread_counts: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          approvals: number
+          chats: number
+          notifications: number
+        }[]
+      }
+      remove_my_phone: { Args: { p_phone_id: string }; Returns: undefined }
+      request_topup: { Args: { p_amount: number }; Returns: string }
       request_withdrawal: {
-        Args: { p_account_name: string; p_account_number: string; p_amount: number; p_method: string; p_provider: string };
-        Returns: string;
-      };
-      review_email_change: { Args: { p_request_id: string; p_approve: boolean }; Returns: undefined };
-      review_phone_change: { Args: { p_request_id: string; p_approve: boolean }; Returns: undefined };
-      remove_my_phone: { Args: { p_phone_id: string }; Returns: undefined };
+        Args: {
+          p_account_name: string
+          p_account_number: string
+          p_amount: number
+          p_method: string
+          p_provider: string
+        }
+        Returns: string
+      }
+      review_email_change: {
+        Args: { p_approve: boolean; p_request_id: string }
+        Returns: undefined
+      }
+      review_phone_change: {
+        Args: { p_approve: boolean; p_request_id: string }
+        Returns: undefined
+      }
       review_topup: {
-        Args: { p_amount?: number; p_confirm: boolean; p_id: string; p_note?: string };
-        Returns: undefined;
-      };
-      review_withdrawal: { Args: { p_id: string; p_note?: string; p_paid: boolean }; Returns: undefined };
-      staff_directory: { Args: Record<PropertyKey, never>; Returns: { id: string; last_sign_in_at: string | null }[] };
-    };
+        Args: {
+          p_amount?: number
+          p_confirm: boolean
+          p_id: string
+          p_note?: string
+        }
+        Returns: undefined
+      }
+      review_withdrawal: {
+        Args: { p_id: string; p_note?: string; p_paid: boolean }
+        Returns: undefined
+      }
+      staff_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          last_sign_in_at: string
+        }[]
+      }
+    }
     Enums: {
-      app_role: "admin" | "editor" | "viewer";
-      handover_method: "delivery" | "meetup";
+      app_role: "admin" | "editor" | "viewer"
+      handover_method: "delivery" | "meetup"
+      portal_rank: "founder" | "cofounder" | "staff"
       request_status:
         | "new"
         | "discussing"
@@ -1172,12 +2203,14 @@ export type Database = {
         | "arrived"
         | "completed"
         | "cancelled"
-        | "rejected";
-      shipping_method: "forwarder" | "handcarry";
-    };
-    CompositeTypes: { [_ in never]: never };
-  };
-};
+        | "rejected"
+      shipping_method: "forwarder" | "handcarry"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
 
 type PublicSchema = Database["public"];
 
@@ -1203,6 +2236,18 @@ export type RewardRedemption = PublicSchema["Tables"]["reward_redemptions"]["Row
 export type WithdrawalRequest = PublicSchema["Tables"]["withdrawal_requests"]["Row"];
 export type WalletTopup = PublicSchema["Tables"]["wallet_topups"]["Row"];
 export type StaffRole = PublicSchema["Tables"]["staff_roles"]["Row"];
+export type PortalRank = PublicSchema["Enums"]["portal_rank"];
+export type Position = PublicSchema["Tables"]["positions"]["Row"];
+export type ProfileChangeRequest = PublicSchema["Tables"]["profile_change_requests"]["Row"];
+export type PortalPost = PublicSchema["Tables"]["portal_posts"]["Row"];
+export type PortalComment = PublicSchema["Tables"]["portal_post_comments"]["Row"];
+export type PortalStory = PublicSchema["Tables"]["portal_stories"]["Row"];
+export type PortalStoryView = PublicSchema["Tables"]["portal_story_views"]["Row"];
+export type PortalConversation = PublicSchema["Tables"]["portal_conversations"]["Row"];
+export type PortalConversationMember = PublicSchema["Tables"]["portal_conversation_members"]["Row"];
+export type PortalMessage = PublicSchema["Tables"]["portal_messages"]["Row"];
+export type PortalMessageReaction = PublicSchema["Tables"]["portal_message_reactions"]["Row"];
+export type PortalNotification = PublicSchema["Tables"]["portal_notifications"]["Row"];
 export type RequestStatus = PublicSchema["Enums"]["request_status"];
 export type ShippingMethod = PublicSchema["Enums"]["shipping_method"];
 export type HandoverMethod = PublicSchema["Enums"]["handover_method"];

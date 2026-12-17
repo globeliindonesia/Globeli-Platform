@@ -1,5 +1,5 @@
 /**
- * CMS permissions. Client-safe. Keep the keys in sync with private.all_permissions() in the database:
+ * Company Portal business permissions (feed, chat and directory are open to every active account). Client-safe. Keep the keys in sync with private.all_permissions() in the database:
  * RLS policies and RPCs check them with private.staff_can('<key>').
  */
 export const PERMISSIONS = [
@@ -26,7 +26,7 @@ export const PERMISSIONS = [
     key: "customers.manage",
     group: "Pelanggan",
     label: "Kelola pelanggan",
-    description: "Menyetujui atau menolak penggantian email pelanggan.",
+    description: "Menyetujui atau menolak penggantian email dan nomor HP pelanggan.",
   },
   {
     key: "loyalty",
@@ -53,13 +53,17 @@ export function isPermission(value: string): value is Permission {
   return (PERMISSION_KEYS as readonly string[]).includes(value);
 }
 
-/** What a signed-in staff member may do. */
+/** What a signed-in portal member may do. isOwner = founder or co-founder (pimpinan). */
 export type Access = { isOwner: boolean; permissions: readonly Permission[] };
 
-/** True when the staff member has the permission ("owner" = master account only). */
-export function can(access: Access, perm: Permission | "owner" | null): boolean {
+/**
+ * True when the member has the permission: "owner" = founder / co-founder only, "business" = at least one business
+ * permission, null = every member.
+ */
+export function can(access: Access, perm: Permission | "owner" | "business" | null): boolean {
   if (perm === null) return true;
   if (access.isOwner) return true;
   if (perm === "owner") return false;
+  if (perm === "business") return access.permissions.length > 0;
   return access.permissions.includes(perm);
 }

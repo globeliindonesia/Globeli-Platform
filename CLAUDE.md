@@ -8,7 +8,7 @@ you change architecture, schema or conventions.
 
 ## What this is
 
-Website + CMS for **Borderlink** (brand written **b'OrderLink**, tagline "Shop Beyond Borders").
+Website + **Company Portal** (the internal CMS, called "Company Portal" in the UI, never "CMS") for **Borderlink** (brand written **b'OrderLink**, tagline "Shop Beyond Borders").
 The company was previously called Globeli; infra names (GitHub repo, Vercel project, Supabase
 project) still say Globeli and that is fine. Never show "Globeli" in the UI.
 
@@ -69,7 +69,7 @@ src/
                               actions (public Server Action, validates photo paths, sends confirmation + team email); terkirim/
       katalog/                Catalogue (coming soon until the products module exists)
       syarat-ketentuan/       Terms (review with the owner before launch)
-    (auth)/login/             Staff login page, form (client), signIn Server Action
+    (auth)/login/             Company Portal login (username or email + password), form (client), signIn Server Action
     (site)/masuk/             Customer sign-in: auth-panel (client, tabs Masuk / Daftar mirrored to ?tab=daftar; LoginForm =
                               email-or-phone + password; RegisterForm = 3 steps), fields (IdentifierInput, PasswordInput, Field),
                               social-buttons (Google / Facebook), actions (startPasswordLogin, registerCustomer, sendStepCode /
@@ -89,13 +89,24 @@ src/
     auth/callback/route.ts    OAuth code exchange, safe `next` redirect
     actions/auth.ts           signOut Server Action
     no-access/                Page for signed-in users with role "viewer"
-    admin/
-      layout.tsx              Admin shell: requireStaff(), sidebar, header, sign-out
-      page.tsx                Dashboard
-      users/                  "Staf & akses" (master only): staff list, create login / reset password / delete (service role via
-                              lib/staff-accounts.ts), role per staff, master flag, company email domain; roles/ = role editor
-                              (permission checkboxes); forms (client), actions
-      account/                "Akun saya" for every staff member: own access + change own password
+    admin/                    Company Portal (every employee; business modules need permissions)
+      layout.tsx              Portal shell: requireStaff(), PortalProvider (me + people), BadgeProvider (live counts), sidebar, header
+      page.tsx                Beranda: stories bar + feed; side column online / birthdays / new colleagues / work menu
+      overview/               "Ringkasan": business numbers (permission "business" = any business permission)
+      users/                  "Akun & akses" (pimpinan only): account list (filters, search), new/ (create account), [id]/ (edit
+                              data, access = role or custom checklist, view / reset password, photo, rank (founder only), active,
+                              delete), positions/ (jabatan, ordered), roles/ (role editor), company email domain; forms (client), actions
+      people/                 "Pegawai": directory by position (search name / email / username / ID pegawai); [id]/ = profile
+                              (employee details + their posts), MessageButton
+      profile/                "Profil saya": request profile / photo changes (approved by pimpinan), own access, change password
+      approvals/              "Persetujuan" (pimpinan): pending profile change requests (approve / reject with a note) + history
+      chat/                   Chat: layout.tsx renders ChatShell (list + open chat, stays mounted); chat-shell (list, new chat /
+                              group), thread (messages, replies, mentions, reactions, files, read receipts, typing, edit / delete),
+                              info (contact / group info: rename, members, admins, leave, shared media); pages only validate
+      notifications/          Notifikasi: list with filters, mark read, live inserts
+      posts/[id]/             Single post (link target of notifications and "Salin link")
+      gif-actions.ts          searchGifs(): GIPHY search (optional GIPHY_API_KEY), requireStaff()
+      account/                Redirects to /admin/profile
       requests/               Minta Beliin requests: list (filter, "Menunggu balasan" badge) → [code]/ detail: items + photos,
                               contact, quote + payment (money-forms: saveQuote emails the quote, recordPayment → "Lunas"),
                               status form, chat (sendStaffMessage, emails the customer once per reply round)
@@ -119,13 +130,22 @@ src/
                               rich-text (fill() tokens, <Rich> inline **bold**, <Paragraphs> for editable copy; never renders HTML)
   components/request-chat.tsx Realtime chat (customer + staff), components/request-items.tsx (items + photo thumbnails)
   components/admin/
-    nav.ts                    Single source of truth for admin menu: label, icon, roles, ready flag
-    sidebar.tsx               Client sidebar (active state via usePathname)
+    nav.ts                    Single source of truth for the portal menu: label, icon, group, permission, ready flag, badge
+    nav-icons.ts, sidebar.tsx Icons per menu key; client sidebar (active state via usePathname, live badges)
     coming-soon.tsx           Placeholder for unbuilt modules
+  components/portal/          Portal UI kit (client): portal-context (usePortal: me, people, person(id), browser supabase),
+                              badges (live unread counts + last-active ping), header, avatar (Avatar, PersonName), icons,
+                              form-ui (useFormAction, Field, Panel, Feedback), avatar-picker, modal, popover, emoji (picker,
+                              quick reactions), reactions (ReactButton, chips, who-reacted dialog), mention-input (@mentions,
+                              RichBody), media (signed URLs, uploads, gallery, lightbox, file chips), use-uploads, gif-picker,
+                              people-picker, message-button, stories (bar, viewer, creator), feed/ (composer, post-card,
+                              comments, feed, single-post)
   lib/
-    auth.ts                   getCurrentProfile(), getStaff(), requireStaff(), requirePermission(perm), requireOwner(), staff email domain
+    auth.ts                   getCurrentProfile(), getStaff() (rank, isOwner, isFounder, permissions, role / position name),
+                              requireStaff(), requirePermission(perm), requireOwner() (founder or co-founder), staff email domain
     permissions.ts            PERMISSIONS catalogue (keys, labels, groups) + can(access, perm). Client-safe
-    staff-accounts.ts         Server-only, service role: create staff login, set password, delete (call after requireOwner())
+    portal/                   shared.ts (PortalPerson, labels, formatters, avatarUrl, portalError, channelTopic), people.ts
+                              (getPortalPeople), feed-shared.ts (post selects, fetchPosts / fetchPost)
     supabase/server.ts        createClient() for server code (cookies)
     supabase/client.ts        createClient() for client components
     supabase/env.ts           Env var guard with a helpful error
@@ -138,7 +158,7 @@ src/
     customer-auth.ts          Server-only, service role: shopper password accounts (scrypt hashes in customer_credentials,
                               lockout), account look-up by email / phone, create account, start a session for a customer
                               (magic-link token verified server-side), signed pending-step cookie
-    supabase/admin.ts         Service-role client (server-only). ONLY in verification.ts, customer-auth.ts, staff-accounts.ts
+    supabase/admin.ts         Service-role client (server-only). ONLY in verification.ts, customer-auth.ts
     email.ts                  Server-only sendEmail() via Resend (never throws), emailLayout(), escapeHtml()
     request-photos.ts         photoUrls(): 1-hour signed URLs for item photos with the caller's session (RLS)
     airports.ts               HANDOVER_AIRPORTS + handoverAirport(): handcarry handover airport per country
@@ -157,7 +177,9 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 
 ## Auth and roles
 
-- **Staff** log in at `/login` with email + password (`signInWithPassword`); accounts are created by hand.
+- **Employees** log in to the Company Portal at `/login` with **username or email** + password: `portal_login_email()`
+  turns the login into the email (lockout 5 wrong / 15 min), then `signInWithPassword`. Accounts are created by the
+  founder / co-founder in Portal → Akun & akses (see "Company Portal" below).
 - **Customers** (`/masuk`, tabs **Masuk** / **Daftar**) have one sign-in method for life, stored in
   `customers.signup_provider`:
   - `email`: **email or phone + password**. Sign-up form (name, gender, birth place/date, email, phone, address, password,
@@ -207,18 +229,20 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   and `inquiry_replies` (staff only). Request flow has 5 steps: kirim → diskusi (status `discussing`) → penawaran → bayar → sampai.
 - Routes serve **whole countries**: visuals use ISO alpha-3 codes (`iso3()`: SGP, TWN, AUS, HKG, JPN, IDN), never airports or cities.
 - Footer always shows email, TikTok, Instagram, Facebook, Threads, YouTube icons (not clickable until set in CMS → Pengaturan).
-- **CMS access = permissions** (phase 2, 2026-12-16). The owner's **master** account(s) (`profiles.is_owner`) have every
-  permission and alone manage staff, roles and the company email domain (CMS → Staf & akses). Every other staff member
-  has one **role** (`profiles.staff_role_id` → `staff_roles.permissions text[]`); no role = `/no-access`. Permission keys:
-  `requests`, `requests.delete`, `inbox`, `customers.view`, `customers.manage`, `loyalty`, `content`, `products`,
-  `media`, `settings`, defined twice and kept in sync: `private.all_permissions()` (SQL) and `src/lib/permissions.ts`.
-  SQL checks: `private.staff_can('<perm>')`, `private.is_staff()`, `private.is_owner()`. App checks: `requirePermission()`,
-  `requireOwner()`, `can()`. The DB keeps at least one master (trigger `keep_one_owner`). `profiles.role` (`app_role`) is
-  derived by a trigger (admin = master, editor = has a role, viewer = no access) and not used by the app.
+- **Portal access** (2026-12-17). `profiles.rank`: `founder` (exactly one, can't be demoted, deactivated or deleted),
+  `cofounder`, `staff`. Founder + co-founders are the **pimpinan**: `profiles.is_owner` is derived from the rank, they
+  have every permission and manage accounts (`private.can_manage(target)`: the founder manages everyone, a co-founder
+  everyone except the founder; only the founder sets ranks). Every other account gets business access from **one role**
+  (`staff_role_id` → `staff_roles.permissions`) **or** a custom list (`permissions_override`). Every active account is a
+  portal member (feed, chat, directory) even without business access. Permission keys: `requests`, `requests.delete`,
+  `inbox`, `customers.view`, `customers.manage`, `loyalty`, `content`, `products`, `media`, `settings`, defined twice
+  and kept in sync: `private.all_permissions()` (SQL) and `src/lib/permissions.ts`. SQL checks: `private.staff_can('<perm>')`,
+  `private.is_staff()`, `private.is_owner()`. App checks: `requirePermission()`, `requireOwner()`, `can()`.
+  `profiles.role` (`app_role`) is derived by a trigger and not used by the app.
 - Optional **company email domain** (`access_settings.staff_email_domain`, empty today): when set, only staff with an email
-  at that domain can sign in to the CMS (masters exempt), checked at login and in `getStaff()`.
+  at that domain can sign in to the CMS (pimpinan exempt), checked at login and in `getStaff()`.
 - **CMS staff accounts and shopper accounts are separate.** `public.handle_new_user` gives email users without the
-  customer flag (staff, created by the master in CMS → Staf & akses or in Supabase) only a `profiles` row (no access until
+  customer flag (employees, created by pimpinan in Portal → Akun & akses) only a `profiles` row (no access until
   given a role), and OAuth users plus email users created with `raw_user_meta_data.account = 'customer'` (password
   shoppers, only ever created by `customer-auth.ts`) only a `customers` row. Never set that flag on a staff user. (GoTrue
   writes `app_metadata` after the insert, so the trigger reads the `user_metadata` flag.) A user with a profile can never
@@ -227,6 +251,31 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   CMS**: a staff session is shown like a signed-out visitor; the CMS is reached only via its own URL (`/login`).
   Google/Facebook sign-in with a staff email is signed out with an error. A shopper opening `/admin` lands on `/login`.
 - `private.current_user_role()` remains only for the "customers insert" policy (`is null` = not a CMS account).
+
+## Company Portal (internal, 2026-12-17)
+
+- **Accounts** are created only by pimpinan (`portal_create_account`, `portal_save_account`, `portal_set_password`,
+  `portal_set_active`, `portal_set_rank`, `portal_delete_account`, `portal_set_avatar`). The password pimpinan assign
+  (min 6) is kept in **Supabase Vault** (`portal_password:<uid>`) and shown to pimpinan (`portal_assigned_password`) until
+  the employee picks their own (min 8, `portal_change_my_password`), which deletes the copy. **Never write any portal
+  password into the repo, docs or commit messages** (the repo is public).
+- **Profile changes** by employees (name, birth place / date, phone, bio, photo) go through `profile_change_requests`
+  (`portal_request_profile_change`, one pending request per person, merged); pimpinan approve / reject
+  (`portal_review_profile_change`) in Persetujuan; pimpinan edit directly.
+- **Social** (feed, comments, reactions, stories, chat, notifications) is written from the browser with the user's session
+  and **RLS** (`portal_*` tables), not Server Actions; group chat changes go through RPCs (`portal_create_group`,
+  `portal_add_group_members`, `portal_remove_group_member`, `portal_set_group_admin`, `portal_rename_group`,
+  `portal_open_direct`, `portal_mark_read`). Guard triggers keep authors, attachments and reply targets honest;
+  notifications are written only by triggers.
+- **Files**: public bucket `portal-avatars` (`<uid>/…`), private bucket `portal-media` (50 MB a file): `feed/<uid>/`,
+  `stories/<uid>/`, `chat/<conversation>/<uid>/`, shown through 1-hour signed URLs (`useMediaUrl`). Attachments are JSON
+  `[{kind: image|video|file|gif, path | url, name, size, mime, w, h}]`; `url` only for GIPHY GIFs (checked in SQL).
+- **Realtime**: `portal_messages`, `portal_message_reactions`, `portal_conversation_members`, `portal_notifications`,
+  `portal_posts` are in `supabase_realtime`. Always name channels with `channelTopic()` (supabase-js reuses a channel
+  with the same topic and a closing one rejects new listeners); typing indicators use the broadcast channel
+  `typing-<conversation>`.
+- GIF search needs the optional server env `GIPHY_API_KEY`; without it the picker shows "belum diaktifkan" and uploads
+  still work.
 
 ### Non-negotiable security rules
 
@@ -242,8 +291,8 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 4. Never use the Supabase **service role key** unless there is no RLS-based option (today: only
    `src/lib/verification.ts` (OTP codes, verified flags, filing email / phone change requests),
    `src/lib/customer-auth.ts` (shopper passwords, account look-up by email / phone before sign-in, creating password
-   accounts, starting their session) and `src/lib/staff-accounts.ts` (create / re-key / delete CMS logins, master only),
-   all via `src/lib/supabase/admin.ts`).
+   accounts, starting their session), both via `src/lib/supabase/admin.ts`). Portal accounts need no service role: the
+   `portal_*` SECURITY DEFINER functions write `auth.users` and check `private.can_manage()` themselves.
    If needed: server-only env var `SUPABASE_SECRET_KEY` (no `NEXT_PUBLIC_` prefix),
    type "sensitive" in Vercel, used only in files that `import "server-only"`.
 5. Validate all Server Action input on the server (types, enums via `APP_ROLES`-style

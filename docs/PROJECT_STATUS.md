@@ -83,7 +83,7 @@ _Last updated: 2026-12-16. Update this file whenever infrastructure, schema or s
 
 | What | URL |
 |---|---|
-| Live site + CMS (Vercel, branch `claude/borderlink-website`) | https://borderlinkdevelopment.vercel.app (CMS at `/login`) |
+| Live site + Company Portal (Vercel, branch `claude/borderlink-website`) | https://borderlinkdevelopment.vercel.app (portal at `/login`) |
 | Production (Vercel, branch `main`) | https://globeli-platform.vercel.app |
 | Supabase API | https://ubxqvrwxuczhtxmoqddo.supabase.co |
 | Supabase dashboard | https://supabase.com/dashboard/project/ubxqvrwxuczhtxmoqddo |
@@ -132,7 +132,8 @@ Not set yet (add only when a feature needs it):
 
 | Key | Type | When |
 |---|---|---|
-| `SUPABASE_SECRET_KEY` | **sensitive** | Only for server-side admin operations RLS cannot cover (e.g. inviting users from the CMS). Copy from Supabase → Project Settings → API Keys. Never prefix with `NEXT_PUBLIC_`. |
+| `SUPABASE_SECRET_KEY` | **sensitive** | Only for server-side operations RLS cannot cover (customer OTP and password accounts). Portal accounts do **not** need it. Copy from Supabase → Project Settings → API Keys. Never prefix with `NEXT_PUBLIC_`. |
+| `GIPHY_API_KEY` | **sensitive** | Optional: GIF search in portal comments and chat (developers.giphy.com → create an API key). Without it the GIF button only offers "Unggah GIF". |
 
 Local: `vercel env pull .env.local` (after `vercel link`), or copy `.env.example` → `.env.local`
 and paste the publishable key from Supabase → Project Settings → API Keys.
@@ -177,6 +178,23 @@ Migration files:
 - `20261216231000_fix_handle_new_user_staff.sql`, `20261216232000_customer_flag_user_metadata.sql`: `handle_new_user` makes a
   `customers` row for OAuth users and for email users created with `user_metadata.account = 'customer'` (password
   customers, created by the server); every other email user (staff) gets only a `profiles` row.
+- `20261217090000_company_portal_accounts.sql` (Company Portal part 1, applied 2026-12-17): `profiles.rank`
+  (founder / cofounder / staff; `is_owner` derived), `positions` (jabatan), employee profile columns (username,
+  employee_code `BL-0001…`, position, birth place / date, join date, phone, avatar, bio, is_active, last_seen_at,
+  permissions_override), `private.can_manage()`, account RPCs writing `auth.users` directly (no service role), assigned
+  password copy in Vault, `portal_login_email()` (username or email, lockout in `private.portal_login_attempts`),
+  `profile_change_requests` + request / review RPCs, public bucket `portal-avatars`. The former temporary master became
+  a staff account with the Admin role.
+- `20261217100000_company_portal_social.sql` (part 2): `portal_posts`, `portal_post_comments` (one reply level),
+  `portal_post_reactions`, `portal_comment_reactions`, `portal_stories` (24 h) + `portal_story_views` (views + reaction),
+  `portal_conversations` (direct / group), `portal_conversation_members` (`last_read_at` = read receipts, role admin /
+  member), `portal_messages` (reply, mentions, attachments, story reply, edit, delete), `portal_message_reactions`; guard
+  triggers; chat RPCs (`portal_open_direct`, `portal_create_group`, `portal_rename_group`, `portal_add_group_members`,
+  `portal_remove_group_member`, `portal_set_group_admin`, `portal_mark_read`, `portal_conversation_list`), `portal_pin_post`.
+- `20261217101000_company_portal_notifications_media.sql` (part 3): `portal_notifications` (written by triggers:
+  mentions, tags, comments, replies, reactions, chat mentions, story reactions, profile requests / decisions),
+  `portal_read_notifications`, `portal_unread_counts`, realtime publication, private bucket `portal-media` (50 MB, paths
+  `feed/<uid>/`, `stories/<uid>/`, `chat/<conversation>/<uid>/`).
 
 | Object | Details |
 |---|---|
@@ -215,6 +233,10 @@ Migration files:
 | `shopping_requests` money columns | `wallet_used_idr`, `points_used`, `points_discount_idr` (only `accept_quote` sets them; trigger `guard_money` reverts other changes), `paid_amount_idr`, `accepted_at`, `paid_at`, `completed_at` (stamped by the trigger). Cancel/reject refunds saldo and points; "completed" awards purchase points + the inviter's referral points |
 | Customer RPCs | `apply_referral_code`, `my_referrals`, `my_loyalty`, `convert_points`, `request_topup`, `cancel_topup`, `request_withdrawal`, `accept_quote(id, wallet, points)`, `decline_quote`, `claim_guest_requests` |
 | Staff RPCs | `review_topup`, `review_withdrawal`, `adjust_wallet`, `adjust_points`, `loyalty_overview`, `customer_loyalty` (all check `staff_can`) |
+| `profiles` (portal) | `rank` founder / cofounder / staff, `username`, `employee_code`, `position_id` → `positions`, `birth_place`, `birth_date`, `join_date`, `phone`, `avatar_path`, `bio`, `is_active`, `permissions_override`, `last_seen_at`. Changed only through `portal_*` RPCs or approved change requests |
+| `public.positions` | Jabatan (`name`, `sort_order`): Founder, Co-Founder, Operasional, Customer Service, Keuangan, Marketing & Konten (editable in Akun & akses → Jabatan) |
+| `public.profile_change_requests` | Employee asks to change name / birth place / birth date / phone / bio / photo: `changes` jsonb, `status`, `review_note`, `reviewed_by`. One pending per person |
+| `portal_*` social tables | Posts, comments, reactions, stories, story views, conversations, members, messages, message reactions, notifications. RLS: active portal members; authors edit / delete own; pimpinan delete and pin; chat rows only for members |
 
 RLS on `shopping_requests`: anon/authenticated may **insert only** a fresh row (`status = 'new'`,
 staff fields null, `user_id` null or the caller); a signed-in customer reads only their own rows; staff (admin/editor) read and update; admins delete.
@@ -233,6 +255,21 @@ Known advisor warning (not ours): `public.rls_auto_enable()` is a Supabase-creat
 executable by `anon`/`authenticated`. Left untouched; review in Supabase → Advisors if it matters.
 
 ## 4. What is built
+
+### v0.3 (2026-12-17): Company Portal
+The CMS became the **Company Portal** for every employee (UI never says "CMS").
+- [x] Accounts made by the founder / co-founder (Akun & akses): name, username, company email, ID pegawai, jabatan,
+      birth place / date, join date, phone, photo; access by role or custom checklist; view the assigned password until
+      the employee changes it, reset password, deactivate, delete; jabatan and role editors; rank (founder only)
+- [x] Sign-in with username or email (`/login`), lockout after 5 wrong attempts
+- [x] Profil saya: changes to name, birth data, phone, bio and photo need approval (Persetujuan); change own password
+- [x] Pegawai: directory grouped by jabatan, search by name / email / username / ID pegawai; profile page with details
+- [x] Beranda: feed (text, photos, videos, documents, tags, mentions, pin, edit, delete), emoji reactions on posts and
+      comments, comments with replies, GIF / emoji / photo / document; stories (photo, video, text) with viewers and reactions
+- [x] Chat: direct and group, reply to a message, mentions, emoji reactions, photos / videos / GIFs / documents, edit and
+      delete, read receipts (ticks, "Dibaca", who read in groups), typing indicator, group admin tools, shared media
+- [x] Notifikasi (live), unread badges for chat / notifications / approvals
+- [ ] GIF search: needs `GIPHY_API_KEY` (upload GIF works without it)
 
 ### v0.2 (branch `claude/borderlink-website`): Borderlink website
 - [x] Rebrand to b'OrderLink: logos, favicon/app icon, palette (white/silver + charcoal + orange), Plus Jakarta Sans
@@ -302,12 +339,15 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
   email and a fake verified phone, one Jakarta address, 10 sign-up points). It has a Supabase password and signs in
   without OTP only because of the env var `CUSTOMER_TEST_LOGIN_EMAILS` (Preview). It is not a CMS account. Before
   launch: delete the env var and the user (Supabase → Authentication → Users).
-- **Temporary master account** `test@borderlink.com` (created 2026-12-14 at the owner's request, weak password): in
-  CMS → Staf & akses create the owner's real account, make it **master**, sign in with it, then delete the test account.
-- **Vercel env `SUPABASE_SECRET_KEY`** (Sensitive, server-only) is not set yet: needed for OTP codes, for customer
-  email / phone + password accounts (sign-up, sign-in, reset) and for creating / resetting / deleting staff logins from the CMS. Without it, create staff in Supabase → Authentication → Users → Add user
-  (Auto Confirm) and give them a role in CMS → Staf & akses.
-- **Company email domain**: once the company domain has mailboxes, set it in CMS → Staf & akses → Email perusahaan.
+- **Portal accounts (2026-12-17)**: `founder@borderlink.id` (username `founder`, BL-0001, Founder) and
+  `cofounder@borderlink.id` (username `cofounder`, BL-0002, Co-Founder). Their first password was set at the owner's request
+  and is known to the owner (not written here); both should change it in Profil saya → Ganti password.
+- **Old test account** `test@borderlink.com` (BL-0003, rank staff, Admin role, no username): delete it in Akun & akses
+  once the owner confirms it is no longer needed.
+- **Vercel env `SUPABASE_SECRET_KEY`** (Sensitive, server-only) is not set yet: needed for OTP codes and for customer
+  email / phone + password accounts (sign-up, sign-in, reset). Portal accounts work without it.
+- **Optional `GIPHY_API_KEY`** for GIF search in the portal.
+- **Company email domain**: once the company domain has mailboxes, set it in Akun & akses → Email perusahaan.
 
 1. **Create the first admin account**: Supabase → Authentication → Users → **Add user** →
    email + password → tick **Auto Confirm User**. Then promote it once (Claude can do this):

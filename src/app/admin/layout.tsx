@@ -2,81 +2,81 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { requireStaff } from "@/lib/auth";
-import { signOut } from "@/app/actions/auth";
+import { getPortalPeople } from "@/lib/portal/people";
+import { avatarUrl, displayName } from "@/lib/portal/shared";
+import { createClient } from "@/lib/supabase/server";
 import { Sidebar } from "@/components/admin/sidebar";
-import { IconArrowRight, IconMenu } from "@/components/site/icons";
+import { BadgeProvider } from "@/components/portal/badges";
+import { PortalHeader } from "@/components/portal/header";
+import { IExternal } from "@/components/portal/icons";
+import { PortalProvider } from "@/components/portal/portal-context";
 
 export const metadata: Metadata = {
-  title: { default: "Dashboard", template: "%s · b'OrderLink CMS" },
+  title: { default: "Beranda", template: "%s · b'OrderLink Company Portal" },
   robots: { index: false, follow: false },
 };
 
-export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
-  const profile = await requireStaff();
-  const name = profile.full_name || profile.email || "User";
+export default async function PortalLayout({ children }: LayoutProps<"/admin">) {
+  const staff = await requireStaff();
+  const supabase = await createClient();
+  const [people, { data: counts }] = await Promise.all([getPortalPeople(), supabase.rpc("portal_unread_counts")]);
+  const self = people.find((p) => p.id === staff.id);
+  const me = {
+    id: staff.id,
+    name: displayName(staff),
+    username: staff.username,
+    email: staff.email,
+    code: staff.employee_code,
+    avatar: avatarUrl(staff.avatar_path),
+    position: staff.positionName,
+    positionOrder: self?.positionOrder ?? 9999,
+    rank: staff.rank,
+    lastSeen: staff.last_seen_at,
+    isOwner: staff.isOwner,
+  };
+  const access = { isOwner: staff.isOwner, permissions: staff.permissions };
+  const initial = counts?.[0] ?? { chats: 0, notifications: 0, approvals: 0 };
 
   return (
-    <div className="surface-silver flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 p-3 md:block">
-        <div className="card-float flex h-full flex-col rounded-[28px] p-4">
-          <Link href="/admin" className="mb-8 block px-2 pt-2">
-            <Image
-              src="/brand/logo-wordmark-header.png"
-              alt="b'OrderLink"
-              width={1200}
-              height={193}
-              priority
-              className="h-6 w-auto"
-            />
-            <span className="mt-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.35em] text-silver-500">
-              <span className="h-px w-5 bg-gradient-to-r from-brand-400 to-brand-600" />
-              CMS
-            </span>
-          </Link>
-          <Sidebar access={{ isOwner: profile.isOwner, permissions: profile.permissions }} />
-          <Link
-            href="/"
-            target="_blank"
-            className="mt-auto flex items-center justify-between rounded-2xl bg-silver-100 px-4 py-3 text-xs font-semibold text-ink-800 transition hover:bg-silver-200"
-          >
-            Lihat website
-            <IconArrowRight className="h-4 w-4 -rotate-45 text-brand-600" />
-          </Link>
-        </div>
-      </aside>
-
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-4 border-b border-transparent bg-white/60 px-5 py-3 backdrop-blur-xl transition [[data-scrolled]_&]:border-silver-200 [[data-scrolled]_&]:bg-white/85 sm:px-8">
-          <details className="relative md:hidden">
-            <summary className="flex h-10 w-10 cursor-pointer list-none items-center justify-center rounded-full border border-silver-300 text-ink-800 [&::-webkit-details-marker]:hidden">
-              <IconMenu className="h-5 w-5" />
-            </summary>
-            <div className="page-enter absolute left-0 z-10 mt-2 w-64 rounded-2xl border border-silver-200 bg-white p-2 shadow-[0_24px_60px_-20px_rgba(22,22,23,0.35)]">
-              <Sidebar access={{ isOwner: profile.isOwner, permissions: profile.permissions }} />
+    <PortalProvider me={me} people={people}>
+      <BadgeProvider initial={initial}>
+        <div className="surface-silver flex min-h-screen">
+          <aside className="sticky top-0 hidden h-screen w-64 shrink-0 p-3 md:block">
+            <div className="card-float flex h-full flex-col rounded-[28px] p-4">
+              <Link href="/admin" className="mb-6 block px-2 pt-2">
+                <Image
+                  src="/brand/logo-wordmark-header.png"
+                  alt="b'OrderLink"
+                  width={1200}
+                  height={193}
+                  priority
+                  className="h-6 w-auto"
+                />
+                <span className="mt-3 flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.35em] text-silver-500">
+                  <span className="h-px w-5 bg-gradient-to-r from-brand-400 to-brand-600" />
+                  Company Portal
+                </span>
+              </Link>
+              <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 pb-4" data-lenis-prevent>
+                <Sidebar access={access} />
+              </div>
+              <Link
+                href="/"
+                target="_blank"
+                className="mt-2 flex items-center justify-between rounded-2xl bg-silver-100 px-4 py-3 text-xs font-semibold text-ink-800 transition hover:bg-silver-200"
+              >
+                Lihat website
+                <IExternal className="h-4 w-4 text-brand-600" />
+              </Link>
             </div>
-          </details>
-          <div className="hidden md:block" />
+          </aside>
 
-          <div className="flex items-center gap-3">
-            <Link href="/admin/account" title="Akun saya" className="group flex items-center gap-3">
-              <span className="bg-brand-gradient flex h-9 w-9 items-center justify-center rounded-full text-sm font-bold text-white shadow-[0_8px_18px_-8px_rgba(240,90,0,0.8)]">
-                {name.trim().charAt(0).toUpperCase()}
-              </span>
-              <span className="text-right leading-tight">
-                <span className="block text-sm font-semibold text-ink-900 group-hover:text-brand-700">{name}</span>
-                <span className="block text-xs text-silver-500">{profile.isOwner ? "Master" : profile.roleName}</span>
-              </span>
-            </Link>
-            <form action={signOut}>
-              <button type="submit" className="btn-secondary">
-                Keluar
-              </button>
-            </form>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <PortalHeader access={access} />
+            <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">{children}</main>
           </div>
-        </header>
-
-        <main className="flex-1 px-5 py-8 sm:px-8">{children}</main>
-      </div>
-    </div>
+        </div>
+      </BadgeProvider>
+    </PortalProvider>
   );
 }

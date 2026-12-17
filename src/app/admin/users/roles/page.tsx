@@ -15,7 +15,7 @@ export default async function RolesPage() {
   const supabase = await createClient();
   const [{ data: roles, error }, { data: staff }] = await Promise.all([
     supabase.from("staff_roles").select("*").order("sort_order").order("name"),
-    supabase.from("profiles").select("staff_role_id"),
+    supabase.from("profiles").select("staff_role_id").eq("rank", "staff"),
   ]);
   const counts = new Map<string, number>();
   for (const s of staff ?? []) if (s.staff_role_id) counts.set(s.staff_role_id, (counts.get(s.staff_role_id) ?? 0) + 1);
@@ -23,9 +23,9 @@ export default async function RolesPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <AdminHeading
-        eyebrow="Khusus akun master"
+        eyebrow="Khusus Founder & Co-Founder"
         title="Role & izin"
-        description="Setiap role adalah kumpulan izin. Centang apa yang boleh dibuka. Perubahan langsung berlaku untuk semua staf dengan role itu. Kelola staf dan role selalu khusus akun master."
+        description="Role adalah kumpulan izin menu kerja yang bisa dipakai banyak pegawai sekaligus. Perubahan langsung berlaku untuk semua pegawai dengan role itu. Akun dengan akses manual tidak terpengaruh."
       />
       <StaffTabs active="/admin/users/roles" />
       <NewRoleButton />
@@ -38,7 +38,7 @@ export default async function RolesPage() {
                 <span className="block font-semibold text-ink-900">{r.name}</span>
                 {r.description && <span className="block text-sm text-silver-600">{r.description}</span>}
               </span>
-              <span className="ml-auto text-xs text-silver-500">{counts.get(r.id) ?? 0} staf</span>
+              <span className="ml-auto text-xs text-silver-500">{counts.get(r.id) ?? 0} pegawai</span>
               <span className="flex w-full flex-wrap gap-1.5">
                 {r.permissions.length === 0 ? (
                   <span className="text-xs text-silver-500">Belum ada izin</span>

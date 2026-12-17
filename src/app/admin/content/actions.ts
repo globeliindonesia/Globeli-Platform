@@ -23,7 +23,7 @@ export async function saveContent(key: string, raw: unknown): Promise<ContentRes
   if (JSON.stringify(result.data).length > MAX_BYTES) return { error: "Teks terlalu panjang untuk disimpan." };
 
   const supabase = await createClient();
-  const { error } = await supabase.from("site_content").upsert({ key, data: result.data as Json });
+  const { error } = await supabase.from("site_content").upsert({ key, data: result.data as NonNullable<Json> });
   if (error) {
     console.error("saveContent", error.message);
     return { error: "Gagal menyimpan. Coba lagi." };
@@ -61,7 +61,7 @@ export async function restoreVersion(key: string, versionId: string): Promise<Co
 
   // Fields added to the schema after this version was saved get their default.
   const data = mergeContent(key, version.data) as Record<string, unknown>;
-  const { error } = await supabase.from("site_content").upsert({ key, data: data as Json });
+  const { error } = await supabase.from("site_content").upsert({ key, data: data as NonNullable<Json> });
   if (error) {
     console.error("restoreVersion", error.message);
     return { error: "Gagal memulihkan versi. Coba lagi." };

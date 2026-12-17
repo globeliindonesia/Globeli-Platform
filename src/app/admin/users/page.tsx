@@ -1,86 +1,223 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AdminHeading } from "@/components/admin/ui";
+import { Avatar } from "@/components/portal/avatar";
+import { ICrown, IKey, ILock, IPlus, ISearch } from "@/components/portal/icons";
 import { emailMatchesDomain, getStaffEmailDomain, requireOwner } from "@/lib/auth";
-import { staffAccountsEnabled } from "@/lib/staff-accounts";
+import { avatarUrl, displayName, RANK_LABELS, timeAgo } from "@/lib/portal/shared";
 import { createClient } from "@/lib/supabase/server";
-import { AddStaffForm, EmailDomainForm, StaffManager } from "./forms";
+import { EmailDomainForm } from "./forms";
 import { StaffTabs } from "./tabs";
 
-export const metadata: Metadata = { title: "Staf & akses" };
+export const metadata: Metadata = { title: "Akun & akses" };
 
-const fmt = (d: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
+const FILTERS = [
+  { key: "", label: "Semua" },
+  { key: "aktif", label: "Aktif" },
+  { key: "nonaktif", label: "Nonaktif" },
+  { key: "password", label: "Password dari pimpinan" },
+] as const;
 
-export default async function StaffPage() {
-  const owner = await requireOwner();
+export default async function AccountsPage({ searchParams }: PageProps<"/admin/users">) {
+  const me = await requireOwner();
+  const sp = await searchParams;
+  const q = (typeof sp.q === "string" ? sp.q : "").trim().toLowerCase();
+  const filter = typeof sp.f === "string" ? sp.f : "";
+  const deleted = sp.dihapus === "1";
+
   const supabase = await createClient();
-  const [{ data: staff, error }, { data: roles }, { data: directory }, domain] = await Promise.all([
-    supabase.from("profiles").select("id, email, full_name, staff_role_id, is_owner, created_at").order("created_at"),
-    supabase.from("staff_roles").select("id, name").order("sort_order").order("name"),
-    supabase.rpc("staff_directory"),
+  const [{ data: rows, error }, { data: status }, { data: roles }, domain] = await Promise.all([
+    supabase
+      .from("profiles")
+      .select(
+        "id, email, username, full_name, employee_code, avatar_path, rank, is_active, staff_role_id, permissions_override, password_source, last_seen_at, created_at, position:positions(name, sort_order)",
+      ),
+    supabase.rpc("portal_account_status"),
+    supabase.from("staff_roles").select("id, name"),
     getStaffEmailDomain(),
   ]);
+  const statusById = new Map((status ?? []).map((s) => [s.id, s]));
   const roleName = new Map((roles ?? []).map((r) => [r.id, r.name]));
-  const lastSignIn = new Map((directory ?? []).map((d) => [d.id, d.last_sign_in_at]));
-  const accountsEnabled = staffAccountsEnabled();
-  const pending = (staff ?? []).filter((s) => !s.is_owner && !s.staff_role_id).length;
+  const rankOrder = { founder: 0, cofounder: 1, staff: 2 } as const;
+
+  const all = (rows ?? [])
+    .map((r) => ({ ...r, name: displayName(r), st: statusById.get(r.id) }))
+    .sort(
+      (a, b) =>
+        rankOrder[a.rank] - rankOrder[b.rank] ||
+        Number(b.is_active) - Number(a.is_active) ||
+        (a.position?.sort_order ?? 9999) - (b.position?.sort_order ?? 9999) ||
+        a.name.localeCompare(b.name, "id"),
+    );
+  const counts = {
+    total: all.length,
+    active: all.filter((a) => a.is_active).length,
+    inactive: all.filter((a) => !a.is_active).length,
+    assigned: all.filter((a) => a.st?.has_assigned_password).length,
+  };
+  const list = all.filter((a) => {
+    if (filter === "aktif" && !a.is_active) return false;
+    if (filter === "nonaktif" && a.is_active) return false;
+    if (filter === "password" && !a.st?.has_assigned_password) return false;
+    if (!q) return true;
+    return [a.name, a.email, a.username, a.employee_code, a.position?.name].some((v) => v?.toLowerCase().includes(q));
+  });
+  const now = new Date().getTime(); // server component: rendered once per request
 
   return (
-    <div className="mx-auto max-w-5xl space-y-6">
+    <div className="mx-auto max-w-6xl space-y-6">
       <AdminHeading
-        eyebrow="Khusus akun master"
-        title="Staf & akses"
-        description="Buat akun tim, pilih role-nya, dan atur apa saja yang boleh dibuka setiap role. Akun pembeli (email, nomor HP, Google, Facebook) terpisah dan ada di menu Pelanggan."
+        eyebrow="Khusus Founder & Co-Founder"
+        title="Akun & akses"
+        description="Buat akun pegawai, atur jabatan, login dan menu yang boleh dibuka. Akun pembeli di website terpisah dan ada di menu Pelanggan."
+        actions={
+          <Link href="/admin/users/new" className="btn-accent">
+            <IPlus className="h-4 w-4" />
+            Tambah akun
+          </Link>
+        }
       />
       <StaffTabs active="/admin/users" />
 
-      <section className="card-float rounded-[24px] p-6">
-        <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-silver-500">Tambah staf</p>
-        <AddStaffForm roles={roles ?? []} enabled={accountsEnabled} domain={domain} />
-      </section>
+      {deleted && (
+        <p className="rounded-2xl bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800 ring-1 ring-emerald-100">
+          Akun sudah dihapus.
+        </p>
+      )}
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-bold text-ink-900">
-          Akun tim ({staff?.length ?? 0}){pending > 0 && <span className="ml-2 text-sm font-semibold text-brand-700">{pending} tanpa akses</span>}
-        </h2>
-        {error && <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">Gagal memuat staf.</p>}
-        {staff?.map((s) => {
-          const outside = !s.is_owner && !emailMatchesDomain(s.email, domain);
-          const last = lastSignIn.get(s.id);
-          return (
-            <details key={s.id} className="card-float rounded-[22px]">
-              <summary className="flex cursor-pointer list-none flex-wrap items-center gap-x-4 gap-y-1 p-5 [&::-webkit-details-marker]:hidden">
-                <span className="min-w-0">
-                  <span className="block font-semibold text-ink-900">
-                    {s.full_name || "Tanpa nama"}
-                    {s.id === owner.id && <span className="ml-2 rounded bg-brand-50 px-1.5 py-0.5 text-xs text-brand-700">Anda</span>}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {(
+          [
+            ["Total akun", counts.total, ""],
+            ["Aktif", counts.active, "aktif"],
+            ["Nonaktif", counts.inactive, "nonaktif"],
+            ["Belum ganti password", counts.assigned, "password"],
+          ] as const
+        ).map(([label, value, key]) => (
+          <Link
+            key={label}
+            href={key ? `/admin/users?f=${key}` : "/admin/users"}
+            className={`card-float rounded-[22px] p-4 transition hover:-translate-y-0.5 ${filter === key ? "ring-2 ring-ink-900" : ""}`}
+          >
+            <p className="text-xs font-semibold uppercase tracking-wider text-silver-500">{label}</p>
+            <p className="mt-1 font-display text-3xl font-bold text-ink-900">{value}</p>
+          </Link>
+        ))}
+      </div>
+
+      <section className="card-float overflow-hidden rounded-[24px]">
+        <form className="flex flex-wrap items-center gap-3 border-b border-silver-100 p-4" action="/admin/users">
+          {filter && <input type="hidden" name="f" value={filter} />}
+          <div className="relative min-w-[220px] flex-1">
+            <ISearch className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-silver-500" />
+            <input
+              name="q"
+              defaultValue={q}
+              className="input pl-10"
+              placeholder="Cari nama, email, username, ID pegawai atau jabatan"
+            />
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {FILTERS.map((f) => (
+              <Link
+                key={f.key}
+                href={`/admin/users?${new URLSearchParams({ ...(q ? { q } : {}), ...(f.key ? { f: f.key } : {}) })}`}
+                className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                  filter === f.key ? "bg-ink-900 text-white" : "text-ink-800 hover:bg-silver-100"
+                }`}
+              >
+                {f.label}
+              </Link>
+            ))}
+          </div>
+        </form>
+
+        {error && <p className="m-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">Gagal memuat akun.</p>}
+        {list.length === 0 && !error && <p className="p-10 text-center text-sm text-silver-600">Tidak ada akun yang cocok.</p>}
+
+        <ul className="divide-y divide-silver-100">
+          {list.map((a) => {
+            const access =
+              a.rank !== "staff"
+                ? { label: "Semua akses", tone: "brand" }
+                : a.permissions_override
+                  ? { label: `Akses manual · ${a.permissions_override.length} izin`, tone: "ink" }
+                  : a.staff_role_id
+                    ? { label: roleName.get(a.staff_role_id) ?? "Role", tone: "ink" }
+                    : { label: "Tanpa akses bisnis", tone: "muted" };
+            const lockedForMe = a.rank === "founder" && !me.isFounder;
+            const outside = a.rank === "staff" && a.is_active && !emailMatchesDomain(a.email, domain);
+            const lastSignIn = a.st?.last_sign_in_at;
+            return (
+              <li key={a.id}>
+                <Link
+                  href={`/admin/users/${a.id}`}
+                  className={`grid gap-3 px-4 py-4 transition hover:bg-silver-50 sm:px-5 md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.6fr)_minmax(0,1.3fr)_auto] md:items-center ${
+                    a.is_active ? "" : "opacity-60"
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <Avatar person={{ id: a.id, name: a.name, avatar: avatarUrl(a.avatar_path), lastSeen: a.last_seen_at }} showOnline />
+                    <span className="min-w-0 leading-tight">
+                      <span className="flex items-center gap-1.5">
+                        <span className="truncate font-semibold text-ink-900">{a.name}</span>
+                        {a.rank !== "staff" && <ICrown className="h-4 w-4 shrink-0 text-brand-600" />}
+                        {a.id === me.id && (
+                          <span className="rounded-full bg-brand-50 px-1.5 py-0.5 text-[10px] font-bold text-brand-700">Anda</span>
+                        )}
+                      </span>
+                      <span className="block truncate text-xs text-silver-500">
+                        {a.position?.name ?? RANK_LABELS[a.rank]}
+                        {a.employee_code && <span className="font-mono"> · {a.employee_code}</span>}
+                      </span>
+                    </span>
                   </span>
-                  <span className="block truncate text-sm text-silver-600">{s.email}</span>
-                </span>
-                <span className="ml-auto flex flex-wrap items-center gap-2">
-                  {s.is_owner && <span className="bg-brand-gradient rounded-full px-2.5 py-0.5 text-xs font-bold text-ink-900">Master</span>}
-                  {s.staff_role_id ? (
-                    <span className="rounded-full bg-silver-100 px-2.5 py-0.5 text-xs font-semibold text-ink-800">{roleName.get(s.staff_role_id)}</span>
-                  ) : (
-                    !s.is_owner && <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">Tanpa akses</span>
-                  )}
-                  {outside && s.staff_role_id && (
-                    <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">Bukan email perusahaan</span>
-                  )}
-                  <span className="text-xs text-silver-500">{last ? `Terakhir masuk ${fmt(last)}` : "Belum pernah masuk"}</span>
-                </span>
-              </summary>
-              <div className="border-t border-silver-200 p-5">
-                <StaffManager staff={s} roles={roles ?? []} isSelf={s.id === owner.id} accountsEnabled={accountsEnabled} />
-              </div>
-            </details>
-          );
-        })}
+                  <span className="min-w-0 text-sm leading-tight">
+                    <span className="block truncate font-mono text-ink-800">{a.username ? `@${a.username}` : "-"}</span>
+                    <span className="block truncate text-xs text-silver-500">{a.email}</span>
+                  </span>
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        access.tone === "brand"
+                          ? "bg-brand-gradient text-ink-900"
+                          : access.tone === "ink"
+                            ? "bg-silver-100 text-ink-800"
+                            : "bg-amber-50 text-amber-800"
+                      }`}
+                    >
+                      {access.label}
+                    </span>
+                    {!a.is_active && (
+                      <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">Nonaktif</span>
+                    )}
+                    {outside && (
+                      <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">Di luar domain</span>
+                    )}
+                  </span>
+                  <span className="flex items-center gap-3 text-xs text-silver-500 md:justify-end">
+                    <span title={a.st?.has_assigned_password ? "Password dari pimpinan" : "Password diganti pegawai"}>
+                      {lockedForMe ? (
+                        <ILock className="h-4 w-4" />
+                      ) : a.st?.has_assigned_password ? (
+                        <IKey className="h-4 w-4 text-brand-600" />
+                      ) : (
+                        <ILock className="h-4 w-4" />
+                      )}
+                    </span>
+                    <span className="whitespace-nowrap">{lastSignIn ? `Masuk ${timeAgo(lastSignIn, now)}` : "Belum pernah masuk"}</span>
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
       </section>
 
       <section className="card-float rounded-[24px] p-6">
-        <p className="mb-1 text-xs font-semibold uppercase tracking-wider text-silver-500">Email perusahaan</p>
+        <p className="mb-1 text-xs font-semibold uppercase tracking-[0.2em] text-silver-500">Email perusahaan</p>
         <p className="mb-4 text-sm text-silver-600">
-          Jika diisi, hanya akun dengan email di domain ini yang bisa masuk CMS. Isi setelah domain perusahaan aktif.
+          Jika diisi, hanya pegawai dengan email di domain ini yang bisa masuk. Isi setelah email perusahaan aktif.
         </p>
         <EmailDomainForm domain={domain} />
       </section>

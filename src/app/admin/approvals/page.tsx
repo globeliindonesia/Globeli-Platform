@@ -1,0 +1,174 @@
+/* eslint-disable @next/next/no-img-element -- profile photos from Supabase Storage */
+import type { Metadata } from "next";
+import Link from "next/link";
+import { AdminHeading } from "@/components/admin/ui";
+import { Avatar } from "@/components/portal/avatar";
+import { IArrowLeft, ICheck } from "@/components/portal/icons";
+import { requireOwner } from "@/lib/auth";
+import { avatarUrl, displayName, PROFILE_FIELD_LABELS, profileFieldValue, timeAgo } from "@/lib/portal/shared";
+import { createClient } from "@/lib/supabase/server";
+import { ReviewForm } from "./review-form";
+
+export const metadata: Metadata = { title: "Persetujuan" };
+
+const STATUS = {
+  approved: { label: "Disetujui", className: "bg-emerald-50 text-emerald-700" },
+  rejected: { label: "Ditolak", className: "bg-red-50 text-red-700" },
+  cancelled: { label: "Dibatalkan", className: "bg-silver-100 text-silver-600" },
+} as const;
+
+const PROFILE_SELECT =
+  "id, full_name, username, email, avatar_path, rank, birth_place, birth_date, phone, bio, last_seen_at, position:positions(name)";
+
+export default async function ApprovalsPage() {
+  const me = await requireOwner();
+  const supabase = await createClient();
+  const [{ data: pending }, { data: history }] = await Promise.all([
+    supabase
+      .from("profile_change_requests")
+      .select(`id, changes, note, created_at, profile:profiles!profile_change_requests_profile_id_fkey(${PROFILE_SELECT})`)
+      .eq("status", "pending")
+      .order("created_at"),
+    supabase
+      .from("profile_change_requests")
+      .select(
+        "id, changes, status, review_note, reviewed_at, created_at, profile:profiles!profile_change_requests_profile_id_fkey(id, full_name, username, email), reviewer:profiles!profile_change_requests_reviewed_by_fkey(full_name)",
+      )
+      .neq("status", "pending")
+      .order("updated_at", { ascending: false })
+      .limit(20),
+  ]);
+  const now = new Date().getTime(); // server component: rendered once per request
+
+  return (
+    <div className="mx-auto max-w-5xl space-y-8">
+      <AdminHeading
+        eyebrow="Khusus Founder & Co-Founder"
+        title="Persetujuan perubahan profil"
+        description="Pegawai tidak bisa mengganti nama, foto, tempat dan tanggal lahir, nomor HP atau bio sendiri. Setujui atau tolak pengajuannya di sini."
+      />
+
+      {(pending ?? []).length === 0 ? (
+        <div className="card-float flex flex-col items-center rounded-[28px] px-6 py-14 text-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+            <ICheck className="h-7 w-7" />
+          </span>
+          <p className="mt-4 font-semibold text-ink-900">Tidak ada pengajuan yang menunggu</p>
+          <p className="mt-1 text-sm text-silver-600">Pengajuan baru juga muncul di Notifikasi.</p>
+        </div>
+      ) : (
+        <ul className="space-y-4">
+          {pending!.map((r) => {
+            const p = r.profile;
+            if (!p) return null;
+            const name = displayName(p);
+            const changes = (r.changes ?? {}) as Record<string, string | null>;
+            const current = p as unknown as Record<string, string | null>;
+            const locked = p.rank === "founder" && !me.isFounder;
+            return (
+              <li key={r.id} className="card-float overflow-hidden rounded-[24px]">
+                <div className="flex flex-wrap items-center gap-3 border-b border-silver-100 px-5 py-4">
+                  <Link href={`/admin/people/${p.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+                    <Avatar person={{ id: p.id, name, avatar: avatarUrl(p.avatar_path), lastSeen: p.last_seen_at }} showOnline />
+                    <span className="min-w-0 leading-tight">
+                      <span className="block truncate font-semibold text-ink-900">{name}</span>
+                      <span className="block truncate text-xs text-silver-500">{p.position?.name ?? "Pegawai"}</span>
+                    </span>
+                  </Link>
+                  <span className="text-xs text-silver-500">Diajukan {timeAgo(r.created_at, now)} lalu</span>
+                </div>
+                <div className="space-y-4 p-5">
+                  {r.note && (
+                    <p className="rounded-2xl bg-silver-50 px-4 py-3 text-sm text-ink-800">
+                      <span className="font-semibold">Catatan:</span> {r.note}
+                    </p>
+                  )}
+                  <div className="overflow-hidden rounded-2xl ring-1 ring-silver-200">
+                    <table className="w-full text-sm">
+                      <thead className="bg-silver-50 text-left text-[11px] uppercase tracking-[0.16em] text-silver-500">
+                        <tr>
+                          <th className="px-4 py-2.5 font-semibold">Data</th>
+                          <th className="px-4 py-2.5 font-semibold">Sekarang</th>
+                          <th className="px-4 py-2.5 font-semibold">Diajukan</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-silver-100">
+                        {Object.entries(changes).map(([k, v]) => (
+                          <tr key={k} className="align-top">
+                            <td className="px-4 py-3 font-medium text-ink-900">{PROFILE_FIELD_LABELS[k] ?? k}</td>
+                            {k === "avatar_path" ? (
+                              <>
+                                <td className="px-4 py-3">
+                                  <Avatar person={{ id: p.id, name, avatar: avatarUrl(p.avatar_path) }} size="lg" />
+                                </td>
+                                <td className="px-4 py-3">
+                                  {v ? (
+                                    <img src={avatarUrl(v) ?? ""} alt="Foto baru" className="h-12 w-12 rounded-full object-cover ring-2 ring-brand-300" />
+                                  ) : (
+                                    <span className="text-red-600">Hapus foto</span>
+                                  )}
+                                </td>
+                              </>
+                            ) : (
+                              <>
+                                <td className="px-4 py-3 break-words text-silver-600 line-through decoration-silver-300">
+                                  {profileFieldValue(k, current[k])}
+                                </td>
+                                <td className="px-4 py-3 font-semibold break-words text-ink-900">{profileFieldValue(k, v)}</td>
+                              </>
+                            )}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  {locked ? (
+                    <p className="text-sm text-silver-600">Pengajuan Founder hanya bisa diproses oleh Founder.</p>
+                  ) : (
+                    <ReviewForm id={r.id} name={name} />
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      {(history ?? []).length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-silver-500">Riwayat</h2>
+          <ul className="card-float divide-y divide-silver-100 overflow-hidden rounded-[24px]">
+            {history!.map((r) => {
+              const s = STATUS[r.status as keyof typeof STATUS] ?? STATUS.cancelled;
+              return (
+                <li key={r.id} className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm">
+                  <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${s.className}`}>{s.label}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="font-semibold text-ink-900">{r.profile ? displayName(r.profile) : "Akun dihapus"}</span>
+                    <span className="text-silver-600">
+                      {" "}
+                      ·{" "}
+                      {Object.keys((r.changes ?? {}) as object)
+                        .map((k) => PROFILE_FIELD_LABELS[k] ?? k)
+                        .join(", ")}
+                    </span>
+                    {r.review_note && <span className="block text-xs text-silver-500">“{r.review_note}”</span>}
+                  </span>
+                  <span className="text-xs text-silver-500">
+                    {r.reviewer?.full_name ? `${r.reviewer.full_name} · ` : ""}
+                    {timeAgo(r.reviewed_at ?? r.created_at, now)}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      <Link href="/admin/users" className="inline-flex items-center gap-1.5 text-sm font-semibold text-silver-600 hover:text-ink-900">
+        <IArrowLeft className="h-4 w-4" />
+        Akun & akses
+      </Link>
+    </div>
+  );
+}
