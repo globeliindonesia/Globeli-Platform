@@ -1,6 +1,6 @@
 # Borderlink Platform: project status and handoff
 
-_Last updated: 2026-12-16. Update this file whenever infrastructure, schema or status changes._
+_Last updated: 2026-12-17. Update this file whenever infrastructure, schema or status changes._
 
 ## 0. Business concept (from the owner)
 
@@ -96,7 +96,9 @@ Vercel Authentication (deployment protection) was **turned off** on 2026-12-14 a
 wants no "claude" or "globeliindonesia" in the URL). It is a project domain bound to the git branch
 `claude/borderlink-website`, so it always serves that branch's latest deployment. The branch was merged
 (fast-forward) into `main` on 2026-12-16 at the owner's request (commit `413d76b`), so production
-https://globeli-platform.vercel.app now runs the same site. The domain stays on the branch for now (the temporary test
+https://globeli-platform.vercel.app now runs the same site. On 2026-12-17 the owner approved merging the Company Portal
+work (portal, worker ID sign-in, social v2, realtime, location-aware time): `main` was fast-forwarded to `c93808b`.
+The domain stays on the branch for now (the temporary test
 shopper login works only on Preview); moving it to production (Vercel → Project → Settings → Domains, clear the branch)
 is the owner's call.
 The long branch URL https://globeli-platform-git-claude-border-1c4bbf-globeliindonesia-8598.vercel.app still works.
