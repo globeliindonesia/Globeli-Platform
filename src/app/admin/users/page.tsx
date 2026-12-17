@@ -114,7 +114,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
               name="q"
               defaultValue={q}
               className="input pl-10"
-              placeholder="Cari nama, email, username, ID pegawai atau jabatan"
+              placeholder="Cari nama, ID pegawai, email atau jabatan"
             />
           </div>
           <div className="flex flex-wrap gap-1">
@@ -166,14 +166,14 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
                           <span className="rounded-full bg-brand-50 px-1.5 py-0.5 text-[10px] font-bold text-brand-700">Anda</span>
                         )}
                       </span>
-                      <span className="block truncate text-xs text-silver-500">
-                        {a.position?.name ?? RANK_LABELS[a.rank]}
-                        {a.employee_code && <span className="font-mono"> · {a.employee_code}</span>}
-                      </span>
+                      <span className="block truncate text-xs text-silver-500">{a.position?.name ?? RANK_LABELS[a.rank]}</span>
                     </span>
                   </span>
                   <span className="min-w-0 text-sm leading-tight">
-                    <span className="block truncate font-mono text-ink-800">{a.username ? `@${a.username}` : "-"}</span>
+                    <span className="block truncate font-mono text-ink-800">
+                      {a.employee_code ?? "-"}
+                      {a.username && <span className="text-silver-500"> · {a.username}</span>}
+                    </span>
                     <span className="block truncate text-xs text-silver-500">{a.email}</span>
                   </span>
                   <span className="flex flex-wrap items-center gap-1.5">

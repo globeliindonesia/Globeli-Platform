@@ -56,8 +56,8 @@ function SectionTitle({ icon, title, description }: { icon: ReactNode; title: st
   );
 }
 
-/** Suggested username from a full name: "Rina Ayu Lestari" → "rina.lestari". */
-function suggestUsername(name: string): string {
+/** Suggested email name from a full name: "Rina Ayu Lestari" → "rina.lestari" (for nama@domain). */
+function suggestEmailName(name: string): string {
   const parts = name
     .toLowerCase()
     .normalize("NFD")
@@ -267,25 +267,18 @@ export function AccountForm({
   const [rank, setRankChoice] = useState<PortalRank>(account?.rank ?? "staff");
   const [name, setName] = useState(account?.full_name ?? "");
   const [username, setUsername] = useState(account?.username ?? "");
-  const [usernameTouched, setUsernameTouched] = useState(editing);
   const [email, setEmail] = useState(account?.email ?? "");
   const [emailTouched, setEmailTouched] = useState(editing);
   const pimpinan = rank !== "staff";
 
   const onName = (value: string) => {
     setName(value);
-    if (!usernameTouched) {
-      const u = suggestUsername(value);
-      setUsername(u);
-      if (!emailTouched && domain) setEmail(u ? `${u}@${domain}` : "");
+    if (!emailTouched && domain) {
+      const local = suggestEmailName(value);
+      setEmail(local ? `${local}@${domain}` : "");
     }
   };
-  const onUsername = (value: string) => {
-    const clean = value.toLowerCase().replace(/[^a-z0-9._]/g, "");
-    setUsername(clean);
-    setUsernameTouched(true);
-    if (!emailTouched && domain) setEmail(clean ? `${clean}@${domain}` : "");
-  };
+  const onUsername = (value: string) => setUsername(value.toLowerCase().replace(/[^a-z0-9._]/g, ""));
 
   return (
     <form onSubmit={onSubmit} className="space-y-5">
@@ -319,13 +312,17 @@ export function AccountForm({
               ))}
             </select>
           </Field>
-          <Field label="ID pegawai" optional hint={editing ? undefined : "Kosongkan untuk nomor otomatis (BL-0004, BL-0005, …)."}>
+          <Field
+            label="ID pegawai"
+            optional={!editing}
+            hint={editing ? "Dipakai untuk login." : "Kosongkan untuk nomor otomatis berikutnya (BL-xxxx). Dipakai untuk login."}
+          >
             <input
               name="employee_code"
               defaultValue={account?.employee_code ?? ""}
               maxLength={20}
               className="input font-mono uppercase"
-              placeholder="BL-0004"
+              placeholder={editing ? "BL-0001" : "Otomatis"}
             />
           </Field>
           <Field label="Tanggal masuk" optional>
@@ -359,10 +356,10 @@ export function AccountForm({
         <SectionTitle
           icon={<IKey className="h-5 w-5" />}
           title="Login"
-          description="Pegawai masuk di halaman login dengan username atau email, lalu password."
+          description="Pegawai masuk dengan ID pegawai (mis. BL-0003) atau email, lalu password. Username tidak wajib."
         />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Username" hint="Huruf kecil, angka, titik atau garis bawah.">
+          <Field label="Username" optional hint="Boleh dikosongkan. Jika diisi, bisa dipakai untuk login dan @sebutan.">
             <div className="relative">
               <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm text-silver-500">@</span>
               <input
@@ -372,7 +369,6 @@ export function AccountForm({
                 maxLength={30}
                 className="input pl-8 font-mono"
                 autoComplete="off"
-                required
               />
             </div>
           </Field>
@@ -494,7 +490,7 @@ export function PasswordPanel({
   isSelf,
   loginUrl,
 }: {
-  account: { id: string; full_name: string | null; username: string | null; email: string | null };
+  account: { id: string; full_name: string | null; username: string | null; email: string | null; employee_code: string | null };
   hasAssigned: boolean;
   isSelf: boolean;
   loginUrl: string;
@@ -524,7 +520,8 @@ export function PasswordPanel({
     "Company Portal b'OrderLink",
     `Link: ${loginUrl}`,
     `Nama: ${account.full_name ?? "-"}`,
-    `Username: ${account.username ?? "-"}`,
+    account.employee_code ? `ID pegawai: ${account.employee_code}` : null,
+    account.username ? `Username: ${account.username}` : null,
     `Email: ${account.email ?? "-"}`,
     password ? `Password: ${password}` : null,
   ]
@@ -536,7 +533,8 @@ export function PasswordPanel({
       <dl className="divide-y divide-silver-100 overflow-hidden rounded-2xl ring-1 ring-silver-200">
         {(
           [
-            ["Username", account.username ? `@${account.username}` : "-"],
+            ["ID pegawai", account.employee_code ?? "-"],
+            ...(account.username ? ([["Username", account.username]] as const) : []),
             ["Email", account.email ?? "-"],
           ] as const
         ).map(([k, v]) => (

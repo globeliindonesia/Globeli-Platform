@@ -16,16 +16,31 @@ import type { PortalPerson } from "@/lib/portal/shared";
 import { Avatar } from "./avatar";
 import { usePortal } from "./portal-context";
 
-const MENTION_AT_CARET = /(^|[\s(])@([a-z0-9._]{0,30})$/i;
-const MENTION_TOKEN = /@([a-z0-9][a-z0-9._]{1,28}[a-z0-9])/gi;
+const MENTION_AT_CARET = /(^|[\s(])@([a-z0-9._-]{0,30})$/i;
+const MENTION_TOKEN = /@([a-z0-9][a-z0-9._-]{1,28}[a-z0-9])/gi;
 
-/** Ids of the people @mentioned in a text (by username). */
+/** What follows "@" when mentioning someone: their username if they have one, else their worker ID (BL-0002). */
+export function mentionHandle(p: Pick<PortalPerson, "username" | "code">): string | null {
+  return p.username || p.code || null;
+}
+
+/** Lower-cased username and worker ID → person, so both "@rina" and "@BL-0003" resolve. */
+function handleMap(people: PortalPerson[]): Map<string, PortalPerson> {
+  const map = new Map<string, PortalPerson>();
+  for (const p of people) {
+    if (p.code) map.set(p.code.toLowerCase(), p);
+    if (p.username) map.set(p.username.toLowerCase(), p);
+  }
+  return map;
+}
+
+/** Ids of the people @mentioned in a text (by username or worker ID). */
 export function extractMentions(text: string, people: PortalPerson[]): string[] {
-  const byUsername = new Map(people.filter((p) => p.username).map((p) => [p.username!.toLowerCase(), p.id]));
+  const byHandle = handleMap(people);
   const ids = new Set<string>();
   for (const m of text.matchAll(MENTION_TOKEN)) {
-    const id = byUsername.get(m[1].toLowerCase());
-    if (id) ids.add(id);
+    const person = byHandle.get(m[1].toLowerCase());
+    if (person) ids.add(person.id);
   }
   return [...ids];
 }
@@ -33,7 +48,7 @@ export function extractMentions(text: string, people: PortalPerson[]): string[] 
 export type MentionInputHandle = { focus: () => void; insert: (text: string) => void };
 
 /**
- * Auto-growing textarea with @mention suggestions (name, username or position). `candidates` limits who can be
+ * Auto-growing textarea with @mention suggestions (by name, username or worker ID). `candidates` limits who can be
  * mentioned (e.g. chat members); defaults to everyone.
  */
 export const MentionInput = forwardRef<
@@ -75,7 +90,7 @@ export const MentionInput = forwardRef<
   const area = useRef<HTMLTextAreaElement>(null);
   const [query, setQuery] = useState<string | null>(null);
   const [active, setActive] = useState(0);
-  const pool = useMemo(() => (candidates ?? people).filter((p) => p.username && p.id !== me.id), [candidates, people, me.id]);
+  const pool = useMemo(() => (candidates ?? people).filter((p) => mentionHandle(p) && p.id !== me.id), [candidates, people, me.id]);
 
   const suggestions = useMemo(() => {
     if (query === null) return [];
@@ -84,7 +99,8 @@ export const MentionInput = forwardRef<
       .filter(
         (p) =>
           !q ||
-          p.username!.toLowerCase().startsWith(q) ||
+          mentionHandle(p)!.toLowerCase().startsWith(q) ||
+          (p.code?.toLowerCase().startsWith(q) ?? false) ||
           p.name.toLowerCase().split(/\s+/).some((w) => w.startsWith(q)) ||
           p.name.toLowerCase().includes(q),
       )
@@ -123,7 +139,7 @@ export const MentionInput = forwardRef<
   const pick = (p: PortalPerson) => {
     const el = area.current;
     const caret = el?.selectionStart ?? value.length;
-    const before = value.slice(0, caret).replace(MENTION_AT_CARET, (_m, lead) => `${lead}@${p.username} `);
+    const before = value.slice(0, caret).replace(MENTION_AT_CARET, (_m, lead) => `${lead}@${mentionHandle(p)} `);
     const next = before + value.slice(caret);
     onChange(next.slice(0, maxLength));
     setQuery(null);
@@ -214,7 +230,7 @@ export const MentionInput = forwardRef<
                 <span className="min-w-0 leading-tight">
                   <span className="block truncate text-sm font-semibold text-ink-900">{p.name}</span>
                   <span className="block truncate text-xs text-silver-500">
-                    @{p.username} · {p.position ?? "Pegawai"}
+                    {p.username ? `@${p.username}` : p.code} · {p.position ?? "Pegawai"}
                   </span>
                 </span>
               </button>
@@ -226,7 +242,7 @@ export const MentionInput = forwardRef<
   );
 });
 
-const TOKEN = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])|(@[a-z0-9][a-z0-9._]{1,28}[a-z0-9])/gi;
+const TOKEN = /(https?:\/\/[^\s<]+[^\s<.,;:!?)\]'"])|(@[a-z0-9][a-z0-9._-]{1,28}[a-z0-9])/gi;
 
 /** Text with clickable links and @mentions (never renders HTML). */
 export function RichBody({
@@ -243,7 +259,7 @@ export function RichBody({
 }) {
   const { people } = usePortal();
   const [expanded, setExpanded] = useState(false);
-  const byUsername = useMemo(() => new Map(people.filter((p) => p.username).map((p) => [p.username!.toLowerCase(), p])), [people]);
+  const byHandle = useMemo(() => handleMap(people), [people]);
   const cut = clamp && !expanded && text.length > clamp ? text.slice(0, clamp).replace(/\s+\S*$/, "") : text;
 
   const parts: ReactNode[] = [];
@@ -259,7 +275,7 @@ export function RichBody({
         </a>,
       );
     } else {
-      const person = byUsername.get(m[2].slice(1).toLowerCase());
+      const person = byHandle.get(m[2].slice(1).toLowerCase());
       parts.push(
         person ? (
           <Link
@@ -268,7 +284,7 @@ export function RichBody({
             className={`rounded-md px-1 font-semibold ${dark ? "bg-white/15 text-white hover:bg-white/25" : "bg-brand-50 text-brand-700 hover:bg-brand-100"}`}
             title={`${person.name} · ${person.position ?? "Pegawai"}`}
           >
-            {m[2]}
+            @{person.name}
           </Link>
         ) : (
           m[2]

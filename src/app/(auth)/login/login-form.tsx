@@ -14,7 +14,7 @@ export function LoginForm({ next }: { next: string }) {
 
       <div>
         <label htmlFor="login" className="label">
-          Username atau email
+          ID pegawai atau email
         </label>
         <div className="relative">
           <IUser className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-silver-500" />
@@ -28,7 +28,7 @@ export function LoginForm({ next }: { next: string }) {
             required
             defaultValue={state.login}
             className="input pl-10"
-            placeholder="username atau nama@borderlink.id"
+            placeholder="BL-0001 atau nama@borderlink.id"
           />
         </div>
       </div>

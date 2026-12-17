@@ -195,6 +195,9 @@ Migration files:
   mentions, tags, comments, replies, reactions, chat mentions, story reactions, profile requests / decisions),
   `portal_read_notifications`, `portal_unread_counts`, realtime publication, private bucket `portal-media` (50 MB, paths
   `feed/<uid>/`, `stories/<uid>/`, `chat/<conversation>/<uid>/`).
+- `20261217120000_portal_worker_id_login.sql` (part 4): `portal_login_email()` also accepts the worker ID
+  (`employee_code`, case-insensitive, e.g. BL-0001); username is optional (`portal_check_fields` only checks a non-empty
+  one, trigger `profiles_blank_username` stores blank as null).
 
 | Object | Details |
 |---|---|
@@ -233,7 +236,7 @@ Migration files:
 | `shopping_requests` money columns | `wallet_used_idr`, `points_used`, `points_discount_idr` (only `accept_quote` sets them; trigger `guard_money` reverts other changes), `paid_amount_idr`, `accepted_at`, `paid_at`, `completed_at` (stamped by the trigger). Cancel/reject refunds saldo and points; "completed" awards purchase points + the inviter's referral points |
 | Customer RPCs | `apply_referral_code`, `my_referrals`, `my_loyalty`, `convert_points`, `request_topup`, `cancel_topup`, `request_withdrawal`, `accept_quote(id, wallet, points)`, `decline_quote`, `claim_guest_requests` |
 | Staff RPCs | `review_topup`, `review_withdrawal`, `adjust_wallet`, `adjust_points`, `loyalty_overview`, `customer_loyalty` (all check `staff_can`) |
-| `profiles` (portal) | `rank` founder / cofounder / staff, `username`, `employee_code`, `position_id` → `positions`, `birth_place`, `birth_date`, `join_date`, `phone`, `avatar_path`, `bio`, `is_active`, `permissions_override`, `last_seen_at`. Changed only through `portal_*` RPCs or approved change requests |
+| `profiles` (portal) | `rank` founder / cofounder / staff, `username` (optional), `employee_code` (worker ID, the main sign-in), `position_id` → `positions`, `birth_place`, `birth_date`, `join_date`, `phone`, `avatar_path`, `bio`, `is_active`, `permissions_override`, `last_seen_at`. Changed only through `portal_*` RPCs or approved change requests |
 | `public.positions` | Jabatan (`name`, `sort_order`): Founder, Co-Founder, Operasional, Customer Service, Keuangan, Marketing & Konten (editable in Akun & akses → Jabatan) |
 | `public.profile_change_requests` | Employee asks to change name / birth place / birth date / phone / bio / photo: `changes` jsonb, `status`, `review_note`, `reviewed_by`. One pending per person |
 | `portal_*` social tables | Posts, comments, reactions, stories, story views, conversations, members, messages, message reactions, notifications. RLS: active portal members; authors edit / delete own; pimpinan delete and pin; chat rows only for members |
@@ -258,12 +261,12 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 
 ### v0.3 (2026-12-17): Company Portal
 The CMS became the **Company Portal** for every employee (UI never says "CMS").
-- [x] Accounts made by the founder / co-founder (Akun & akses): name, username, company email, ID pegawai, jabatan,
+- [x] Accounts made by the founder / co-founder (Akun & akses): name, ID pegawai, optional username, company email, jabatan,
       birth place / date, join date, phone, photo; access by role or custom checklist; view the assigned password until
       the employee changes it, reset password, deactivate, delete; jabatan and role editors; rank (founder only)
-- [x] Sign-in with username or email (`/login`), lockout after 5 wrong attempts
+- [x] Sign-in with the ID pegawai (BL-0001), username or email (`/login`), lockout after 5 wrong attempts
 - [x] Profil saya: changes to name, birth data, phone, bio and photo need approval (Persetujuan); change own password
-- [x] Pegawai: directory grouped by jabatan, search by name / email / username / ID pegawai; profile page with details
+- [x] Pegawai: directory grouped by jabatan, search by name / ID pegawai / email / username; profile page with details
 - [x] Beranda: feed (text, photos, videos, documents, tags, mentions, pin, edit, delete), emoji reactions on posts and
       comments, comments with replies, GIF / emoji / photo / document; stories (photo, video, text) with viewers and reactions
 - [x] Chat: direct and group, reply to a message, mentions, emoji reactions, photos / videos / GIFs / documents, edit and
@@ -343,11 +346,11 @@ The CMS became the **Company Portal** for every employee (UI never says "CMS").
   email and a fake verified phone, one Jakarta address, 10 sign-up points). It has a Supabase password and signs in
   without OTP only because of the env var `CUSTOMER_TEST_LOGIN_EMAILS` (Preview). It is not a CMS account. Before
   launch: delete the env var and the user (Supabase → Authentication → Users).
-- **Portal accounts (2026-12-17)**: `founder@borderlink.id` (username `founder`, BL-0001, Founder) and
-  `cofounder@borderlink.id` (username `cofounder`, BL-0002, Co-Founder). Their first password was set at the owner's request
-  and is known to the owner (not written here); both should change it in Profil saya → Ganti password.
-- **Old test account** `test@borderlink.com` (BL-0003, rank staff, Admin role, no username): delete it in Akun & akses
-  once the owner confirms it is no longer needed.
+- **Portal accounts (2026-12-17)**: Founder `founder@borderlink.id` (ID pegawai BL-0001) and Co-Founder
+  `cofounder@borderlink.id` (BL-0002), real names set in the portal, no username: they sign in with the ID pegawai or the
+  email. Their first password was set at the owner's request and is known to the owner (not written here); both should
+  change it in Profil saya → Ganti password. The old test account `test@borderlink.com` was deleted at the owner's
+  request; the next new account gets BL-0003.
 - **Vercel env `SUPABASE_SECRET_KEY`** (Sensitive, server-only) is not set yet: needed for OTP codes and for customer
   email / phone + password accounts (sign-up, sign-in, reset). Portal accounts work without it.
 - **Optional `GIPHY_API_KEY`** for GIF search in the portal.

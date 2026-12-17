@@ -53,7 +53,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           </div>
           <div className="card-float rounded-[28px] p-7">
             <h2 className="text-xl font-bold text-ink-900">Masuk ke Company Portal</h2>
-            <p className="mt-1 mb-6 text-sm text-silver-600">Pakai username atau email kantor dan password Anda.</p>
+            <p className="mt-1 mb-6 text-sm text-silver-600">Pakai ID pegawai (mis. BL-0001) atau email kantor, lalu password Anda.</p>
             <LoginForm next={typeof next === "string" ? next : "/admin"} />
           </div>
           <p className="mt-6 text-center text-xs leading-relaxed text-silver-500">

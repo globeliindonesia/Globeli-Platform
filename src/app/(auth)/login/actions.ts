@@ -13,31 +13,34 @@ function safeNext(value: FormDataEntryValue | null): string {
 }
 
 /**
- * Company Portal sign-in with username OR email + password. portal_login_email() checks the password (with a
- * 5-tries lockout) and returns the account email; Supabase Auth then starts the session with that email.
+ * Company Portal sign-in with the worker ID (BL-0001), a username or the email + password. portal_login_email()
+ * checks the password (with a 5-tries lockout) and returns the account email; Supabase Auth then starts the session
+ * with that email.
  */
 export async function signIn(_prev: LoginState, formData: FormData): Promise<LoginState> {
-  const login = String(formData.get("login") ?? "").trim().toLowerCase().slice(0, 200);
+  const typed = String(formData.get("login") ?? "").trim().slice(0, 200);
+  const login = typed.toLowerCase();
   const password = String(formData.get("password") ?? "");
+  const wrong = "ID pegawai / email atau password salah.";
 
-  if (!login || !password) return { error: "Username / email dan password wajib diisi.", login };
+  if (!login || !password) return { error: "ID pegawai / email dan password wajib diisi.", login: typed };
 
   const supabase = await createClient();
   const { data: email, error: lookupError } = await supabase.rpc("portal_login_email", { p_login: login, p_password: password });
   if (lookupError?.message === "locked") {
-    return { error: "Terlalu banyak percobaan. Coba lagi 15 menit lagi.", login };
+    return { error: "Terlalu banyak percobaan. Coba lagi 15 menit lagi.", login: typed };
   }
   if (lookupError) {
     console.error("portal_login_email failed", lookupError.message);
-    return { error: "Gagal masuk. Coba lagi sebentar lagi.", login };
+    return { error: "Gagal masuk. Coba lagi sebentar lagi.", login: typed };
   }
-  if (!email) return { error: "Username / email atau password salah.", login };
+  if (!email) return { error: wrong, login: typed };
 
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error || !data.user) {
     return {
-      error: error?.code === "user_banned" ? "Akun ini dinonaktifkan. Hubungi Founder / Co-Founder." : "Username / email atau password salah.",
-      login,
+      error: error?.code === "user_banned" ? "Akun ini dinonaktifkan. Hubungi Founder / Co-Founder." : wrong,
+      login: typed,
     };
   }
 
@@ -48,12 +51,12 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
   ]);
   if (!profile || !profile.is_active) {
     await supabase.auth.signOut();
-    return { error: profile ? "Akun ini dinonaktifkan." : "Akun ini bukan akun pegawai.", login };
+    return { error: profile ? "Akun ini dinonaktifkan." : "Akun ini bukan akun pegawai.", login: typed };
   }
   const domain = access?.staff_email_domain ?? null;
   if (!profile.is_owner && !emailMatchesDomain(profile.email, domain)) {
     await supabase.auth.signOut();
-    return { error: `Gunakan email perusahaan (@${domain}).`, login };
+    return { error: `Gunakan email perusahaan (@${domain}).`, login: typed };
   }
 
   redirect(safeNext(formData.get("next")));

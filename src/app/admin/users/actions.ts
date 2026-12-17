@@ -58,7 +58,8 @@ function readAccount(fd: FormData): AccountFields | { error: string } {
 
   if (fullName.length < 2 || fullName.length > 120) return { error: "Nama lengkap 2–120 karakter." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return { error: "Format email tidak valid." };
-  if (!/^[a-z0-9][a-z0-9._]{1,28}[a-z0-9]$/.test(username)) {
+  // Optional: the worker ID is the main sign-in; "" = no username (stored as null).
+  if (username && !/^[a-z0-9][a-z0-9._]{1,28}[a-z0-9]$/.test(username)) {
     return { error: "Username 3–30 karakter: huruf kecil, angka, titik atau garis bawah (tidak di awal/akhir)." };
   }
   if (employeeCode && !/^[A-Z0-9][A-Z0-9-]{1,19}$/.test(employeeCode)) {

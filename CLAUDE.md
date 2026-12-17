@@ -72,7 +72,7 @@ src/
                               actions (public Server Action, validates photo paths, sends confirmation + team email); terkirim/
       katalog/                Catalogue (coming soon until the products module exists)
       syarat-ketentuan/       Terms (review with the owner before launch)
-    (auth)/login/             Company Portal login (username or email + password), form (client), signIn Server Action
+    (auth)/login/             Company Portal login (ID pegawai, username or email + password), form (client), signIn Server Action
     (site)/masuk/             Customer sign-in: auth-panel (client, tabs Masuk / Daftar mirrored to ?tab=daftar; LoginForm =
                               email-or-phone + password; RegisterForm = 3 steps), fields (IdentifierInput, PasswordInput, Field),
                               social-buttons (Google / Facebook), actions (startPasswordLogin, registerCustomer, sendStepCode /
@@ -180,7 +180,8 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 
 ## Auth and roles
 
-- **Employees** log in to the Company Portal at `/login` with **username or email** + password: `portal_login_email()`
+- **Employees** log in to the Company Portal at `/login` with their **ID pegawai** (worker ID, `profiles.employee_code`,
+  e.g. BL-0001, case-insensitive), an optional **username**, or their **email** + password: `portal_login_email()`
   turns the login into the email (lockout 5 wrong / 15 min), then `signInWithPassword`. Accounts are created by the
   founder / co-founder in Portal → Akun & akses (see "Company Portal" below).
 - **Customers** (`/masuk`, tabs **Masuk** / **Daftar**) have one sign-in method for life, stored in
@@ -262,6 +263,9 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   (min 6) is kept in **Supabase Vault** (`portal_password:<uid>`) and shown to pimpinan (`portal_assigned_password`) until
   the employee picks their own (min 8, `portal_change_my_password`), which deletes the copy. **Never write any portal
   password into the repo, docs or commit messages** (the repo is public).
+- **Identity**: the worker ID (`employee_code`, auto `BL-0001…` from `private.employee_code_seq`) is the main ID; the
+  directory, profiles and account list show it instead of a username. Username is optional (blank → null by trigger).
+  Mentions use `mentionHandle()` (username, else worker ID: `@BL-0002`) and render as `@<full name>`.
 - **Profile changes** by employees (name, birth place / date, phone, bio, photo) go through `profile_change_requests`
   (`portal_request_profile_change`, one pending request per person, merged); pimpinan approve / reject
   (`portal_review_profile_change`) in Persetujuan; pimpinan edit directly.

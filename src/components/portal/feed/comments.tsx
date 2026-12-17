@@ -9,12 +9,12 @@ import { EmojiButton, isEmojiOnly } from "../emoji";
 import { GifButton } from "../gif-picker";
 import { IClip, ISend, IX } from "../icons";
 import { AttachmentGallery, PendingTile, parseAttachments, removeMedia } from "../media";
-import { extractMentions, MentionInput, RichBody, type MentionInputHandle } from "../mention-input";
+import { extractMentions, mentionHandle, MentionInput, RichBody, type MentionInputHandle } from "../mention-input";
 import { usePortal } from "../portal-context";
 import { ReactButton, ReactionsDialog, groupReactions } from "../reactions";
 import { useUploads } from "../use-uploads";
 
-type ReplyTarget = { parentId: string; name: string; username: string | null };
+type ReplyTarget = { parentId: string; name: string; handle: string | null };
 
 function CommentComposer({
   postId,
@@ -350,9 +350,10 @@ export function Comments({
   const canDelete = (c: FeedComment) => c.author_id === me.id || post.author_id === me.id || me.isOwner;
   const reply = (c: FeedComment) => {
     const author = person(c.author_id);
-    setReplyTo({ parentId: c.parent_id ?? c.id, name: author?.name ?? "komentar", username: author?.username ?? null });
+    const handle = author && author.id !== me.id ? mentionHandle(author) : null;
+    setReplyTo({ parentId: c.parent_id ?? c.id, name: author?.name ?? "komentar", handle });
     setExpanded((s) => new Set(s).add(c.parent_id ?? c.id));
-    if (author?.username && author.id !== me.id) input.current?.insert(`@${author.username} `);
+    if (handle) input.current?.insert(`@${handle} `);
     else input.current?.focus();
   };
 

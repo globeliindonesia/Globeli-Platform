@@ -143,7 +143,7 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
                 <span className={`h-2 w-2 rounded-full ${online ? "bg-emerald-500" : "bg-silver-300"}`} />
                 {lastSeenLabel(p.last_seen_at, now)}
               </span>
-              {p.username && <span className="font-mono">@{p.username}</span>}
+              {p.employee_code && <span className="font-mono">{p.employee_code}</span>}
               <span>{postCount ?? 0} postingan</span>
             </p>
             {p.bio && <p className="mt-4 max-w-2xl text-[15px] leading-relaxed text-ink-800">{p.bio}</p>}

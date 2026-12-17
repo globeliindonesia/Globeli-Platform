@@ -16,7 +16,7 @@ function matches(p: PortalPerson, q: string) {
   return [p.name, p.email, p.username, p.code, p.position].some((v) => v?.toLowerCase().includes(needle));
 }
 
-/** Company directory: grouped by position, instant search on name, email, username and employee ID. */
+/** Company directory: grouped by position, instant search on name, employee ID, email, username and position. */
 export function Directory({ initialQuery }: { initialQuery: string }) {
   const { people, me } = usePortal();
   const [query, setQuery] = useState(initialQuery);
@@ -54,7 +54,7 @@ export function Directory({ initialQuery }: { initialQuery: string }) {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               className="input rounded-full pl-10"
-              placeholder="Cari nama, email, username atau ID pegawai"
+              placeholder="Cari nama, ID pegawai, email atau jabatan"
               aria-label="Cari pegawai"
               autoFocus={Boolean(initialQuery)}
             />
@@ -121,7 +121,7 @@ export function Directory({ initialQuery }: { initialQuery: string }) {
       {groups.length === 0 && (
         <div className="card-float rounded-[24px] p-12 text-center">
           <p className="font-semibold text-ink-900">Tidak ada yang cocok</p>
-          <p className="mt-1 text-sm text-silver-600">Coba cari dengan nama lain, email, username atau ID pegawai (mis. BL-0001).</p>
+          <p className="mt-1 text-sm text-silver-600">Coba cari dengan nama lain, email atau ID pegawai (mis. BL-0001).</p>
         </div>
       )}
 
@@ -149,7 +149,6 @@ export function Directory({ initialQuery }: { initialQuery: string }) {
                     <span className="text-sm text-silver-600">{p.position ?? RANK_LABELS[p.rank]}</span>
                     <span className="mt-2 flex flex-wrap justify-center gap-1.5 text-[11px]">
                       {p.code && <span className="rounded-full bg-silver-100 px-2 py-0.5 font-mono text-ink-800">{p.code}</span>}
-                      {p.username && <span className="rounded-full bg-silver-100 px-2 py-0.5 font-mono text-ink-800">@{p.username}</span>}
                     </span>
                   </Link>
                   <div className="relative flex items-center gap-2 border-t border-silver-100 px-4 py-3">

@@ -26,7 +26,7 @@ export default async function NewAccountPage() {
       <AdminHeading
         eyebrow="Akun baru"
         title="Tambah akun pegawai"
-        description="Isi data pegawai, buat login (username, email dan password awal), lalu pilih apa saja yang boleh dibuka. Setelah dibuat, Anda bisa menyalin info login untuk dikirim ke pegawai."
+        description="Isi data pegawai, buat login (ID pegawai, email dan password awal), lalu pilih apa saja yang boleh dibuka. Setelah dibuat, Anda bisa menyalin info login untuk dikirim ke pegawai."
       />
       <AccountForm
         positions={(positions ?? []).filter((p) => p.name !== "Founder")}
