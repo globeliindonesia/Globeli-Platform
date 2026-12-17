@@ -302,6 +302,16 @@ The CMS became the **Company Portal** for every employee (UI never says "CMS").
       rejected); the co-founder created an employee with no username (auto `BL-0003`), that employee signed in with the ID,
       the co-founder could not edit the founder's account, `@BL-0001` in a post rendered as the founder's name and
       notified them, then the co-founder deleted the test account. Test data removed, ID counter reset (next: BL-0003)
+- [x] Social v2, realtime and time verified live on 2026-12-17 with two browsers (founder in Asia/Tokyo, co-founder in
+      Asia/Jakarta): header clock JST / WIB and the world clocks, presence (online card), a poll from the hero shortcut
+      reaching the other browser ("postingan baru") with live vote results, a live reaction, "sedang menulis komentar…"
+      and the comment arriving live, an announcement with a background showing "Dibaca 1 dari 1" live, saved tab, kudos
+      card + "memberi Anda apresiasi" notification, `?tag=` page, colleague local time both ways ("2 jam lebih lambat /
+      cepat dari Anda"), an employee created with a gender requesting a gender + company email change, approved in
+      Persetujuan, their page refreshing itself, sign-in with the approved email, account deleted. No page errors.
+      Found and fixed during the test: last-active pings, the saved time zone, post views and story views were never
+      sent (a Supabase query only runs once awaited; use `fireAndForget()`). Test data removed, time zones and
+      last-active reset, ID counter reset (next: BL-0003)
 
 ### v0.2 (branch `claude/borderlink-website`): Borderlink website
 - [x] Rebrand to b'OrderLink: logos, favicon/app icon, palette (white/silver + charcoal + orange), Plus Jakarta Sans

@@ -298,6 +298,9 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   online, `PortalProvider`), `portal:feed` (comment typing, `feed/feed-live.ts`), `portal:chat:<conversation id>` (chat
   typing, members only). DELETE payloads carry only the primary key. Server pages that show live data render
   `<LiveRefresh tables=… />` (debounced `router.refresh()`).
+- **Supabase queries are lazy**: a query builder only sends its request once it is awaited or `.then()`-ed, so
+  `void supabase.rpc(…)` does nothing. Await it, or wrap a fire-and-forget write in `fireAndForget()`
+  (`src/lib/portal/shared.ts`).
 - GIF search needs the optional server env `GIPHY_API_KEY`; without it the picker shows "belum diaktifkan" and uploads
   still work.
 
