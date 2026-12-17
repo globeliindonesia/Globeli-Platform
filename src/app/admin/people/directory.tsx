@@ -14,10 +14,10 @@ const NO_POSITION = "Belum ada jabatan";
 function matches(p: PortalPerson, q: string) {
   if (!q) return true;
   const needle = q.toLowerCase().replace(/^@/, "");
-  return [p.name, p.email, p.username, p.code, p.position].some((v) => v?.toLowerCase().includes(needle));
+  return [p.name, p.email, p.code, p.position].some((v) => v?.toLowerCase().includes(needle));
 }
 
-/** Company directory: grouped by position, instant search on name, employee ID, email, username and position. */
+/** Company directory: grouped by position, instant search on name, employee ID, email and position. */
 export function Directory({ initialQuery }: { initialQuery: string }) {
   const { people, me } = usePortal();
   const isOnline = useIsOnline();

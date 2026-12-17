@@ -3,6 +3,7 @@ import type { Permission } from "@/lib/permissions";
 export type NavIcon =
   | "home"
   | "chat"
+  | "video"
   | "bell"
   | "users"
   | "user"
@@ -41,6 +42,7 @@ export const NAV_GROUPS = ["Kantor", "Operasional", "Website", "Pimpinan"] as co
 export const NAV_ITEMS: readonly NavItem[] = [
   { href: "/admin", label: "Beranda", description: "Kabar dan story tim", icon: "home", group: "Kantor", permission: null, ready: true },
   { href: "/admin/chat", label: "Chat", description: "Pesan pribadi dan grup", icon: "chat", group: "Kantor", permission: null, ready: true, badge: "chats" },
+  { href: "/admin/meet", label: "Meet", description: "Rapat video, jadwal, rekaman", icon: "video", group: "Kantor", permission: null, ready: true },
   {
     href: "/admin/notifications",
     label: "Notifikasi",
@@ -76,7 +78,7 @@ export const NAV_ITEMS: readonly NavItem[] = [
   {
     href: "/admin/approvals",
     label: "Persetujuan",
-    description: "Perubahan profil pegawai",
+    description: "Perubahan profil dan pengajuan rapat",
     icon: "shield",
     group: "Pimpinan",
     permission: "owner",

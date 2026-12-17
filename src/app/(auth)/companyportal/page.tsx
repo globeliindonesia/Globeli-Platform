@@ -14,7 +14,7 @@ const POINTS = [
   { icon: IShield, title: "Akses sesuai peran", text: "Setiap akun hanya membuka bagian yang diizinkan pimpinan." },
 ];
 
-export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+export default async function LoginPage({ searchParams }: PageProps<"/companyportal">) {
   const { next } = await searchParams;
   if (await getStaff()) redirect("/admin");
 

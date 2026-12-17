@@ -83,7 +83,7 @@ _Last updated: 2026-12-17. Update this file whenever infrastructure, schema or s
 
 | What | URL |
 |---|---|
-| Live site + Company Portal (Vercel, branch `claude/borderlink-website`) | https://borderlinkdevelopment.vercel.app (portal at `/login`) |
+| Live site + Company Portal (Vercel, branch `claude/borderlink-website`) | https://borderlinkdevelopment.vercel.app (portal at `/companyportal`; `/login` redirects there) |
 | Production (Vercel, branch `main`) | https://globeli-platform.vercel.app |
 | Supabase API | https://ubxqvrwxuczhtxmoqddo.supabase.co |
 | Supabase dashboard | https://supabase.com/dashboard/project/ubxqvrwxuczhtxmoqddo |
@@ -136,6 +136,8 @@ Not set yet (add only when a feature needs it):
 |---|---|---|
 | `SUPABASE_SECRET_KEY` | **sensitive** | Only for server-side operations RLS cannot cover (customer OTP and password accounts). Portal accounts do **not** need it. Copy from Supabase → Project Settings → API Keys. Never prefix with `NEXT_PUBLIC_`. |
 | `GIPHY_API_KEY` | **sensitive** | Optional: GIF search in portal comments and chat (developers.giphy.com → create an API key). Without it the GIF button only offers "Unggah GIF". |
+| `LIVEKIT_URL` | plain | Meet video server, e.g. `wss://<project>.livekit.cloud` (LiveKit Cloud → project → Settings). Production + Preview |
+| `LIVEKIT_API_KEY` / `LIVEKIT_API_SECRET` | **sensitive** | LiveKit API key pair (server-only: mints room tokens, host controls). Without the three LiveKit vars, Meet schedules meetings and keeps chat / files / minutes, but the video room says "Video meeting belum diaktifkan" |
 
 Local: `vercel env pull .env.local` (after `vercel link`), or copy `.env.example` → `.env.local`
 and paste the publishable key from Supabase → Project Settings → API Keys.
@@ -210,6 +212,18 @@ Migration files:
   Realtime publication adds comments, post / comment reactions, stories, story views, poll votes, post views, profiles,
   profile change requests; RLS on `realtime.messages` for the private channels `portal:presence`, `portal:feed` and
   `portal:chat:<conversation id>` (members only).
+- `20261217160000_portal_remove_username_step1.sql` (2026-12-17): usernames removed from the app; `portal_login_email()`
+  accepts only the worker ID or the email; new 13-argument `portal_create_account` / `portal_save_account` without
+  `p_username` (the old overloads stay until step 2).
+- `20261217160100_portal_remove_username_step2.sql`: applied after production runs the new code: drops the old
+  overloads, the username check / trigger and the `profiles.username` column.
+- `20261217170000_portal_meet.sql` (Meet): `portal_meetings`, `portal_meeting_members`, `portal_meeting_messages`,
+  `portal_meeting_items`, `portal_meeting_recordings`, `portal_meeting_consents`, `portal_meet_storage_access`; every
+  `portal_meet_*` RPC (request / review / schedule / members / rights / start / join / admit / remove / heartbeat /
+  connect / minutes / recording consent + segments / storage grants); `private.meet_sweep()`; notification kinds
+  `meeting_*` (+ `portal_notifications.meeting_id`; pending meetings count in the approvals badge); private bucket
+  `meet-recordings` (50 MB a segment, webm / mp4; insert only by the person recording while recording, read only by
+  `private.meet_can_view_recordings()` = founder or granted, delete founder); `portal-media` accepts `meet/<meeting>/<uid>/`.
 
 | Object | Details |
 |---|---|
@@ -248,7 +262,7 @@ Migration files:
 | `shopping_requests` money columns | `wallet_used_idr`, `points_used`, `points_discount_idr` (only `accept_quote` sets them; trigger `guard_money` reverts other changes), `paid_amount_idr`, `accepted_at`, `paid_at`, `completed_at` (stamped by the trigger). Cancel/reject refunds saldo and points; "completed" awards purchase points + the inviter's referral points |
 | Customer RPCs | `apply_referral_code`, `my_referrals`, `my_loyalty`, `convert_points`, `request_topup`, `cancel_topup`, `request_withdrawal`, `accept_quote(id, wallet, points)`, `decline_quote`, `claim_guest_requests` |
 | Staff RPCs | `review_topup`, `review_withdrawal`, `adjust_wallet`, `adjust_points`, `loyalty_overview`, `customer_loyalty` (all check `staff_can`) |
-| `profiles` (portal) | `rank` founder / cofounder / staff, `username` (optional), `employee_code` (worker ID, the main sign-in), `position_id` → `positions`, `gender`, `birth_place`, `birth_date`, `join_date`, `phone`, `avatar_path`, `bio`, `is_active`, `permissions_override`, `last_seen_at`, `timezone` (device time zone, set by the member's browser). Changed only through `portal_*` RPCs or approved change requests |
+| `profiles` (portal) | `rank` founder / cofounder / staff, `employee_code` (worker ID, the sign-in and the identity together with the full name; no usernames), `position_id` → `positions`, `gender`, `birth_place`, `birth_date`, `join_date`, `phone`, `avatar_path`, `bio`, `is_active`, `permissions_override`, `last_seen_at`, `timezone` (device time zone, set by the member's browser). Changed only through `portal_*` RPCs or approved change requests |
 | `public.positions` | Jabatan (`name`, `sort_order`): Founder, Co-Founder, Operasional, Customer Service, Keuangan, Marketing & Konten (editable in Akun & akses → Jabatan) |
 | `public.profile_change_requests` | Employee asks to change name / gender / company email / birth place / birth date / phone / bio / photo: `changes` jsonb, `status`, `review_note`, `reviewed_by`. One pending per person; approved by the founder **or** a co-founder |
 | `portal_*` social tables | Posts (kinds post / announcement / poll / kudos), comments, reactions, poll votes, post views, saved posts, stories, story views, conversations, members, messages, message reactions, notifications. RLS: active portal members; authors edit / delete own; pimpinan delete, pin and announce; chat rows only for members; saves private |
@@ -271,16 +285,39 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 
 ## 4. What is built
 
+### v0.4 (2026-12-17): Meet + /companyportal + no usernames
+- [x] Company Portal sign-in moved to `/companyportal` (old `/login` redirects); usernames removed everywhere: the worker
+      ID (BL-0001) + full name are the identity, mentions are `@BL-0002`
+- [x] Meet: request a room (2-20 people, agenda, schedule, settings), approval by the founder or a co-founder (Persetujuan
+      + notifications), pimpinan's meetings approved at once; list (Mendatang / Menunggu / Riwayat) and month calendar;
+      RSVP, `.ics` and Google Calendar; invite / remove people, co-hosts
+- [x] Room (LiveKit): lobby with camera / mic preview and device choice; waiting room with admit / deny / admit all;
+      grid, speaker and screen-share layouts (pin, active speaker), up to 20 people, adaptive stream + simulcast;
+      mic / camera / screen share (screen, window or tab, with audio), raise hand, reactions, join / leave notices,
+      connection quality; host controls: mute mic / camera / stop screen, per-person rights (speak / camera / share),
+      co-host, remove + readmit, mute all, lock meeting, chat on / off, end for everyone
+- [x] Chat & files per meeting (photos, videos, documents, preview + download), kept with the meeting; minutes:
+      summary, decisions, action items (assignee + due date, notified), notes
+- [x] Recording with everyone's consent (asked again of late joiners), recorded in the requester's browser and saved in
+      3-minute parts to Meeting Storage with metadata (title, date, time, duration, host, recorder, participants);
+      player with one timeline + downloads; only the founder (and accounts the founder grants) can open it
+- [ ] Needs `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` in Vercel before the video room works
+- [x] Verified on 2026-12-17 against a local LiveKit dev server (v1.14.1) with the real Supabase project, Playwright with
+      fake camera / mic, founder + co-founder: schedule (co-founder, approved at once) → invite notification → start →
+      waiting room → admit → two-way video → chat + unread badge → raise hand → host mutes the founder → screen share →
+      recording with consent (1 part, 1280×720 WebM, metadata + participants) → end for everyone → co-founder blocked from
+      Meeting Storage, founder plays the recording; mobile layout checked. Test meetings, recordings and files deleted.
+
 ### v0.3 (2026-12-17): Company Portal
 The CMS became the **Company Portal** for every employee (UI never says "CMS").
-- [x] Accounts made by the founder / co-founder (Akun & akses): name, ID pegawai, optional username, company email, jabatan,
+- [x] Accounts made by the founder / co-founder (Akun & akses): name, ID pegawai, company email, jabatan,
       birth place / date, join date, phone, photo; access by role or custom checklist; view the assigned password until
       the employee changes it, reset password, deactivate, delete; jabatan and role editors; rank (founder only)
-- [x] Sign-in with the ID pegawai (BL-0001), username or email (`/login`), lockout after 5 wrong attempts
+- [x] Sign-in with the ID pegawai (BL-0001) or email (`/companyportal` since v0.4), lockout after 5 wrong attempts
 - [x] Profil saya: changes to name, gender, company email, birth data, phone, bio and photo need approval by the founder
       or a co-founder (Persetujuan); change own password. Pimpinan set gender and company email directly in Akun & akses
       (the founder for everyone, a co-founder for everyone except the founder)
-- [x] Pegawai: directory grouped by jabatan, search by name / ID pegawai / email / username; profile page with details
+- [x] Pegawai: directory grouped by jabatan, search by name / ID pegawai / email; profile page with details
 - [x] Beranda: feed (text, photos, videos, documents, tags, mentions, pin, edit, delete), emoji reactions on posts and
       comments, comments with replies, GIF / emoji / photo / document; stories (photo, video, text) with viewers and reactions
 - [x] Chat: direct and group, reply to a message, mentions, emoji reactions, photos / videos / GIFs / documents, edit and
@@ -383,14 +420,17 @@ The CMS became the **Company Portal** for every employee (UI never says "CMS").
   email and a fake verified phone, one Jakarta address, 10 sign-up points). It has a Supabase password and signs in
   without OTP only because of the env var `CUSTOMER_TEST_LOGIN_EMAILS` (Preview). It is not a CMS account. Before
   launch: delete the env var and the user (Supabase → Authentication → Users).
-- **Portal accounts (2026-12-17)**: Founder `founder@borderlink.id` (ID pegawai BL-0001) and Co-Founder
-  `cofounder@borderlink.id` (BL-0002), real names set in the portal, no username: they sign in with the ID pegawai or the
-  email. Their first password was set at the owner's request and is known to the owner (not written here); both should
-  change it in Profil saya → Ganti password. The old test account `test@borderlink.com` was deleted at the owner's
-  request; the next new account gets BL-0003.
+- **Portal accounts (2026-12-17)**: Founder (ID pegawai BL-0001) and Co-Founder (BL-0002), real names and company emails
+  set in the portal (not written here). They sign in at `/companyportal` with the ID pegawai or the email. Their first
+  password was set at the owner's request and is known to the owner (not written here); both should change it in Profil
+  saya → Ganti password. The old test account `test@borderlink.com` was deleted at the owner's request; the next new
+  account gets BL-0003.
 - **Vercel env `SUPABASE_SECRET_KEY`** (Sensitive, server-only) is not set yet: needed for OTP codes and for customer
   email / phone + password accounts (sign-up, sign-in, reset). Portal accounts work without it.
 - **Optional `GIPHY_API_KEY`** for GIF search in the portal.
+- **LiveKit for Meet**: create a project at cloud.livekit.io (free tier to start), then add `LIVEKIT_URL`,
+  `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` in Vercel (Production + Preview) and redeploy. Until then the Meet video room
+  shows "Video meeting belum diaktifkan".
 - **Company email domain**: once the company domain has mailboxes, set it in Akun & akses → Email perusahaan.
 
 1. **Create the first admin account**: Supabase → Authentication → Users → **Add user** →

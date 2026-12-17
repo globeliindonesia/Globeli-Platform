@@ -50,7 +50,7 @@ function NewChat({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const q = query.trim().toLowerCase();
   const list = people.filter(
-    (p) => p.id !== me.id && (!q || [p.name, p.code, p.username, p.position, p.email].some((v) => v?.toLowerCase().includes(q))),
+    (p) => p.id !== me.id && (!q || [p.name, p.code, p.position, p.email].some((v) => v?.toLowerCase().includes(q))),
   );
 
   const direct = async (id: string) => {

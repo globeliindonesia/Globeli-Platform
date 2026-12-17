@@ -59,7 +59,7 @@ commit messages and docs are in English.
 
 ```
 src/
-  proxy.ts                    Refreshes Supabase session; /admin → /login and /akun → /masuk if signed out
+  proxy.ts                    Refreshes Supabase session; /admin → /companyportal and /akun → /masuk if signed out
   app/
     layout.tsx                Root layout (lang="id", fonts, metadata, metadataBase)
     globals.css               Tailwind v4 theme: brand/ink/silver palette + component classes
@@ -72,7 +72,8 @@ src/
                               actions (public Server Action, validates photo paths, sends confirmation + team email); terkirim/
       katalog/                Catalogue (coming soon until the products module exists)
       syarat-ketentuan/       Terms (review with the owner before launch)
-    (auth)/login/             Company Portal login (ID pegawai, username or email + password), form (client), signIn Server Action
+    (auth)/companyportal/     Company Portal login (ID pegawai or email + password), form (client), signIn Server Action.
+                              The old `/login` URL redirects here (`next.config.ts`)
     (site)/masuk/             Customer sign-in: auth-panel (client, tabs Masuk / Daftar mirrored to ?tab=daftar; LoginForm =
                               email-or-phone + password; RegisterForm = 3 steps), fields (IdentifierInput, PasswordInput, Field),
                               social-buttons (Google / Facebook), actions (startPasswordLogin, registerCustomer, sendStepCode /
@@ -99,14 +100,20 @@ src/
       users/                  "Akun & akses" (pimpinan only): account list (filters, search), new/ (create account), [id]/ (edit
                               data, access = role or custom checklist, view / reset password, photo, rank (founder only), active,
                               delete), positions/ (jabatan, ordered), roles/ (role editor), company email domain; forms (client), actions
-      people/                 "Pegawai": directory by position (search name / email / username / ID pegawai); [id]/ = profile
+      people/                 "Pegawai": directory by position (search name / email / ID pegawai); [id]/ = profile
                               (employee details + their posts), MessageButton
       profile/                "Profil saya": request profile / photo changes (approved by pimpinan), own access, change password
-      approvals/              "Persetujuan" (pimpinan): pending profile change requests (approve / reject with a note) + history
+      approvals/              "Persetujuan" (pimpinan): meeting requests + pending profile change requests (approve / reject
+                              with a note) + history
       chat/                   Chat: layout.tsx renders ChatShell (list + open chat, stays mounted); chat-shell (list, new chat /
                               group), thread (messages, replies, mentions, reactions, files, read receipts, typing, edit / delete),
                               info (contact / group info: rename, members, admins, leave, shared media); pages only validate
       notifications/          Notifikasi: list with filters, mark read, live inserts
+      meet/                   Meet (video meetings, see "Meet" below): page (tabs Mendatang / Menunggu / Riwayat / Kalender),
+                              new/ (request or create), [id]/ (detail: actions, notulen, chat & files, members, recordings),
+                              [id]/room/ (lobby → LiveKit room: meet-room state machine, stage, tiles, people-panel, room-state
+                              hooks, recorder), storage/ (Meeting Storage list + access) and storage/[id]/ (player, downloads),
+                              actions.ts (every room / host / storage action), meeting-form, meeting-chat, minutes, meet-ui
       posts/[id]/             Single post (link target of notifications and "Salin link")
       gif-actions.ts          searchGifs(): GIPHY search (optional GIPHY_API_KEY), requireStaff()
       account/                Redirects to /admin/profile
@@ -152,7 +159,9 @@ src/
     portal/                   shared.ts (PortalPerson, labels, formatters with time zone, avatarUrl, portalError, channelTopic),
                               people.ts (getPortalPeople), feed-shared.ts (post selects, tabs, fetchPosts / fetchPost,
                               hashtags), social.ts (kudos badges, backgrounds, polls), time.ts (zones, world clocks,
-                              shared ticker; client-safe), viewer-time.ts (server: getViewerTimeZone, getViewerPlace)
+                              shared ticker; client-safe), viewer-time.ts (server: getViewerTimeZone, getViewerPlace),
+                              meet.ts (Meet labels, errors, limits, .ics / Google Calendar, formatters; client-safe),
+                              livekit.ts (server-only: LiveKit tokens + room service for host controls)
     supabase/server.ts        createClient() for server code (cookies)
     supabase/client.ts        createClient() for client components
     supabase/env.ts           Env var guard with a helpful error
@@ -184,8 +193,8 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 
 ## Auth and roles
 
-- **Employees** log in to the Company Portal at `/login` with their **ID pegawai** (worker ID, `profiles.employee_code`,
-  e.g. BL-0001, case-insensitive), an optional **username**, or their **email** + password: `portal_login_email()`
+- **Employees** log in to the Company Portal at `/companyportal` (old `/login` redirects) with their **ID pegawai**
+  (worker ID, `profiles.employee_code`, e.g. BL-0001, case-insensitive) or their **email** + password: `portal_login_email()`
   turns the login into the email (lockout 5 wrong / 15 min), then `signInWithPassword`. Accounts are created by the
   founder / co-founder in Portal → Akun & akses (see "Company Portal" below).
 - **Customers** (`/masuk`, tabs **Masuk** / **Daftar**) have one sign-in method for life, stored in
@@ -256,8 +265,8 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   writes `app_metadata` after the insert, so the trigger reads the `user_metadata` flag.) A user with a profile can never
   insert a `customers` row (RLS). On the website use `getAccountKind()` / `getCustomerId()` from
   `src/lib/customer.ts` (never `getUserId()` in shopper flows). **The public site never links to or mentions the
-  CMS**: a staff session is shown like a signed-out visitor; the CMS is reached only via its own URL (`/login`).
-  Google/Facebook sign-in with a staff email is signed out with an error. A shopper opening `/admin` lands on `/login`.
+  CMS**: a staff session is shown like a signed-out visitor; the CMS is reached only via its own URL (`/companyportal`).
+  Google/Facebook sign-in with a staff email is signed out with an error. A shopper opening `/admin` lands on `/companyportal`.
 - `private.current_user_role()` remains only for the "customers insert" policy (`is null` = not a CMS account).
 
 ## Company Portal (internal, 2026-12-17)
@@ -268,8 +277,9 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   the employee picks their own (min 8, `portal_change_my_password`), which deletes the copy. **Never write any portal
   password into the repo, docs or commit messages** (the repo is public).
 - **Identity**: the worker ID (`employee_code`, auto `BL-0001…` from `private.employee_code_seq`) is the main ID; the
-  directory, profiles and account list show it instead of a username. Username is optional (blank → null by trigger).
-  Mentions use `mentionHandle()` (username, else worker ID: `@BL-0002`) and render as `@<full name>`.
+  directory, profiles and account list show it with the full name. **There are no usernames** (removed 2026-12-17; the
+  column is dropped by `20261217160100_portal_remove_username_step2.sql`). Mentions use `mentionHandle()` (the worker ID:
+  `@BL-0002`) and render as `@<full name>`.
 - **Profile changes** by employees (name, gender, company email, birth place / date, phone, bio, photo) go through
   `profile_change_requests` (`portal_request_profile_change`, one pending request per person, merged); the founder or a
   co-founder approves / rejects (`portal_review_profile_change`) in Persetujuan; pimpinan edit directly (company email
@@ -303,6 +313,39 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   (`src/lib/portal/shared.ts`).
 - GIF search needs the optional server env `GIPHY_API_KEY`; without it the picker shows "belum diaktifkan" and uploads
   still work.
+
+## Meet (video meetings, 2026-12-17)
+
+- **Rooms need approval**: any employee requests a meeting (`portal_meet_create`: title, agenda, time ≤ 12 h, 1-19 other
+  people, so 2-20 in total; settings waiting room, mute on join, screen share everyone / hosts, chat). The founder or a
+  co-founder approves or rejects it (`portal_meet_review`, in Persetujuan or on the meeting page); pimpinan's own meetings
+  are approved at once. No call exists outside an approved meeting: the room opens only after the host or a co-host starts it
+  (`portal_meet_start`), and only invited members can enter.
+- **Tables** (all RLS, all in `supabase_realtime`): `portal_meetings` (status pending / approved / rejected / cancelled /
+  live / ended, summary), `portal_meeting_members` (role host / cohost / participant, rsvp, admission invited / waiting /
+  admitted / denied / removed, can_speak / can_video / can_share, in_room + `last_ping_at` heartbeat, attendance seconds),
+  `portal_meeting_messages` (chat; files in `portal-media` under `meet/<meeting>/<uid>/`), `portal_meeting_items`
+  (decision / action / note with assignee + due date = minutes), `portal_meeting_recordings` (+ `portal_meeting_consents`),
+  `portal_meet_storage_access`. Every write goes through `portal_meet_*` RPCs (SECURITY DEFINER, checked with
+  `private.meet_role()` / `private.meet_can_manage()`); `private.meet_sweep()` closes stale attendance, recordings and
+  empty live meetings past their end time.
+- **Media**: LiveKit (`livekit-client`, `@livekit/components-react`). Server env `LIVEKIT_URL` (wss), `LIVEKIT_API_KEY`,
+  `LIVEKIT_API_SECRET` (LiveKit Cloud or self-hosted; without them the room shows "Video meeting belum diaktifkan" and
+  everything else works). `joinMeeting()` calls `portal_meet_join` (waiting room / locked / removed) and
+  `portal_meet_connect`, then mints a 6-hour token (`src/lib/portal/livekit.ts`): identity = user id, room
+  `meet-<id>`, publish sources limited to the member's rights. Host controls (mute, stop screen, rights, co-host,
+  remove, mute all, end for everyone) are Server Actions that update the DB and call LiveKit's RoomService.
+  Raise hand / reactions use the LiveKit data channel (topic `meet`).
+- **Recording** (`room/recorder.ts`): a host or co-host asks (`portal_meet_record_request`); everyone in the room must
+  agree (`portal_meet_record_consent`, also asked of anyone joining later); then the requester's browser draws the room
+  (1280×720, 24 fps) and mixes every voice into MediaRecorder, cut into 3-minute segments uploaded to the private
+  bucket `meet-recordings` (`<meeting>/<recording>/<n>.webm|mp4`) and registered with `portal_meet_record_segment`.
+- **Meeting Storage** (`/admin/meet/storage`): only the **founder** can open recordings (rows of meetings one attended
+  stay visible, the files do not); the founder grants or revokes access per account (`portal_meet_storage_grant`) and
+  alone deletes recordings. Checked in SQL by `private.meet_can_view_recordings()` (bucket policy + RLS).
+- Notifications: `meeting_request` (to pimpinan), `meeting_reviewed`, `meeting_invite`, `meeting_updated`,
+  `meeting_started`, `meeting_cancelled`, `meeting_action` (`portal_notifications.meeting_id`). Calendar: `.ics`
+  download and a Google Calendar link per meeting.
 
 ### Non-negotiable security rules
 

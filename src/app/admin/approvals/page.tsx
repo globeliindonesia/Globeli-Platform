@@ -10,6 +10,8 @@ import { createClient } from "@/lib/supabase/server";
 import { ReviewForm } from "./review-form";
 import { getViewerTimeZone } from "@/lib/portal/viewer-time";
 import { LiveRefresh } from "@/components/portal/live-refresh";
+import { ReviewMeetingForm } from "../meet/detail-parts";
+import { AvatarStack, MeetingTime } from "../meet/meet-ui";
 
 export const metadata: Metadata = { title: "Persetujuan" };
 
@@ -20,13 +22,13 @@ const STATUS = {
 } as const;
 
 const PROFILE_SELECT =
-  "id, full_name, username, email, avatar_path, rank, gender, birth_place, birth_date, phone, bio, last_seen_at, position:positions(name)";
+  "id, full_name, email, avatar_path, rank, gender, birth_place, birth_date, phone, bio, last_seen_at, position:positions(name)";
 
 export default async function ApprovalsPage() {
   const me = await requireOwner();
   const tz = await getViewerTimeZone();
   const supabase = await createClient();
-  const [{ data: pending }, { data: history }] = await Promise.all([
+  const [{ data: pending }, { data: history }, { data: meetings }] = await Promise.all([
     supabase
       .from("profile_change_requests")
       .select(`id, changes, note, created_at, profile:profiles!profile_change_requests_profile_id_fkey(${PROFILE_SELECT})`)
@@ -35,24 +37,65 @@ export default async function ApprovalsPage() {
     supabase
       .from("profile_change_requests")
       .select(
-        "id, changes, status, review_note, reviewed_at, created_at, profile:profiles!profile_change_requests_profile_id_fkey(id, full_name, username, email), reviewer:profiles!profile_change_requests_reviewed_by_fkey(full_name)",
+        "id, changes, status, review_note, reviewed_at, created_at, profile:profiles!profile_change_requests_profile_id_fkey(id, full_name, email), reviewer:profiles!profile_change_requests_reviewed_by_fkey(full_name)",
       )
       .neq("status", "pending")
       .order("updated_at", { ascending: false })
       .limit(20),
+    supabase
+      .from("portal_meetings")
+      .select("id, title, agenda, starts_at, ends_at, created_at, host:profiles!portal_meetings_host_id_fkey(id, full_name, email, avatar_path, last_seen_at), members:portal_meeting_members(user_id)")
+      .eq("status", "pending")
+      .order("starts_at"),
   ]);
   const now = new Date().getTime(); // server component: rendered once per request
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
-      <LiveRefresh tables={["profile_change_requests"]} />
+      <LiveRefresh tables={["profile_change_requests", "portal_meetings"]} />
       <AdminHeading
         eyebrow="Khusus Founder & Co-Founder"
-        title="Persetujuan perubahan profil"
-        description="Pegawai tidak bisa mengganti data sendiri (nama, jenis kelamin, email perusahaan, foto, tempat dan tanggal lahir, nomor HP, bio). Founder atau Co-Founder menyetujui atau menolak pengajuannya di sini."
+        title="Persetujuan"
+        description="Pegawai tidak bisa mengganti data sendiri (nama, jenis kelamin, email perusahaan, foto, tempat dan tanggal lahir, nomor HP, bio) dan tidak bisa membuka ruang rapat tanpa izin. Founder atau Co-Founder menyetujui atau menolak pengajuannya di sini."
       />
 
-      {(pending ?? []).length === 0 ? (
+      {(meetings ?? []).length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-silver-500">Pengajuan rapat ({meetings!.length})</h2>
+          <ul className="space-y-4">
+            {meetings!.map((m) => {
+              const host = m.host;
+              const hostName = host ? displayName(host) : "Akun dihapus";
+              return (
+                <li key={m.id} className="card-float overflow-hidden rounded-[24px]">
+                  <div className="flex flex-wrap items-center gap-3 border-b border-silver-100 px-5 py-4">
+                    {host && <Avatar person={{ id: host.id, name: hostName, avatar: avatarUrl(host.avatar_path), lastSeen: host.last_seen_at }} showOnline />}
+                    <span className="min-w-0 flex-1 leading-tight">
+                      <Link href={`/admin/meet/${m.id}`} className="block truncate font-semibold text-ink-900 hover:underline">
+                        {m.title}
+                      </Link>
+                      <span className="block truncate text-xs text-silver-500">
+                        Diajukan {hostName} · {timeAgo(m.created_at, now, tz)} lalu
+                      </span>
+                    </span>
+                    <AvatarStack ids={(m.members ?? []).map((x) => x.user_id)} max={5} />
+                  </div>
+                  <div className="space-y-3 p-5">
+                    <p className="text-sm font-semibold text-ink-900">
+                      <MeetingTime m={m} />
+                      <span className="font-normal text-silver-600"> · {(m.members ?? []).length} orang</span>
+                    </p>
+                    {m.agenda && <p className="line-clamp-3 whitespace-pre-line text-sm text-silver-700">{m.agenda}</p>}
+                    <ReviewMeetingForm id={m.id} title={m.title} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {(pending ?? []).length === 0 && (meetings ?? []).length > 0 ? null : (pending ?? []).length === 0 ? (
         <div className="card-float flex flex-col items-center rounded-[28px] px-6 py-14 text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
             <ICheck className="h-7 w-7" />
@@ -61,6 +104,8 @@ export default async function ApprovalsPage() {
           <p className="mt-1 text-sm text-silver-600">Pengajuan baru juga muncul di Notifikasi.</p>
         </div>
       ) : (
+        <section className="space-y-3">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-silver-500">Perubahan profil ({pending!.length})</h2>
         <ul className="space-y-4">
           {pending!.map((r) => {
             const p = r.profile;
@@ -136,6 +181,7 @@ export default async function ApprovalsPage() {
             );
           })}
         </ul>
+        </section>
       )}
 
       {(history ?? []).length > 0 && (

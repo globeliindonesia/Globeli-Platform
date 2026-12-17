@@ -5,7 +5,14 @@ import { useEffect } from "react";
 import { channelTopic } from "@/lib/portal/shared";
 import { usePortal } from "./portal-context";
 
-type Table = "profiles" | "profile_change_requests" | "portal_posts";
+type Table =
+  | "profiles"
+  | "profile_change_requests"
+  | "portal_posts"
+  | "portal_meetings"
+  | "portal_meeting_members"
+  | "portal_meeting_items"
+  | "portal_meeting_recordings";
 
 /**
  * Re-renders a server page when rows it shows change (Supabase Realtime → router.refresh, debounced). Forms on the
@@ -29,6 +36,11 @@ export function LiveRefresh({ tables, filter }: { tables: Table[]; filter?: stri
         if (table === "profiles" && payload.eventType === "UPDATE") {
           const row = payload.new as { updated_at?: string; last_seen_at?: string | null };
           if (row.updated_at && row.last_seen_at && Math.abs(new Date(row.updated_at).getTime() - new Date(row.last_seen_at).getTime()) < 2000) return;
+        }
+        // Meet heartbeats (every 45 s per person in a room) are not changes worth a refresh; joining is.
+        if (table === "portal_meeting_members" && payload.eventType === "UPDATE") {
+          const row = payload.new as { updated_at?: string; last_ping_at?: string | null; last_joined_at?: string | null };
+          if (row.updated_at && row.updated_at === row.last_ping_at && row.last_joined_at !== row.updated_at) return;
         }
         refresh();
       });

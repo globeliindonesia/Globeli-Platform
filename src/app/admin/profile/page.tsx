@@ -158,7 +158,6 @@ export default async function MyProfilePage() {
                   ["Tanggal masuk", me.join_date ? formatDate(me.join_date) : "-"],
                   ["Email perusahaan", me.email ?? "-"],
                   ["Jenis kelamin", me.gender ? GENDER_LABELS[me.gender] : "-"],
-                  ...(me.username ? ([["Username", me.username]] as const) : []),
                 ] as const
               ).map(([k, v]) => (
                 <div key={k} className="flex items-start justify-between gap-4">

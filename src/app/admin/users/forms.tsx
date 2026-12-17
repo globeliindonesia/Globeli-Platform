@@ -28,7 +28,6 @@ export type RoleOption = { id: string; name: string; description: string | null;
 export type AccountData = {
   id: string;
   email: string | null;
-  username: string | null;
   full_name: string | null;
   employee_code: string | null;
   position_id: string | null;
@@ -267,7 +266,6 @@ export function AccountForm({
   const { state, pending, onSubmit } = useFormAction<FormState>(editing ? saveAccount : createAccount);
   const [rank, setRankChoice] = useState<PortalRank>(account?.rank ?? "staff");
   const [name, setName] = useState(account?.full_name ?? "");
-  const [username, setUsername] = useState(account?.username ?? "");
   const [email, setEmail] = useState(account?.email ?? "");
   const [emailTouched, setEmailTouched] = useState(editing);
   const pimpinan = rank !== "staff";
@@ -279,7 +277,6 @@ export function AccountForm({
       setEmail(local ? `${local}@${domain}` : "");
     }
   };
-  const onUsername = (value: string) => setUsername(value.toLowerCase().replace(/[^a-z0-9._]/g, ""));
 
   return (
     <form onSubmit={onSubmit} className="space-y-5">
@@ -364,23 +361,10 @@ export function AccountForm({
         <SectionTitle
           icon={<IKey className="h-5 w-5" />}
           title="Login"
-          description="Pegawai masuk dengan ID pegawai (mis. BL-0003) atau email, lalu password. Username tidak wajib."
+          description="Pegawai masuk dengan ID pegawai (mis. BL-0003) atau email perusahaan, lalu password."
         />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Username" optional hint="Boleh dikosongkan. Jika diisi, bisa dipakai untuk login dan @sebutan.">
-            <div className="relative">
-              <span className="pointer-events-none absolute inset-y-0 left-4 flex items-center text-sm text-silver-500">@</span>
-              <input
-                name="username"
-                value={username}
-                onChange={(e) => onUsername(e.target.value)}
-                maxLength={30}
-                className="input pl-8 font-mono"
-                autoComplete="off"
-              />
-            </div>
-          </Field>
-          <Field label="Email perusahaan" hint={domain && !pimpinan ? `Wajib @${domain}.` : undefined}>
+          <Field label="Email perusahaan" hint={domain && !pimpinan ? `Wajib @${domain}.` : undefined} className="sm:col-span-2">
             <input
               name="email"
               type="email"
@@ -498,7 +482,7 @@ export function PasswordPanel({
   isSelf,
   loginUrl,
 }: {
-  account: { id: string; full_name: string | null; username: string | null; email: string | null; employee_code: string | null };
+  account: { id: string; full_name: string | null; email: string | null; employee_code: string | null };
   hasAssigned: boolean;
   isSelf: boolean;
   loginUrl: string;
@@ -529,7 +513,6 @@ export function PasswordPanel({
     `Link: ${loginUrl}`,
     `Nama: ${account.full_name ?? "-"}`,
     account.employee_code ? `ID pegawai: ${account.employee_code}` : null,
-    account.username ? `Username: ${account.username}` : null,
     `Email: ${account.email ?? "-"}`,
     password ? `Password: ${password}` : null,
   ]
@@ -542,7 +525,6 @@ export function PasswordPanel({
         {(
           [
             ["ID pegawai", account.employee_code ?? "-"],
-            ...(account.username ? ([["Username", account.username]] as const) : []),
             ["Email", account.email ?? "-"],
           ] as const
         ).map(([k, v]) => (

@@ -33,7 +33,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
     supabase
       .from("profiles")
       .select(
-        "id, email, username, full_name, employee_code, avatar_path, rank, is_active, staff_role_id, permissions_override, password_source, last_seen_at, created_at, position:positions(name, sort_order)",
+        "id, email, full_name, employee_code, avatar_path, rank, is_active, staff_role_id, permissions_override, password_source, last_seen_at, created_at, position:positions(name, sort_order)",
       ),
     supabase.rpc("portal_account_status"),
     supabase.from("staff_roles").select("id, name"),
@@ -63,7 +63,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
     if (filter === "nonaktif" && a.is_active) return false;
     if (filter === "password" && !a.st?.has_assigned_password) return false;
     if (!q) return true;
-    return [a.name, a.email, a.username, a.employee_code, a.position?.name].some((v) => v?.toLowerCase().includes(q));
+    return [a.name, a.email, a.employee_code, a.position?.name].some((v) => v?.toLowerCase().includes(q));
   });
   const now = new Date().getTime(); // server component: rendered once per request
 
@@ -176,7 +176,6 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
                   <span className="min-w-0 text-sm leading-tight">
                     <span className="block truncate font-mono text-ink-800">
                       {a.employee_code ?? "-"}
-                      {a.username && <span className="text-silver-500"> · {a.username}</span>}
                     </span>
                     <span className="block truncate text-xs text-silver-500">{a.email}</span>
                   </span>

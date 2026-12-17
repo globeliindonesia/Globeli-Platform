@@ -16,12 +16,14 @@ import {
   IStar,
   IUser,
   IUsers,
+  IVideo,
 } from "@/components/portal/icons";
 import type { NavIcon } from "./nav";
 
 export const NAV_ICONS: Record<NavIcon, ComponentType<SVGProps<SVGSVGElement>>> = {
   home: IHome,
   chat: IChat,
+  video: IVideo,
   bell: IBell,
   users: IUsers,
   user: IUser,

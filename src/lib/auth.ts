@@ -73,7 +73,7 @@ export const getStaff = cache(async (): Promise<Staff | null> => {
 /** Use in every portal page/layout and in every portal Server Action (or requirePermission / requireOwner). */
 export async function requireStaff(): Promise<Staff> {
   const staff = await getStaff();
-  if (!staff) redirect((await getCurrentProfile()) ? "/no-access" : "/login");
+  if (!staff) redirect((await getCurrentProfile()) ? "/no-access" : "/companyportal");
   return staff;
 }
 

@@ -2,9 +2,9 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Runs before /admin, /login, /akun and /minta-beliin:
+ * Runs before /admin, /companyportal (Company Portal sign-in), /akun and /minta-beliin:
  * 1. Refreshes the Supabase session cookie.
- * 2. Sends signed-out visitors of /admin to /login (staff, email + password).
+ * 2. Sends signed-out visitors of /admin to /companyportal (staff: worker ID or email + password).
  * 3. Sends signed-out visitors of /akun to /masuk (customers).
  * Role checks (admin / editor) happen on the server in src/lib/auth.ts; the login
  * page itself forwards signed-in staff to /admin.
@@ -40,7 +40,7 @@ export async function proxy(request: NextRequest) {
 
   if (!isSignedIn && pathname.startsWith("/admin")) {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
+    url.pathname = "/companyportal";
     url.search = "";
     url.searchParams.set("next", pathname);
     return redirectWithCookies(url, response);
@@ -64,5 +64,5 @@ function redirectWithCookies(url: URL, from: NextResponse) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/login", "/akun/:path*", "/minta-beliin"],
+  matcher: ["/admin/:path*", "/companyportal", "/akun/:path*", "/minta-beliin"],
 };

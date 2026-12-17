@@ -8,14 +8,13 @@ export const getPortalPeople = cache(async (): Promise<PortalPerson[]> => {
   const supabase = await createClient();
   const { data } = await supabase
     .from("profiles")
-    .select("id, full_name, username, email, employee_code, avatar_path, rank, last_seen_at, gender, timezone, position_id, position:positions(name, sort_order)")
+    .select("id, full_name, email, employee_code, avatar_path, rank, last_seen_at, gender, timezone, position_id, position:positions(name, sort_order)")
     .eq("is_active", true);
   const rankOrder = { founder: 0, cofounder: 1, staff: 2 } as const;
   return (data ?? [])
     .map((p) => ({
       id: p.id,
       name: displayName(p),
-      username: p.username,
       email: p.email,
       code: p.employee_code,
       avatar: avatarUrl(p.avatar_path),

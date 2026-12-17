@@ -12,6 +12,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/titip-beli", destination: "/minta-beliin", permanent: false },
       { source: "/titip-beli/:path*", destination: "/minta-beliin/:path*", permanent: false },
+      // The Company Portal sign-in moved from /login to /companyportal (2026-12-17); old bookmarks still work.
+      { source: "/login", destination: "/companyportal", permanent: false },
     ];
   },
   turbopack: {

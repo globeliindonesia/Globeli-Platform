@@ -31,7 +31,6 @@ export default async function PortalLayout({ children }: LayoutProps<"/admin">) 
   const me = {
     id: staff.id,
     name: displayName(staff),
-    username: staff.username,
     email: staff.email,
     code: staff.employee_code,
     avatar: avatarUrl(staff.avatar_path),

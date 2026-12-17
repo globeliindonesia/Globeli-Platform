@@ -30,7 +30,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/masuk">) 
   const { next: nextParam, error, ref: refParam, tab } = await searchParams;
   const ref = typeof refParam === "string" && REFERRAL_CODE_PATTERN.test(refParam.toUpperCase()) ? refParam.toUpperCase() : "";
   const next = safeNextPath(nextParam);
-  // Only a shopper session skips this page; a CMS session is ignored here (separate login at /login).
+  // Only a shopper session skips this page; a CMS session is ignored here (separate login at /companyportal).
   if ((await getAccountKind()) === "customer") redirect(next);
   const message = typeof error === "string" ? ERRORS[error] : undefined;
 

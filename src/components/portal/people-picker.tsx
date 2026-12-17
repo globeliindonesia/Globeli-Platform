@@ -25,7 +25,7 @@ export function PeoplePicker({
   const pool = useMemo(() => people.filter((p) => p.id !== me.id && !exclude.includes(p.id)), [people, me.id, exclude]);
   const q = query.trim().toLowerCase();
   const list = q
-    ? pool.filter((p) => [p.name, p.username, p.email, p.position, p.code].some((v) => v?.toLowerCase().includes(q)))
+    ? pool.filter((p) => [p.name, p.email, p.position, p.code].some((v) => v?.toLowerCase().includes(q)))
     : pool;
   const toggle = (p: PortalPerson) =>
     onChange(selected.includes(p.id) ? selected.filter((x) => x !== p.id) : selected.length < max ? [...selected, p.id] : selected);

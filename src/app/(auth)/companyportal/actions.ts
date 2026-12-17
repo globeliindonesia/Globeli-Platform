@@ -13,7 +13,7 @@ function safeNext(value: FormDataEntryValue | null): string {
 }
 
 /**
- * Company Portal sign-in with the worker ID (BL-0001), a username or the email + password. portal_login_email()
+ * Company Portal sign-in with the worker ID (BL-0001) or the email + password. portal_login_email()
  * checks the password (with a 5-tries lockout) and returns the account email; Supabase Auth then starts the session
  * with that email.
  */

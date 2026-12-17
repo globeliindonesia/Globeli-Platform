@@ -688,6 +688,449 @@ export type Database = {
           },
         ]
       }
+      portal_meet_storage_access: {
+        Row: {
+          created_at: string
+          granted_by: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          granted_by?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          granted_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_meet_storage_access_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_meet_storage_access_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_meeting_consents: {
+        Row: {
+          accepted: boolean
+          answered_at: string
+          recording_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted: boolean
+          answered_at?: string
+          recording_id: string
+          user_id: string
+        }
+        Update: {
+          accepted?: boolean
+          answered_at?: string
+          recording_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_meeting_consents_recording_id_fkey"
+            columns: ["recording_id"]
+            isOneToOne: false
+            referencedRelation: "portal_meeting_recordings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_meeting_consents_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_meeting_items: {
+        Row: {
+          assignee_id: string | null
+          body: string
+          created_at: string
+          created_by: string | null
+          done: boolean
+          done_at: string | null
+          due_date: string | null
+          id: string
+          kind: "decision" | "action" | "note"
+          meeting_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assignee_id?: string | null
+          body: string
+          created_at?: string
+          created_by?: string | null
+          done?: boolean
+          done_at?: string | null
+          due_date?: string | null
+          id?: string
+          kind: "decision" | "action" | "note"
+          meeting_id: string
+          updated_at?: string
+        }
+        Update: {
+          assignee_id?: string | null
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          done?: boolean
+          done_at?: string | null
+          due_date?: string | null
+          id?: string
+          kind?: "decision" | "action" | "note"
+          meeting_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_meeting_items_assignee_id_fkey"
+            columns: ["assignee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_meeting_items_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_meeting_items_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "portal_meetings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_meeting_members: {
+        Row: {
+          added_by: string | null
+          admission: "invited" | "waiting" | "admitted" | "denied" | "removed"
+          can_share: boolean
+          can_speak: boolean
+          can_video: boolean
+          created_at: string
+          first_joined_at: string | null
+          in_room: boolean
+          last_joined_at: string | null
+          last_left_at: string | null
+          last_ping_at: string | null
+          meeting_id: string
+          role: "host" | "cohost" | "participant"
+          rsvp: "pending" | "accepted" | "declined"
+          seconds_attended: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string | null
+          admission?: "invited" | "waiting" | "admitted" | "denied" | "removed"
+          can_share?: boolean
+          can_speak?: boolean
+          can_video?: boolean
+          created_at?: string
+          first_joined_at?: string | null
+          in_room?: boolean
+          last_joined_at?: string | null
+          last_left_at?: string | null
+          last_ping_at?: string | null
+          meeting_id: string
+          role?: "host" | "cohost" | "participant"
+          rsvp?: "pending" | "accepted" | "declined"
+          seconds_attended?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          added_by?: string | null
+          admission?: "invited" | "waiting" | "admitted" | "denied" | "removed"
+          can_share?: boolean
+          can_speak?: boolean
+          can_video?: boolean
+          created_at?: string
+          first_joined_at?: string | null
+          in_room?: boolean
+          last_joined_at?: string | null
+          last_left_at?: string | null
+          last_ping_at?: string | null
+          meeting_id?: string
+          role?: "host" | "cohost" | "participant"
+          rsvp?: "pending" | "accepted" | "declined"
+          seconds_attended?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_meeting_members_added_by_fkey"
+            columns: ["added_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_meeting_members_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "portal_meetings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_meeting_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_meeting_messages: {
+        Row: {
+          attachments: NonNullable<Json>
+          body: string
+          created_at: string
+          deleted_at: string | null
+          id: string
+          meeting_id: string
+          sender_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attachments?: NonNullable<Json>
+          body?: string
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          meeting_id: string
+          sender_id?: string | null
+        }
+        Update: {
+          attachments?: NonNullable<Json>
+          body?: string
+          created_at?: string
+          deleted_at?: string | null
+          id?: string
+          meeting_id?: string
+          sender_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_meeting_messages_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "portal_meetings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_meeting_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_meeting_recordings: {
+        Row: {
+          created_at: string
+          duration_seconds: number
+          ended_at: string | null
+          host_id: string | null
+          id: string
+          meeting_id: string
+          mime: string | null
+          participants: string[]
+          requested_at: string
+          requested_by: string | null
+          segments: NonNullable<Json>
+          size_bytes: number
+          started_at: string | null
+          status: "consent" | "recording" | "ready" | "failed" | "cancelled"
+          title: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          duration_seconds?: number
+          ended_at?: string | null
+          host_id?: string | null
+          id?: string
+          meeting_id: string
+          mime?: string | null
+          participants?: string[]
+          requested_at?: string
+          requested_by?: string | null
+          segments?: NonNullable<Json>
+          size_bytes?: number
+          started_at?: string | null
+          status?: "consent" | "recording" | "ready" | "failed" | "cancelled"
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          duration_seconds?: number
+          ended_at?: string | null
+          host_id?: string | null
+          id?: string
+          meeting_id?: string
+          mime?: string | null
+          participants?: string[]
+          requested_at?: string
+          requested_by?: string | null
+          segments?: NonNullable<Json>
+          size_bytes?: number
+          started_at?: string | null
+          status?: "consent" | "recording" | "ready" | "failed" | "cancelled"
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_meeting_recordings_host_id_fkey"
+            columns: ["host_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_meeting_recordings_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "portal_meetings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_meeting_recordings_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_meetings: {
+        Row: {
+          agenda: string
+          chat_enabled: boolean
+          created_at: string
+          ended_at: string | null
+          ends_at: string
+          host_id: string | null
+          id: string
+          locked: boolean
+          mute_on_join: boolean
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          screen_share: "everyone" | "hosts"
+          started_at: string | null
+          starts_at: string
+          status: "pending" | "approved" | "rejected" | "cancelled" | "live" | "ended"
+          summary: string
+          summary_updated_at: string | null
+          summary_updated_by: string | null
+          title: string
+          updated_at: string
+          waiting_room: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          agenda?: string
+          chat_enabled?: boolean
+          created_at?: string
+          ended_at?: string | null
+          ends_at: string
+          host_id?: string | null
+          id?: string
+          locked?: boolean
+          mute_on_join?: boolean
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          screen_share?: "everyone" | "hosts"
+          started_at?: string | null
+          starts_at: string
+          status?: "pending" | "approved" | "rejected" | "cancelled" | "live" | "ended"
+          summary?: string
+          summary_updated_at?: string | null
+          summary_updated_by?: string | null
+          title: string
+          updated_at?: string
+          waiting_room?: boolean
+        }
+        Update: {
+          agenda?: string
+          chat_enabled?: boolean
+          created_at?: string
+          ended_at?: string | null
+          ends_at?: string
+          host_id?: string | null
+          id?: string
+          locked?: boolean
+          mute_on_join?: boolean
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          screen_share?: "everyone" | "hosts"
+          started_at?: string | null
+          starts_at?: string
+          status?: "pending" | "approved" | "rejected" | "cancelled" | "live" | "ended"
+          summary?: string
+          summary_updated_at?: string | null
+          summary_updated_by?: string | null
+          title?: string
+          updated_at?: string
+          waiting_room?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_meetings_host_id_fkey"
+            columns: ["host_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_meetings_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_meetings_summary_updated_by_fkey"
+            columns: ["summary_updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       portal_message_reactions: {
         Row: {
           created_at: string
@@ -810,6 +1253,7 @@ export type Database = {
           data: NonNullable<Json>
           id: string
           kind: string
+          meeting_id: string | null
           message_id: string | null
           post_id: string | null
           read_at: string | null
@@ -826,6 +1270,7 @@ export type Database = {
           data?: NonNullable<Json>
           id?: string
           kind: string
+          meeting_id?: string | null
           message_id?: string | null
           post_id?: string | null
           read_at?: string | null
@@ -841,6 +1286,7 @@ export type Database = {
           data?: NonNullable<Json>
           id?: string
           kind?: string
+          meeting_id?: string | null
           message_id?: string | null
           post_id?: string | null
           read_at?: string | null
@@ -874,6 +1320,13 @@ export type Database = {
             columns: ["conversation_id"]
             isOneToOne: false
             referencedRelation: "portal_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_notifications_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "portal_meetings"
             referencedColumns: ["id"]
           },
           {
@@ -2164,25 +2617,44 @@ export type Database = {
           unread_count: number
         }[]
       }
-      portal_create_account: {
-        Args: {
-          p_birth_date: string
-          p_birth_place: string
-          p_email: string
-          p_employee_code: string
-          p_full_name: string
-          p_gender: string
-          p_join_date: string
-          p_password: string
-          p_permissions_override: string[]
-          p_phone: string
-          p_position_id: string
-          p_rank: Database["public"]["Enums"]["portal_rank"]
-          p_staff_role_id: string
-          p_username: string
-        }
-        Returns: string
-      }
+      portal_create_account:
+        | {
+            Args: {
+              p_birth_date: string
+              p_birth_place: string
+              p_email: string
+              p_employee_code: string
+              p_full_name: string
+              p_gender: string
+              p_join_date: string
+              p_password: string
+              p_permissions_override: string[]
+              p_phone: string
+              p_position_id: string
+              p_rank: Database["public"]["Enums"]["portal_rank"]
+              p_staff_role_id: string
+            }
+            Returns: string
+          }
+        | {
+            Args: {
+              p_birth_date: string
+              p_birth_place: string
+              p_email: string
+              p_employee_code: string
+              p_full_name: string
+              p_gender: string
+              p_join_date: string
+              p_password: string
+              p_permissions_override: string[]
+              p_phone: string
+              p_position_id: string
+              p_rank: Database["public"]["Enums"]["portal_rank"]
+              p_staff_role_id: string
+              p_username: string
+            }
+            Returns: string
+          }
       portal_create_group: {
         Args: { p_members: string[]; p_title: string }
         Returns: string
@@ -2194,6 +2666,134 @@ export type Database = {
       }
       portal_mark_read: { Args: { p_conversation: string }; Returns: undefined }
       portal_mark_seen: { Args: { p_posts: string[] }; Returns: undefined }
+      portal_meet_admit: {
+        Args: { p_admit: boolean; p_meeting: string; p_users: string[] }
+        Returns: undefined
+      }
+      portal_meet_cancel: { Args: { p_meeting: string }; Returns: undefined }
+      portal_meet_connect: {
+        Args: { p_meeting: string }
+        Returns: {
+          can_share: boolean
+          can_speak: boolean
+          can_video: boolean
+          code: string
+          mute_on_join: boolean
+          name: string
+          role: string
+          title: string
+        }[]
+      }
+      portal_meet_create: {
+        Args: {
+          p_agenda: string
+          p_chat_enabled: boolean
+          p_ends_at: string
+          p_members: string[]
+          p_mute_on_join: boolean
+          p_screen_share: string
+          p_starts_at: string
+          p_title: string
+          p_waiting_room: boolean
+        }
+        Returns: string
+      }
+      portal_meet_end: { Args: { p_meeting: string }; Returns: undefined }
+      portal_meet_join: { Args: { p_meeting: string }; Returns: string }
+      portal_meet_members: {
+        Args: { p_add: string[]; p_meeting: string; p_remove: string[] }
+        Returns: undefined
+      }
+      portal_meet_presence: {
+        Args: { p_in_room: boolean; p_meeting: string }
+        Returns: undefined
+      }
+      portal_meet_readmit: {
+        Args: { p_meeting: string; p_user: string }
+        Returns: undefined
+      }
+      portal_meet_record_cancel: {
+        Args: { p_recording: string }
+        Returns: undefined
+      }
+      portal_meet_record_consent: {
+        Args: { p_accept: boolean; p_recording: string }
+        Returns: undefined
+      }
+      portal_meet_record_delete: {
+        Args: { p_recording: string }
+        Returns: undefined
+      }
+      portal_meet_record_request: {
+        Args: { p_meeting: string }
+        Returns: string
+      }
+      portal_meet_record_segment: {
+        Args: { p_path: string; p_recording: string; p_seconds: number }
+        Returns: undefined
+      }
+      portal_meet_record_start: {
+        Args: { p_mime: string; p_recording: string }
+        Returns: undefined
+      }
+      portal_meet_record_stop: {
+        Args: { p_recording: string }
+        Returns: undefined
+      }
+      portal_meet_remove: {
+        Args: { p_meeting: string; p_user: string }
+        Returns: undefined
+      }
+      portal_meet_review: {
+        Args: { p_approve: boolean; p_meeting: string; p_note: string }
+        Returns: undefined
+      }
+      portal_meet_rsvp: {
+        Args: { p_meeting: string; p_rsvp: string }
+        Returns: undefined
+      }
+      portal_meet_save_summary: {
+        Args: { p_meeting: string; p_summary: string }
+        Returns: undefined
+      }
+      portal_meet_set_rights: {
+        Args: {
+          p_can_share: boolean
+          p_can_speak: boolean
+          p_can_video: boolean
+          p_meeting: string
+          p_user: string
+        }
+        Returns: undefined
+      }
+      portal_meet_set_role: {
+        Args: { p_meeting: string; p_role: string; p_user: string }
+        Returns: undefined
+      }
+      portal_meet_start: { Args: { p_meeting: string }; Returns: undefined }
+      portal_meet_storage_grant: {
+        Args: { p_grant: boolean; p_user: string }
+        Returns: undefined
+      }
+      portal_meet_sweep: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      portal_meet_update: {
+        Args: {
+          p_agenda: string
+          p_chat_enabled: boolean
+          p_ends_at: string
+          p_locked: boolean
+          p_meeting: string
+          p_mute_on_join: boolean
+          p_screen_share: string
+          p_starts_at: string
+          p_title: string
+          p_waiting_room: boolean
+        }
+        Returns: undefined
+      }
       portal_open_direct: { Args: { p_other: string }; Returns: string }
       portal_pin_post: {
         Args: { p_pinned: boolean; p_post: string }
@@ -2219,25 +2819,44 @@ export type Database = {
         Args: { p_approve: boolean; p_note: string; p_request: string }
         Returns: undefined
       }
-      portal_save_account: {
-        Args: {
-          p_bio: string
-          p_birth_date: string
-          p_birth_place: string
-          p_email: string
-          p_employee_code: string
-          p_full_name: string
-          p_gender: string
-          p_id: string
-          p_join_date: string
-          p_permissions_override: string[]
-          p_phone: string
-          p_position_id: string
-          p_staff_role_id: string
-          p_username: string
-        }
-        Returns: undefined
-      }
+      portal_save_account:
+        | {
+            Args: {
+              p_bio: string
+              p_birth_date: string
+              p_birth_place: string
+              p_email: string
+              p_employee_code: string
+              p_full_name: string
+              p_gender: string
+              p_id: string
+              p_join_date: string
+              p_permissions_override: string[]
+              p_phone: string
+              p_position_id: string
+              p_staff_role_id: string
+            }
+            Returns: undefined
+          }
+        | {
+            Args: {
+              p_bio: string
+              p_birth_date: string
+              p_birth_place: string
+              p_email: string
+              p_employee_code: string
+              p_full_name: string
+              p_gender: string
+              p_id: string
+              p_join_date: string
+              p_permissions_override: string[]
+              p_phone: string
+              p_position_id: string
+              p_staff_role_id: string
+              p_username: string
+            }
+            Returns: undefined
+          }
       portal_set_active: {
         Args: { p_active: boolean; p_id: string }
         Returns: undefined
@@ -2254,7 +2873,6 @@ export type Database = {
         Args: { p_id: string; p_password: string }
         Returns: undefined
       }
-      portal_set_timezone: { Args: { p_timezone: string }; Returns: undefined }
       portal_set_rank: {
         Args: {
           p_id: string
@@ -2262,11 +2880,8 @@ export type Database = {
         }
         Returns: undefined
       }
+      portal_set_timezone: { Args: { p_timezone: string }; Returns: undefined }
       portal_touch: { Args: Record<PropertyKey, never>; Returns: undefined }
-      portal_vote: {
-        Args: { p_choices: number[]; p_post: string }
-        Returns: undefined
-      }
       portal_unread_counts: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2274,6 +2889,10 @@ export type Database = {
           chats: number
           notifications: number
         }[]
+      }
+      portal_vote: {
+        Args: { p_choices: number[]; p_post: string }
+        Returns: undefined
       }
       remove_my_phone: { Args: { p_phone_id: string }; Returns: undefined }
       request_topup: { Args: { p_amount: number }; Returns: string }
@@ -2379,6 +2998,12 @@ export type PortalConversationMember = PublicSchema["Tables"]["portal_conversati
 export type PortalMessage = PublicSchema["Tables"]["portal_messages"]["Row"];
 export type PortalMessageReaction = PublicSchema["Tables"]["portal_message_reactions"]["Row"];
 export type PortalNotification = PublicSchema["Tables"]["portal_notifications"]["Row"];
+export type PortalMeeting = PublicSchema["Tables"]["portal_meetings"]["Row"];
+export type PortalMeetingMember = PublicSchema["Tables"]["portal_meeting_members"]["Row"];
+export type PortalMeetingMessage = PublicSchema["Tables"]["portal_meeting_messages"]["Row"];
+export type PortalMeetingItem = PublicSchema["Tables"]["portal_meeting_items"]["Row"];
+export type PortalMeetingRecording = PublicSchema["Tables"]["portal_meeting_recordings"]["Row"];
+export type PortalMeetingConsent = PublicSchema["Tables"]["portal_meeting_consents"]["Row"];
 export type RequestStatus = PublicSchema["Enums"]["request_status"];
 export type ShippingMethod = PublicSchema["Enums"]["shipping_method"];
 export type HandoverMethod = PublicSchema["Enums"]["handover_method"];

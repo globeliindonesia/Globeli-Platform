@@ -4,14 +4,14 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/portal/avatar";
 import { useBadges } from "@/components/portal/badges";
-import { IAt, IAward, IBell, ICheck, IChat, IMegaphone, IPen, IShield, ITag } from "@/components/portal/icons";
+import { IAt, IAward, IBell, ICalendar, ICheck, IChat, IList, IMegaphone, IPen, IShield, ITag, IVideo, IX } from "@/components/portal/icons";
 import { usePortal } from "@/components/portal/portal-context";
 import { NOTIFICATION_PAGE, channelTopic, dayKey } from "@/lib/portal/shared";
 import { isKudosBadge, KUDOS_BADGES } from "@/lib/portal/social";
 import { TimeAgo, useNow, useTimeZone } from "@/components/portal/time";
 import type { PortalNotification } from "@/types/database";
 
-type Data = { excerpt?: string; emoji?: string; approved?: boolean; note?: string | null; badge?: string };
+type Data = { excerpt?: string; emoji?: string; approved?: boolean; note?: string | null; badge?: string; title?: string };
 type Filter = "all" | "unread" | "mentions";
 
 const MENTION_KINDS = new Set(["post_mention", "post_tag", "comment_mention", "message_mention"]);
@@ -52,6 +52,22 @@ function describe(n: PortalNotification): { text: string; icon: ReactNode; tone:
       return d.approved
         ? { text: "menyetujui perubahan profil Anda", icon: <ICheck className="h-3 w-3" />, tone: "bg-emerald-500" }
         : { text: "menolak perubahan profil Anda", icon: <IShield className="h-3 w-3" />, tone: "bg-red-500" };
+    case "meeting_request":
+      return { text: `mengajukan rapat “${d.title ?? "Rapat"}”`, icon: <IVideo className="h-3 w-3" />, tone: "bg-amber-500" };
+    case "meeting_reviewed":
+      return d.approved
+        ? { text: `menyetujui rapat “${d.title ?? "Rapat"}”`, icon: <ICheck className="h-3 w-3" />, tone: "bg-emerald-500" }
+        : { text: `menolak pengajuan rapat “${d.title ?? "Rapat"}”`, icon: <IShield className="h-3 w-3" />, tone: "bg-red-500" };
+    case "meeting_invite":
+      return { text: `mengundang Anda ke rapat “${d.title ?? "Rapat"}”`, icon: <ICalendar className="h-3 w-3" />, tone: "bg-sky-500" };
+    case "meeting_updated":
+      return { text: `mengubah jadwal rapat “${d.title ?? "Rapat"}”`, icon: <ICalendar className="h-3 w-3" />, tone: "bg-violet-500" };
+    case "meeting_started":
+      return { text: `memulai rapat “${d.title ?? "Rapat"}”. Gabung sekarang`, icon: <IVideo className="h-3 w-3" />, tone: "bg-red-500" };
+    case "meeting_cancelled":
+      return { text: `membatalkan rapat “${d.title ?? "Rapat"}”`, icon: <IX className="h-3 w-3" />, tone: "bg-silver-500" };
+    case "meeting_action":
+      return { text: `memberi Anda tugas dari rapat${d.excerpt ? `: ${d.excerpt}` : ""}`, icon: <IList className="h-3 w-3" />, tone: "bg-brand-600" };
     default:
       return { text: "mengirim notifikasi", icon: <IBell className="h-3 w-3" />, tone: "bg-ink-800" };
   }
@@ -63,6 +79,7 @@ function linkOf(n: PortalNotification): string {
   if (n.kind === "story_reaction") return "/admin";
   if (n.kind === "profile_request") return "/admin/approvals";
   if (n.kind === "profile_reviewed") return "/admin/profile";
+  if (n.meeting_id) return n.kind === "meeting_started" ? `/admin/meet/${n.meeting_id}/room` : `/admin/meet/${n.meeting_id}`;
   return "/admin";
 }
 

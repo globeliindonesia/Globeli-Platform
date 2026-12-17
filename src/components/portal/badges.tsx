@@ -37,7 +37,11 @@ export function BadgeProvider({ initial, children }: { initial: BadgeCounts; chi
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "portal_messages" }, refresh)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "portal_conversation_members", filter: `user_id=eq.${me.id}` }, refresh);
     // Pimpinan: the "Persetujuan" badge follows new and reviewed requests live.
-    if (me.isOwner) channel = channel.on("postgres_changes", { event: "*", schema: "public", table: "profile_change_requests" }, refresh);
+    if (me.isOwner) {
+      channel = channel
+        .on("postgres_changes", { event: "*", schema: "public", table: "profile_change_requests" }, refresh)
+        .on("postgres_changes", { event: "*", schema: "public", table: "portal_meetings" }, refresh);
+    }
     channel.subscribe();
     const touch = () => fireAndForget(supabase.rpc("portal_touch"));
     touch();

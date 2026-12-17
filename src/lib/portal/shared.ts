@@ -8,7 +8,6 @@ import { DEFAULT_TIME_ZONE } from "./time";
 export type PortalPerson = {
   id: string;
   name: string;
-  username: string | null;
   email: string | null;
   code: string | null;
   avatar: string | null;
@@ -50,8 +49,8 @@ export function initials(name: string | null | undefined): string {
   return ((parts[0][0] ?? "") + (parts.length > 1 ? (parts[parts.length - 1][0] ?? "") : "")).toUpperCase();
 }
 
-export function displayName(p: { full_name?: string | null; username?: string | null; email?: string | null }): string {
-  return p.full_name?.trim() || p.username || p.email || "Tanpa nama";
+export function displayName(p: { full_name?: string | null; email?: string | null }): string {
+  return p.full_name?.trim() || p.email || "Tanpa nama";
 }
 
 /** "baru saja", "5 mnt", "3 jam", "kemarin", "12 Des" (calendar dates in `timeZone`, default Jakarta). */
@@ -155,9 +154,7 @@ const ERRORS: Record<string, string> = {
   founder_locked: "Akun Founder tidak bisa diturunkan, dinonaktifkan, atau dihapus.",
   invalid_full_name: "Nama lengkap 2–120 karakter.",
   invalid_email: "Format email tidak valid.",
-  invalid_username: "Username 3–30 karakter: huruf kecil, angka, titik atau garis bawah.",
   email_taken: "Email itu sudah dipakai akun lain.",
-  username_taken: "Username itu sudah dipakai.",
   employee_code_taken: "ID pegawai itu sudah dipakai.",
   invalid_employee_code: "ID pegawai: huruf besar, angka dan tanda minus (2–20 karakter).",
   invalid_phone: "Nomor HP tidak valid.",

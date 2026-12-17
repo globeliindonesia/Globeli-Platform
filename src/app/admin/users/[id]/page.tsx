@@ -41,7 +41,7 @@ export default async function AccountDetailPage({ params, searchParams }: PagePr
   ]);
   const st = (status ?? []).find((s) => s.id === id);
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
-  const loginUrl = `${h.get("x-forwarded-proto") ?? "https"}://${host}/login`;
+  const loginUrl = `${h.get("x-forwarded-proto") ?? "https"}://${host}/companyportal`;
 
   const name = displayName(account);
   const person = { id, name, avatar: avatarUrl(account.avatar_path), lastSeen: account.last_seen_at };

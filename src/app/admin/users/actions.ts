@@ -27,7 +27,6 @@ function revalidatePortal() {
 
 type AccountFields = {
   email: string;
-  username: string;
   fullName: string;
   employeeCode: string | null;
   positionId: string | null;
@@ -44,7 +43,6 @@ type AccountFields = {
 /** Reads and checks the fields shared by "Tambah akun" and "Simpan". */
 function readAccount(fd: FormData): AccountFields | { error: string } {
   const email = text(fd, "email").toLowerCase();
-  const username = text(fd, "username").toLowerCase().replace(/^@/, "");
   const fullName = text(fd, "full_name").replace(/\s+/g, " ");
   const employeeCode = text(fd, "employee_code").toUpperCase() || null;
   const positionId = text(fd, "position_id") || null;
@@ -60,10 +58,6 @@ function readAccount(fd: FormData): AccountFields | { error: string } {
 
   if (fullName.length < 2 || fullName.length > 120) return { error: "Nama lengkap 2–120 karakter." };
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return { error: "Format email tidak valid." };
-  // Optional: the worker ID is the main sign-in; "" = no username (stored as null).
-  if (username && !/^[a-z0-9][a-z0-9._]{1,28}[a-z0-9]$/.test(username)) {
-    return { error: "Username 3–30 karakter: huruf kecil, angka, titik atau garis bawah (tidak di awal/akhir)." };
-  }
   if (employeeCode && !/^[A-Z0-9][A-Z0-9-]{1,19}$/.test(employeeCode)) {
     return { error: "ID pegawai: huruf besar, angka dan tanda minus (2–20 karakter)." };
   }
@@ -79,7 +73,6 @@ function readAccount(fd: FormData): AccountFields | { error: string } {
 
   return {
     email,
-    username,
     fullName,
     employeeCode,
     positionId,
@@ -115,7 +108,6 @@ export async function createAccount(_prev: FormState, fd: FormData): Promise<For
   const supabase = await createClient();
   const args = {
     p_email: fields.email,
-    p_username: fields.username,
     p_password: password,
     p_full_name: fields.fullName,
     p_rank: rank,
@@ -160,7 +152,6 @@ export async function saveAccount(_prev: FormState, fd: FormData): Promise<FormS
   const args = {
     p_id: id,
     p_email: fields.email,
-    p_username: fields.username,
     p_full_name: fields.fullName,
     p_employee_code: fields.employeeCode,
     p_position_id: fields.positionId,

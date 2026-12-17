@@ -19,22 +19,19 @@ import { usePortal } from "./portal-context";
 const MENTION_AT_CARET = /(^|[\s(])@([a-z0-9._-]{0,30})$/i;
 const MENTION_TOKEN = /@([a-z0-9][a-z0-9._-]{1,28}[a-z0-9])/gi;
 
-/** What follows "@" when mentioning someone: their username if they have one, else their worker ID (BL-0002). */
-export function mentionHandle(p: Pick<PortalPerson, "username" | "code">): string | null {
-  return p.username || p.code || null;
+/** What follows "@" when mentioning someone: their worker ID (BL-0002), shown as their full name. */
+export function mentionHandle(p: Pick<PortalPerson, "code">): string | null {
+  return p.code || null;
 }
 
-/** Lower-cased username and worker ID → person, so both "@rina" and "@BL-0003" resolve. */
+/** Lower-cased worker ID → person, so "@BL-0003" and "@bl-0003" resolve. */
 function handleMap(people: PortalPerson[]): Map<string, PortalPerson> {
   const map = new Map<string, PortalPerson>();
-  for (const p of people) {
-    if (p.code) map.set(p.code.toLowerCase(), p);
-    if (p.username) map.set(p.username.toLowerCase(), p);
-  }
+  for (const p of people) if (p.code) map.set(p.code.toLowerCase(), p);
   return map;
 }
 
-/** Ids of the people @mentioned in a text (by username or worker ID). */
+/** Ids of the people @mentioned in a text (by worker ID). */
 export function extractMentions(text: string, people: PortalPerson[]): string[] {
   const byHandle = handleMap(people);
   const ids = new Set<string>();
@@ -48,7 +45,7 @@ export function extractMentions(text: string, people: PortalPerson[]): string[] 
 export type MentionInputHandle = { focus: () => void; insert: (text: string) => void };
 
 /**
- * Auto-growing textarea with @mention suggestions (by name, username or worker ID). `candidates` limits who can be
+ * Auto-growing textarea with @mention suggestions (by name or worker ID). `candidates` limits who can be
  * mentioned (e.g. chat members); defaults to everyone.
  */
 export const MentionInput = forwardRef<
@@ -230,7 +227,7 @@ export const MentionInput = forwardRef<
                 <span className="min-w-0 leading-tight">
                   <span className="block truncate text-sm font-semibold text-ink-900">{p.name}</span>
                   <span className="block truncate text-xs text-silver-500">
-                    {p.username ? `@${p.username}` : p.code} · {p.position ?? "Pegawai"}
+                    {p.code ?? "-"} · {p.position ?? "Pegawai"}
                   </span>
                 </span>
               </button>

@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: PageProps<"/admin/people/[id]
   const { id } = await params;
   if (!UUID.test(id)) return { title: "Profil" };
   const supabase = await createClient();
-  const { data } = await supabase.from("profiles").select("full_name, username, email").eq("id", id).maybeSingle();
+  const { data } = await supabase.from("profiles").select("full_name, email").eq("id", id).maybeSingle();
   return { title: data ? displayName(data) : "Profil" };
 }
 
@@ -65,7 +65,7 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
   const { data: p } = await supabase
     .from("profiles")
     .select(
-      "id, full_name, username, email, employee_code, avatar_path, rank, gender, timezone, bio, birth_place, birth_date, join_date, phone, is_active, last_seen_at, created_at, position:positions(name)",
+      "id, full_name, email, employee_code, avatar_path, rank, gender, timezone, bio, birth_place, birth_date, join_date, phone, is_active, last_seen_at, created_at, position:positions(name)",
     )
     .eq("id", id)
     .maybeSingle();

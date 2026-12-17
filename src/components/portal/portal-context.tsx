@@ -26,7 +26,6 @@ const PRESENCE_TOPIC = "portal:presence";
 function personFromRow(row: Profile, prev: PortalPerson | undefined): Partial<PortalPerson> {
   return {
     name: displayName(row),
-    username: row.username,
     email: row.email,
     code: row.employee_code,
     avatar: avatarUrl(row.avatar_path),

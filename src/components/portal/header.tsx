@@ -46,7 +46,7 @@ export function PortalHeader({ access }: { access: Access }) {
   const q = query.trim().toLowerCase();
   const matches = q
     ? people
-        .filter((p) => [p.name, p.email, p.username, p.code, p.position].some((v) => v?.toLowerCase().includes(q)))
+        .filter((p) => [p.name, p.email, p.code, p.position].some((v) => v?.toLowerCase().includes(q)))
         .slice(0, 6)
     : [];
   const subtitle = me.rank !== "staff" ? RANK_LABELS[me.rank] : (me.position ?? "Pegawai");
