@@ -49,7 +49,7 @@ export default async function ApprovalsPage() {
       <AdminHeading
         eyebrow="Khusus Founder & Co-Founder"
         title="Persetujuan perubahan profil"
-        description="Pegawai tidak bisa mengganti nama, foto, tempat dan tanggal lahir, nomor HP atau bio sendiri. Setujui atau tolak pengajuannya di sini."
+        description="Pegawai tidak bisa mengganti data sendiri (nama, jenis kelamin, email perusahaan, foto, tempat dan tanggal lahir, nomor HP, bio). Founder atau Co-Founder menyetujui atau menolak pengajuannya di sini."
       />
 
       {(pending ?? []).length === 0 ? (
