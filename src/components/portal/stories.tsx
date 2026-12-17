@@ -4,7 +4,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { channelTopic } from "@/lib/portal/shared";
+import { channelTopic, fireAndForget } from "@/lib/portal/shared";
 import { STORY_BACKGROUNDS, STORY_SELECT, type Story } from "@/lib/portal/stories-shared";
 import { Avatar, PersonName } from "./avatar";
 import { QUICK_REACTIONS } from "./emoji";
@@ -274,9 +274,11 @@ function StoryViewer({
     if (!story) return;
     onSeen(story.id);
     if (story.author_id !== me.id) {
-      void supabase
-        .from("portal_story_views")
-        .upsert({ story_id: story.id, viewer_id: me.id }, { onConflict: "story_id,viewer_id", ignoreDuplicates: true });
+      fireAndForget(
+        supabase
+          .from("portal_story_views")
+          .upsert({ story_id: story.id, viewer_id: me.id }, { onConflict: "story_id,viewer_id", ignoreDuplicates: true }),
+      );
     }
   }, [story, me.id, supabase, onSeen]);
 

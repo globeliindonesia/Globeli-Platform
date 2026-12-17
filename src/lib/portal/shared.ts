@@ -224,5 +224,13 @@ export function channelTopic(base: string): string {
   return `${base}:${Math.random().toString(36).slice(2, 10)}`;
 }
 
+/**
+ * Sends a Supabase query without waiting for the result. Query builders are lazy: the request only leaves once the
+ * builder is awaited or `.then()`-ed, so a bare `void supabase.rpc(…)` never reaches the database.
+ */
+export function fireAndForget(query: PromiseLike<unknown>): void {
+  Promise.resolve(query).catch(() => undefined);
+}
+
 /** Notifications per page (server first page + client "Muat lebih banyak"). */
 export const NOTIFICATION_PAGE = 40;

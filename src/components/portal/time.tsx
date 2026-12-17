@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from "react";
 import { Flag } from "@/components/site/ui";
-import { timeAgo } from "@/lib/portal/shared";
+import { fireAndForget, timeAgo } from "@/lib/portal/shared";
 import {
   browserTimeZone,
   cityOf,
@@ -80,7 +80,7 @@ export function TimeProvider({
     }
     if (local !== savedTz && !synced.current) {
       synced.current = true;
-      void supabase.rpc("portal_set_timezone", { p_timezone: local });
+      fireAndForget(supabase.rpc("portal_set_timezone", { p_timezone: local }));
     }
   }, [initialTz, savedTz, router, supabase]);
 

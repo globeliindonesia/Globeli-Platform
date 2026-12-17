@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { channelTopic } from "@/lib/portal/shared";
+import { channelTopic, fireAndForget } from "@/lib/portal/shared";
 import { usePortal } from "./portal-context";
 
 export type BadgeCounts = { chats: number; notifications: number; approvals: number };
@@ -39,7 +39,7 @@ export function BadgeProvider({ initial, children }: { initial: BadgeCounts; chi
     // Pimpinan: the "Persetujuan" badge follows new and reviewed requests live.
     if (me.isOwner) channel = channel.on("postgres_changes", { event: "*", schema: "public", table: "profile_change_requests" }, refresh);
     channel.subscribe();
-    const touch = () => void supabase.rpc("portal_touch");
+    const touch = () => fireAndForget(supabase.rpc("portal_touch"));
     touch();
     const interval = setInterval(touch, 120_000);
     const onFocus = () => refresh();

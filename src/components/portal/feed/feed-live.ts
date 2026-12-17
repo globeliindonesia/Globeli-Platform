@@ -2,6 +2,7 @@
 
 import type { RealtimeChannel } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "react";
+import { fireAndForget } from "@/lib/portal/shared";
 import { usePortal } from "../portal-context";
 
 /**
@@ -128,6 +129,6 @@ export function queueSeen(supabase: ReturnType<typeof usePortal>["supabase"], po
     viewTimer = null;
     const ids = [...pendingViews].slice(0, 50);
     ids.forEach((id) => pendingViews.delete(id));
-    if (ids.length) void supabase.rpc("portal_mark_seen", { p_posts: ids });
+    if (ids.length) fireAndForget(supabase.rpc("portal_mark_seen", { p_posts: ids }));
   }, 2500);
 }
