@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { NOTIFICATION_PAGE, NotificationList } from "./notification-list";
+import { NOTIFICATION_PAGE } from "@/lib/portal/shared";
+import { NotificationList } from "./notification-list";
 
 export const metadata: Metadata = { title: "Notifikasi" };
 

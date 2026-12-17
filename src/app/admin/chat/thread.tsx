@@ -30,9 +30,10 @@ import { Modal } from "@/components/portal/modal";
 import { Popover } from "@/components/portal/popover";
 import { usePortal } from "@/components/portal/portal-context";
 import { ReactionChips, type Reaction } from "@/components/portal/reactions";
-import { STORY_BACKGROUNDS, STORY_SELECT, type Story } from "@/components/portal/stories";
+
 import { useUploads } from "@/components/portal/use-uploads";
 import { channelTopic, formatTime, isOnline, portalError, timeAgo, type PortalPerson } from "@/lib/portal/shared";
+import { STORY_BACKGROUNDS, STORY_SELECT, type Story } from "@/lib/portal/stories-shared";
 import type { PortalConversation, PortalConversationMember, PortalMessage } from "@/types/database";
 import { GroupAvatar } from "./group-avatar";
 import { ChatInfo } from "./info";

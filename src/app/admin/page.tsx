@@ -5,11 +5,12 @@ import { NAV_ICONS } from "@/components/admin/nav-icons";
 import { PersonName } from "@/components/portal/avatar";
 import { Feed } from "@/components/portal/feed/feed";
 import { IChevronRight, IShield } from "@/components/portal/icons";
-import { STORY_SELECT, StoriesBar } from "@/components/portal/stories";
+import { StoriesBar } from "@/components/portal/stories";
 import { requireStaff } from "@/lib/auth";
 import { can } from "@/lib/permissions";
 import { fetchPosts } from "@/lib/portal/feed-shared";
 import { getPortalPeople } from "@/lib/portal/people";
+import { STORY_SELECT } from "@/lib/portal/stories-shared";
 import { displayName, formatDate, isOnline } from "@/lib/portal/shared";
 import { createClient } from "@/lib/supabase/server";
 

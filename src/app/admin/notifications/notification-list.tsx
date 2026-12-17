@@ -6,10 +6,8 @@ import { Avatar } from "@/components/portal/avatar";
 import { useBadges } from "@/components/portal/badges";
 import { IAt, IBell, ICheck, IChat, IPen, IShield, ITag } from "@/components/portal/icons";
 import { usePortal } from "@/components/portal/portal-context";
-import { channelTopic, timeAgo } from "@/lib/portal/shared";
+import { NOTIFICATION_PAGE, channelTopic, timeAgo } from "@/lib/portal/shared";
 import type { PortalNotification } from "@/types/database";
-
-export const NOTIFICATION_PAGE = 40;
 
 type Data = { excerpt?: string; emoji?: string; approved?: boolean; note?: string | null };
 type Filter = "all" | "unread" | "mentions";

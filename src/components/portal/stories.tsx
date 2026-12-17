@@ -4,8 +4,8 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import type { PortalStory } from "@/types/database";
 import { timeAgo } from "@/lib/portal/shared";
+import { STORY_BACKGROUNDS, STORY_SELECT, type Story } from "@/lib/portal/stories-shared";
 import { Avatar, PersonName } from "./avatar";
 import { QUICK_REACTIONS } from "./emoji";
 import { ICamera, IEye, IImage, IMute, IPause, IPlay, IPlus, ISend, ITrash, IType, IVolume, IX } from "./icons";
@@ -13,20 +13,6 @@ import { removeMedia, uploadMedia, useMediaUrl } from "./media";
 import { Modal } from "./modal";
 import { usePortal } from "./portal-context";
 
-export type Story = Pick<PortalStory, "id" | "author_id" | "media_path" | "media_kind" | "caption" | "background" | "created_at" | "expires_at">;
-export const STORY_SELECT = "id, author_id, media_path, media_kind, caption, background, created_at, expires_at";
-
-/** Text story backgrounds (portal_stories.background 0–7). */
-export const STORY_BACKGROUNDS = [
-  "bg-[linear-gradient(135deg,#ff9d01_0%,#ff7401_48%,#fe4b01_100%)] text-white",
-  "bg-gradient-to-br from-ink-700 via-ink-800 to-ink-900 text-white",
-  "bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 text-white",
-  "bg-gradient-to-br from-emerald-400 via-teal-500 to-cyan-700 text-white",
-  "bg-gradient-to-br from-rose-400 via-pink-500 to-fuchsia-600 text-white",
-  "bg-gradient-to-br from-amber-200 via-yellow-300 to-orange-400 text-ink-900",
-  "bg-gradient-to-br from-white via-silver-100 to-silver-300 text-ink-900",
-  "bg-gradient-to-br from-violet-500 via-purple-600 to-indigo-800 text-white",
-];
 const DURATION = 6000;
 
 type Group = { authorId: string; stories: Story[]; seen: boolean };

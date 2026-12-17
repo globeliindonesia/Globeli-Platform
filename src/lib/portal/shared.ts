@@ -179,3 +179,6 @@ export function profileFieldValue(key: string, value: unknown): string {
 export function channelTopic(base: string): string {
   return `${base}:${Math.random().toString(36).slice(2, 10)}`;
 }
+
+/** Notifications per page (server first page + client "Muat lebih banyak"). */
+export const NOTIFICATION_PAGE = 40;
