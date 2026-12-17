@@ -277,6 +277,10 @@ The CMS became the **Company Portal** for every employee (UI never says "CMS").
       username, every portal page, post with a photo upload, reaction, comment, notifications + badge, direct chat both
       ways with realtime delivery and read ticks, mobile layout, deleting a post removes its file. Test data was removed.
       The cloud environment "Globeli-Platform" allows `ubxqvrwxuczhtxmoqddo.supabase.co` so browser tests can reach Supabase
+- [x] Worker ID sign-in verified live on 2026-12-17: founder with `BL-0001`, co-founder with `bl-0002` (old usernames
+      rejected); the co-founder created an employee with no username (auto `BL-0003`), that employee signed in with the ID,
+      the co-founder could not edit the founder's account, `@BL-0001` in a post rendered as the founder's name and
+      notified them, then the co-founder deleted the test account. Test data removed, ID counter reset (next: BL-0003)
 
 ### v0.2 (branch `claude/borderlink-website`): Borderlink website
 - [x] Rebrand to b'OrderLink: logos, favicon/app icon, palette (white/silver + charcoal + orange), Plus Jakarta Sans
