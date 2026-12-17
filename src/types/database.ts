@@ -1,6 +1,5 @@
 // Generated from Supabase (project: Globeli Indonesia Platform, used by Borderlink).
 // Regenerate after every schema change. Keep the helper exports at the bottom.
-
 export type Json =
   | string
   | number
@@ -1808,7 +1807,6 @@ export type Database = {
           staff_role_id: string | null
           timezone: string | null
           updated_at: string
-          username: string | null
         }
         ComputedFields: never
         Insert: {
@@ -1836,7 +1834,6 @@ export type Database = {
           staff_role_id?: string | null
           timezone?: string | null
           updated_at?: string
-          username?: string | null
         }
         Update: {
           avatar_path?: string | null
@@ -1863,7 +1860,6 @@ export type Database = {
           staff_role_id?: string | null
           timezone?: string | null
           updated_at?: string
-          username?: string | null
         }
         Relationships: [
           {
@@ -2617,44 +2613,24 @@ export type Database = {
           unread_count: number
         }[]
       }
-      portal_create_account:
-        | {
-            Args: {
-              p_birth_date: string
-              p_birth_place: string
-              p_email: string
-              p_employee_code: string
-              p_full_name: string
-              p_gender: string
-              p_join_date: string
-              p_password: string
-              p_permissions_override: string[]
-              p_phone: string
-              p_position_id: string
-              p_rank: Database["public"]["Enums"]["portal_rank"]
-              p_staff_role_id: string
-            }
-            Returns: string
-          }
-        | {
-            Args: {
-              p_birth_date: string
-              p_birth_place: string
-              p_email: string
-              p_employee_code: string
-              p_full_name: string
-              p_gender: string
-              p_join_date: string
-              p_password: string
-              p_permissions_override: string[]
-              p_phone: string
-              p_position_id: string
-              p_rank: Database["public"]["Enums"]["portal_rank"]
-              p_staff_role_id: string
-              p_username: string
-            }
-            Returns: string
-          }
+      portal_create_account: {
+        Args: {
+          p_birth_date: string
+          p_birth_place: string
+          p_email: string
+          p_employee_code: string
+          p_full_name: string
+          p_gender: string
+          p_join_date: string
+          p_password: string
+          p_permissions_override: string[]
+          p_phone: string
+          p_position_id: string
+          p_rank: Database["public"]["Enums"]["portal_rank"]
+          p_staff_role_id: string
+        }
+        Returns: string
+      }
       portal_create_group: {
         Args: { p_members: string[]; p_title: string }
         Returns: string
@@ -2819,44 +2795,24 @@ export type Database = {
         Args: { p_approve: boolean; p_note: string; p_request: string }
         Returns: undefined
       }
-      portal_save_account:
-        | {
-            Args: {
-              p_bio: string
-              p_birth_date: string
-              p_birth_place: string
-              p_email: string
-              p_employee_code: string
-              p_full_name: string
-              p_gender: string
-              p_id: string
-              p_join_date: string
-              p_permissions_override: string[]
-              p_phone: string
-              p_position_id: string
-              p_staff_role_id: string
-            }
-            Returns: undefined
-          }
-        | {
-            Args: {
-              p_bio: string
-              p_birth_date: string
-              p_birth_place: string
-              p_email: string
-              p_employee_code: string
-              p_full_name: string
-              p_gender: string
-              p_id: string
-              p_join_date: string
-              p_permissions_override: string[]
-              p_phone: string
-              p_position_id: string
-              p_staff_role_id: string
-              p_username: string
-            }
-            Returns: undefined
-          }
+      portal_save_account: {
+        Args: {
+          p_bio: string
+          p_birth_date: string
+          p_birth_place: string
+          p_email: string
+          p_employee_code: string
+          p_full_name: string
+          p_gender: string
+          p_id: string
+          p_join_date: string
+          p_permissions_override: string[]
+          p_phone: string
+          p_position_id: string
+          p_staff_role_id: string
+        }
+        Returns: undefined
+      }
       portal_set_active: {
         Args: { p_active: boolean; p_id: string }
         Returns: undefined
