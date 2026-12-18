@@ -1,9 +1,10 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- files come from Supabase Storage (signed URLs) and GIPHY */
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { formatBytes, MAX_UPLOAD_BYTES, PORTAL_MEDIA_BUCKET } from "@/lib/portal/shared";
+import { MediaCarousel } from "./carousel";
 import { IChevronLeft, IChevronRight, IDownload, IFile, IPlay, IX } from "./icons";
 import { usePortal } from "./portal-context";
 
@@ -140,6 +141,27 @@ function readImage(src: string): Promise<{ w: number; h: number; img: HTMLImageE
   });
 }
 
+/** Width and height of a video (null if the browser can't read it within a few seconds). */
+function readVideoSize(file: File): Promise<{ w: number; h: number } | null> {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement("video");
+    const done = (size: { w: number; h: number } | null) => {
+      clearTimeout(timer);
+      v.removeAttribute("src");
+      v.load();
+      URL.revokeObjectURL(url);
+      resolve(size);
+    };
+    const timer = setTimeout(() => done(null), 6000);
+    v.preload = "metadata";
+    v.muted = true;
+    v.onloadedmetadata = () => done(v.videoWidth && v.videoHeight ? { w: v.videoWidth, h: v.videoHeight } : null);
+    v.onerror = () => done(null);
+    v.src = url;
+  });
+}
+
 function canvasBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
@@ -215,6 +237,11 @@ async function prepare(file: File, maxSide: number): Promise<Prepared | null> {
     const shown = await readImage(local);
     URL.revokeObjectURL(local);
     return { blob: file, mime, ext: "gif", ...(shown ? { w: shown.w, h: shown.h } : {}) };
+  }
+  if (mime.startsWith("video/")) {
+    // Kept as it is; the size lets posts show the video in its own shape before it loads.
+    const size = await readVideoSize(file);
+    return { blob: file, mime, ext: extension(file.name, mime), ...(size ?? {}) };
   }
   return { blob: file, mime, ext: extension(file.name, mime) };
 }
@@ -343,13 +370,33 @@ export function FileChip({ item, dark = false }: { item: Attachment; dark?: bool
   );
 }
 
-/** Photos / GIFs in a grid (click = lightbox), videos with controls, documents as chips. */
+/**
+ * Posts (default): photos, GIFs and videos in one swipeable carousel whose frame follows each item's shape.
+ * `compact` (comments, chat): photos / GIFs in a grid, videos with controls. Documents are chips; click = lightbox.
+ */
 export function AttachmentGallery({ items, compact = false, dark = false }: { items: Attachment[]; compact?: boolean; dark?: boolean }) {
   const [open, setOpen] = useState<number | null>(null);
   const visual = items.filter((a) => a.kind === "image" || a.kind === "gif");
   const videos = items.filter((a) => a.kind === "video");
   const files = items.filter((a) => a.kind === "file");
   if (items.length === 0) return null;
+
+  if (!compact) {
+    const media = items.filter((a) => a.kind !== "file");
+    return (
+      <div className="space-y-2">
+        {media.length > 0 && <MediaCarousel items={media} onOpen={setOpen} />}
+        {files.length > 0 && (
+          <div className="flex flex-col gap-2">
+            {files.map((f, i) => (
+              <FileChip key={f.path ?? i} item={f} dark={dark} />
+            ))}
+          </div>
+        )}
+        {open !== null && <Lightbox items={media} start={open} onClose={() => setOpen(null)} />}
+      </div>
+    );
+  }
 
   const shown = visual.slice(0, 4);
   const extra = visual.length - shown.length;
@@ -427,11 +474,28 @@ export function Lightbox({ items, start, onClose }: { items: Attachment[]; start
       document.body.style.overflow = "";
     };
   }, [go, onClose]);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   const item = items[index];
   if (!item) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-ink-900/95 backdrop-blur" onClick={onClose}>
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-ink-900/95 backdrop-blur"
+      onClick={onClose}
+      onTouchStart={(e) => {
+        const t = e.touches[0];
+        touch.current = t && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+      }}
+      onTouchEnd={(e) => {
+        const start = touch.current;
+        const t = e.changedTouches[0];
+        touch.current = null;
+        if (!start || !t || items.length < 2) return;
+        const dx = t.clientX - start.x;
+        // A clear sideways swipe changes the photo.
+        if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(t.clientY - start.y) * 1.5) go(dx < 0 ? 1 : -1);
+      }}
+    >
       <div className="absolute top-4 right-4 flex gap-2" onClick={(e) => e.stopPropagation()}>
         <LightboxDownload item={item} />
         <button
@@ -473,7 +537,7 @@ export function Lightbox({ items, start, onClose }: { items: Attachment[]; start
         </>
       )}
       <div onClick={(e) => e.stopPropagation()}>
-        <LightboxImage item={item} />
+        <LightboxImage key={item.path ?? item.url ?? index} item={item} />
       </div>
     </div>,
     document.body,

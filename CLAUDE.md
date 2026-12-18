@@ -307,6 +307,10 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   stories 1920 px, WebP or JPEG); stories refuse a photo the browser can't read (e.g. HEIC outside Safari).
   `useMediaState()` gives the signed URL plus `failed` / `retry`: show an error with "Coba lagi", never an endless spinner.
   The story viewer starts its countdown only once the photo / video has loaded.
+  Posts show photos, GIFs and videos (up to 10, mixed) in `MediaCarousel` (`components/portal/carousel.tsx`): one item at
+  a time, swipe (scroll-snap) / arrows / dots, the frame takes each item's own shape (clamped 9:16 to 2:1, ≤ 75% of the
+  screen height, photo shown whole over a blurred copy). Its size comes from `w` / `h` saved at upload (photos and, since
+  2026-12-18, videos) or is measured when it loads. Comments and chat (`compact`) keep the grid.
 - **Chat unsend** ("Batal kirim", `portal_unsend_message()`): the message row is deleted for everyone, no placeholder,
   preview, reactions or mention notifications are left and replies lose their quote; the client removes the files. The
   owner's exception: when the **founder** (rank `founder`, not co-founders) is in the chat and someone else unsends, a
