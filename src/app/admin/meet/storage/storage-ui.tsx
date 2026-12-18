@@ -15,7 +15,7 @@ export function HostName({ id }: { id: string | null }) {
   return <>{person(id)?.name ?? "Host"}</>;
 }
 
-/** Managing Director: who else may open Meeting Storage. */
+/** Executive Lead: who else may open Meeting Storage. */
 export function StorageAccess({ granted }: { granted: string[] }) {
   const { person, people } = usePortal();
   const router = useRouter();

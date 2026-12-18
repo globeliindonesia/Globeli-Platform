@@ -36,6 +36,8 @@ export type AccountData = {
   full_name: string | null;
   employee_code: string | null;
   position_id: string | null;
+  /** Name of the account's title (a preset or one typed by hand). */
+  position_name?: string | null;
   department_id: string | null;
   function_id: string | null;
   permissions_override: string[] | null;
@@ -164,7 +166,7 @@ function AccessPicker({
   return (
     <div className="space-y-5">
       <div className="grid gap-2 sm:grid-cols-2">
-        {[{ id: "", name: "Tanpa departemen", description: "Langsung di bawah Managing Director.", permissions: [], headName: null, functions: [] }, ...departments].map(
+        {[{ id: "", name: "Tanpa departemen", description: "Langsung di bawah Executive Lead.", permissions: [], headName: null, functions: [] }, ...departments].map(
           (d) => {
             const on = selected === d.id;
             return (
@@ -320,6 +322,42 @@ function PasswordField() {
   );
 }
 
+/** Job title: one of the preset titles, or a title typed by hand for this account. */
+function PositionField({ positions, account }: { positions: PositionOption[]; account?: AccountData }) {
+  const preset = positions.some((p) => p.id === account?.position_id);
+  const [choice, setChoice] = useState(
+    account?.position_id ? (preset ? account.position_id : "custom") : account ? "" : "custom",
+  );
+  return (
+    <Field
+      label="Jabatan"
+      hint={choice === "custom" ? "Tulis sendiri, mis. Content Creator. Tidak masuk daftar pilihan." : undefined}
+    >
+      <div className="space-y-2">
+        <select name="position_id" value={choice} onChange={(e) => setChoice(e.target.value)} className="input">
+          <option value="">Belum ditentukan</option>
+          {positions.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+          <option value="custom">Tulis jabatan sendiri…</option>
+        </select>
+        {choice === "custom" && (
+          <input
+            name="position_name"
+            defaultValue={preset ? "" : (account?.position_name ?? "")}
+            maxLength={60}
+            className="input"
+            placeholder="Nama jabatan"
+            required
+          />
+        )}
+      </div>
+    </Field>
+  );
+}
+
 /** "Tambah akun" (no account) or the main edit form of an account. */
 export function AccountForm({
   account,
@@ -369,16 +407,7 @@ export function AccountForm({
               required
             />
           </Field>
-          <Field label="Jabatan">
-            <select name="position_id" defaultValue={account?.position_id ?? ""} className="input">
-              <option value="">Belum ditentukan</option>
-              {positions.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name}
-                </option>
-              ))}
-            </select>
-          </Field>
+          <PositionField positions={positions} account={account} />
           <Field
             label="ID pegawai"
             optional={!editing}
@@ -467,7 +496,7 @@ export function AccountForm({
           <div className="flex items-start gap-3 rounded-2xl bg-brand-50/60 p-4 text-sm text-ink-800 ring-1 ring-brand-100">
             <ICrown className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
             <p>
-              Managing Director selalu punya <strong>semua akses</strong>, termasuk Akun &amp; akses, Departemen dan Persetujuan.
+              Executive Lead selalu punya <strong>semua akses</strong>, termasuk Akun &amp; akses, Departemen dan Persetujuan.
             </p>
           </div>
         ) : (
@@ -847,7 +876,7 @@ export function EmailDomainForm({ domain }: { domain: string | null }) {
   const needsConfirm = state.error?.includes("Centang konfirmasi");
   return (
     <form onSubmit={onSubmit} className="space-y-3">
-      <Field label="Domain email perusahaan" hint="Kosongkan agar semua email boleh. Managing Director selalu bisa masuk.">
+      <Field label="Domain email perusahaan" hint="Kosongkan agar semua email boleh. Executive Lead selalu bisa masuk.">
         <div className="flex items-center gap-2">
           <span className="text-silver-500">@</span>
           <input name="domain" defaultValue={domain ?? ""} maxLength={100} className="input" placeholder="borderlink.id" />

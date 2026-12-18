@@ -26,7 +26,7 @@ export default async function MeetingStoragePage({ searchParams }: PageProps<"/a
           <IShield className="h-7 w-7" />
         </span>
         <h1 className="mt-4 text-2xl font-bold text-ink-900">Meeting Storage</h1>
-        <p className="mt-2 text-sm text-silver-600">Rekaman rapat hanya bisa dibuka Managing Director dan akun yang diberi akses oleh Managing Director.</p>
+        <p className="mt-2 text-sm text-silver-600">Rekaman rapat hanya bisa dibuka Executive Lead dan akun yang diberi akses oleh Executive Lead.</p>
         <Link href="/admin/meet" className="btn-secondary mt-6 inline-flex">
           Kembali ke Meet
         </Link>
@@ -67,7 +67,7 @@ export default async function MeetingStoragePage({ searchParams }: PageProps<"/a
         description={
           staff.isFounder
             ? "Semua rekaman rapat tersimpan di sini. Hanya Anda yang bisa membukanya, kecuali akun yang Anda beri akses."
-            : "Rekaman rapat. Anda bisa membukanya karena diberi akses oleh Managing Director."
+            : "Rekaman rapat. Anda bisa membukanya karena diberi akses oleh Executive Lead."
         }
       />
 
@@ -125,7 +125,7 @@ export default async function MeetingStoragePage({ searchParams }: PageProps<"/a
 
         {staff.isFounder && (
           <aside>
-            <Panel title="Akses Meeting Storage" description="Hanya Managing Director yang bisa membuka rekaman. Beri akses ke akun lain bila perlu; akses bisa dicabut kapan saja.">
+            <Panel title="Akses Meeting Storage" description="Hanya Executive Lead yang bisa membuka rekaman. Beri akses ke akun lain bila perlu; akses bisa dicabut kapan saja.">
               <StorageAccess granted={(grants ?? []).map((g) => g.user_id)} />
             </Panel>
           </aside>

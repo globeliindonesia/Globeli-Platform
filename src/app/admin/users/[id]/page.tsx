@@ -33,7 +33,7 @@ export default async function AccountDetailPage({ params, searchParams }: PagePr
   if (!account) notFound();
 
   const [{ data: positions }, departments, { data: status }, { data: pending }, domain, h] = await Promise.all([
-    supabase.from("positions").select("id, name").order("sort_order").order("name"),
+    supabase.from("positions").select("id, name").eq("is_preset", true).order("sort_order").order("name"),
     getDepartments(supabase),
     supabase.rpc("portal_account_status"),
     supabase.from("profile_change_requests").select("id, created_at").eq("profile_id", id).eq("status", "pending").maybeSingle(),
@@ -129,8 +129,8 @@ export default async function AccountDetailPage({ params, searchParams }: PagePr
       {(
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <AccountForm
-            account={account}
-            positions={positions ?? []}
+            account={{ ...account, position_name: account.position?.name ?? null }}
+            positions={(positions ?? []).filter((p) => account.rank === "founder" || p.name !== "Executive Lead")}
             departments={departments}
             domain={domain}
           />

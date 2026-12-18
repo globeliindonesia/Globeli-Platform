@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Database, Gender } from "@/types/database";
 
 /*
- * Akun & akses (Managing Director). Every write goes through the portal_* database functions, which check again who
+ * Akun & akses (Executive Lead). Every write goes through the portal_* database functions, which check again who
  * may do what. Department heads use the password and active-status actions for members of their own department.
  */
 
@@ -30,6 +30,8 @@ type AccountFields = {
   fullName: string;
   employeeCode: string | null;
   positionId: string | null;
+  /** A title typed by hand (only when positionId is null). */
+  positionName: string | null;
   departmentId: string | null;
   functionId: string | null;
   permissions: Permission[] | null;
@@ -46,7 +48,9 @@ function readAccount(fd: FormData): AccountFields | { error: string } {
   const email = text(fd, "email").toLowerCase();
   const fullName = text(fd, "full_name").replace(/\s+/g, " ");
   const employeeCode = text(fd, "employee_code").toUpperCase() || null;
-  const positionId = text(fd, "position_id") || null;
+  const customTitle = text(fd, "position_id") === "custom";
+  const positionId = customTitle ? null : text(fd, "position_id") || null;
+  const positionName = customTitle ? text(fd, "position_name").replace(/\s+/g, " ") : null;
   const access = text(fd, "access");
   const departmentId = text(fd, "department_id") || null;
   const functionId = departmentId ? text(fd, "function_id") || null : null;
@@ -65,6 +69,9 @@ function readAccount(fd: FormData): AccountFields | { error: string } {
   }
   if (gender && !isGender(gender)) return { error: "Pilih jenis kelamin." };
   if (positionId && !UUID.test(positionId)) return { error: "Jabatan tidak valid." };
+  if (customTitle && (!positionName || positionName.length < 2 || positionName.length > 60)) {
+    return { error: "Tulis nama jabatan (2–60 karakter)." };
+  }
   if (departmentId && !UUID.test(departmentId)) return { error: "Departemen tidak valid." };
   if (functionId && !UUID.test(functionId)) return { error: "Fungsi tidak valid." };
   if (access === "custom" && !permissions.every(isPermission)) return { error: "Izin tidak dikenal." };
@@ -79,6 +86,7 @@ function readAccount(fd: FormData): AccountFields | { error: string } {
     fullName,
     employeeCode,
     positionId,
+    positionName,
     departmentId,
     functionId,
     permissions: access === "custom" ? (permissions as Permission[]) : null,
@@ -89,6 +97,46 @@ function readAccount(fd: FormData): AccountFields | { error: string } {
     bio,
     gender: isGender(gender) ? gender : null,
   };
+}
+
+const TOP_TITLE = "executive lead";
+
+/**
+ * The position id for an account: a preset chosen from the list, or a title typed by hand (an existing row with the
+ * same name is reused, otherwise a non-preset row is added; the database removes it when nobody holds it any more).
+ */
+async function resolvePosition(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  fields: AccountFields,
+  isDirector: boolean,
+): Promise<{ id: string | null } | { error: string }> {
+  if (fields.positionId) {
+    const { data } = await supabase.from("positions").select("name, is_preset").eq("id", fields.positionId).maybeSingle();
+    if (!data) return { error: "Jabatan tidak ditemukan." };
+    if (!isDirector && data.name.toLowerCase() === TOP_TITLE) return { error: "Jabatan Executive Lead khusus untuk Anda." };
+    return { id: fields.positionId };
+  }
+  if (!fields.positionName) return { id: null };
+  if (!isDirector && fields.positionName.toLowerCase() === TOP_TITLE) return { error: "Jabatan Executive Lead khusus untuk Anda." };
+  const pattern = fields.positionName.replace(/[\\%_]/g, (c) => `\\${c}`);
+  const { data: found } = await supabase.from("positions").select("id").ilike("name", pattern).limit(1).maybeSingle();
+  if (found) return { id: found.id };
+  const { data: last } = await supabase
+    .from("positions")
+    .select("sort_order")
+    .order("sort_order", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const { data: created, error } = await supabase
+    .from("positions")
+    .insert({ name: fields.positionName, sort_order: (last?.sort_order ?? 0) + 10, is_preset: false })
+    .select("id")
+    .single();
+  if (error || !created) {
+    console.error("resolvePosition failed", error?.message);
+    return { error: "Gagal menyimpan jabatan." };
+  }
+  return { id: created.id };
 }
 
 async function checkDomain(email: string, isDirector: boolean): Promise<string | null> {
@@ -108,11 +156,13 @@ export async function createAccount(_prev: FormState, fd: FormData): Promise<For
   if (domainError) return { error: domainError };
 
   const supabase = await createClient();
+  const position = await resolvePosition(supabase, fields, false);
+  if ("error" in position) return position;
   const args = {
     p_email: fields.email,
     p_password: password,
     p_full_name: fields.fullName,
-    p_position_id: fields.positionId,
+    p_position_id: position.id,
     p_department_id: fields.departmentId,
     p_permissions_override: fields.permissions,
     p_employee_code: fields.employeeCode,
@@ -150,17 +200,19 @@ export async function saveAccount(_prev: FormState, fd: FormData): Promise<FormS
     .eq("id", id)
     .maybeSingle();
   if (!target) return { error: "Akun tidak ditemukan." };
-  // The Managing Director has every permission and leads the company outside any department.
+  // The Executive Lead has every permission and leads the company outside any department.
   const director = target.rank === "founder";
   const domainError = await checkDomain(fields.email, director);
   if (domainError) return { error: domainError };
+  const position = await resolvePosition(supabase, fields, director);
+  if ("error" in position) return position;
 
   const args = {
     p_id: id,
     p_email: fields.email,
     p_full_name: fields.fullName,
     p_employee_code: fields.employeeCode,
-    p_position_id: fields.positionId,
+    p_position_id: position.id,
     p_department_id: director ? null : fields.departmentId,
     p_permissions_override: director ? null : fields.permissions,
     p_join_date: fields.joinDate,
@@ -181,7 +233,7 @@ export async function saveAccount(_prev: FormState, fd: FormData): Promise<FormS
   return { ok: true, message: "Tersimpan." };
 }
 
-/** New password from the Managing Director or the department head; the account is signed out everywhere. */
+/** New password from the Executive Lead or the department head; the account is signed out everywhere. */
 export async function resetAccountPassword(_prev: FormState, fd: FormData): Promise<FormState> {
   const me = await requireLeader();
   const id = text(fd, "id");
@@ -232,7 +284,7 @@ export async function deleteAccount(_prev: FormState, fd: FormData): Promise<For
   redirect("/admin/users?dihapus=1");
 }
 
-/** The Managing Director sets (or removes) someone's photo; the file is already uploaded to portal-avatars/<id>/. */
+/** The Executive Lead sets (or removes) someone's photo; the file is already uploaded to portal-avatars/<id>/. */
 export async function setAccountAvatar(id: string, path: string | null): Promise<FormState> {
   await requireOwner();
   if (!UUID.test(id)) return { error: "Akun tidak valid." };
@@ -265,12 +317,13 @@ export async function savePosition(_prev: FormState, fd: FormData): Promise<Form
     const { data: last } = await supabase
       .from("positions")
       .select("sort_order")
+      .eq("is_preset", true)
       .order("sort_order", { ascending: false })
       .limit(1)
       .maybeSingle();
     ({ error } = await supabase
       .from("positions")
-      .insert({ name, description: description || null, sort_order: (last?.sort_order ?? 0) + 10 }));
+      .insert({ name, description: description || null, sort_order: (last?.sort_order ?? 0) + 10, is_preset: true }));
   }
   if (error) {
     if (error.code === "23505") return { error: "Nama jabatan sudah ada." };
@@ -287,7 +340,12 @@ export async function movePosition(_prev: FormState, fd: FormData): Promise<Form
   const dir = text(fd, "dir") === "up" ? -1 : 1;
   if (!UUID.test(id)) return { error: "Jabatan tidak valid." };
   const supabase = await createClient();
-  const { data: list } = await supabase.from("positions").select("id, sort_order").order("sort_order").order("name");
+  const { data: list } = await supabase
+    .from("positions")
+    .select("id, sort_order")
+    .eq("is_preset", true)
+    .order("sort_order")
+    .order("name");
   const rows = list ?? [];
   const i = rows.findIndex((r) => r.id === id);
   const j = i + dir;
@@ -321,7 +379,7 @@ export async function deletePosition(_prev: FormState, fd: FormData): Promise<Fo
   return { ok: true, message: "Jabatan dihapus." };
 }
 
-/** Company email domain for employee accounts; empty = any email. The Managing Director is exempt. */
+/** Company email domain for employee accounts; empty = any email. The Executive Lead is exempt. */
 export async function saveEmailDomain(_prev: FormState, fd: FormData): Promise<FormState> {
   await requireOwner();
   const domain = text(fd, "domain").toLowerCase().replace(/^@/, "");
@@ -347,6 +405,6 @@ export async function saveEmailDomain(_prev: FormState, fd: FormData): Promise<F
   revalidatePortal();
   return {
     ok: true,
-    message: domain ? `Hanya email @${domain} yang bisa masuk (Managing Director dikecualikan).` : "Semua email boleh.",
+    message: domain ? `Hanya email @${domain} yang bisa masuk (Executive Lead dikecualikan).` : "Semua email boleh.",
   };
 }

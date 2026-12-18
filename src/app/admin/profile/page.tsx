@@ -69,7 +69,7 @@ export default async function MyProfilePage() {
         description={
           me.isOwner
             ? "Perubahan profil Anda langsung tersimpan."
-            : "Setiap perubahan data (nama, jenis kelamin, email, foto, tempat dan tanggal lahir, nomor HP, bio) berlaku setelah disetujui Managing Director atau kepala departemen Anda."
+            : "Setiap perubahan data (nama, jenis kelamin, email, foto, tempat dan tanggal lahir, nomor HP, bio) berlaku setelah disetujui Executive Lead atau kepala departemen Anda."
         }
         actions={
           <Link href={`/admin/people/${me.id}`} className="btn-secondary">
@@ -148,7 +148,7 @@ export default async function MyProfilePage() {
         </div>
 
         <div className="space-y-6">
-          <Panel title="Data kepegawaian" description="Diatur oleh Managing Director.">
+          <Panel title="Data kepegawaian" description="Diatur oleh Executive Lead.">
             <dl className="space-y-3 text-sm">
               {(
                 [
@@ -179,7 +179,7 @@ export default async function MyProfilePage() {
               <>
                 <p className="text-sm font-semibold text-ink-900">
                   {me.permissions_override
-                    ? "Akses khusus dari Managing Director"
+                    ? "Akses khusus dari Executive Lead"
                     : me.functionName
                       ? `Akses fungsi ${me.functionName} (${me.departmentName ?? "-"})`
                       : me.departmentName
@@ -198,7 +198,7 @@ export default async function MyProfilePage() {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-3 text-xs text-silver-500">Akses diatur per departemen oleh Managing Director.</p>
+                <p className="mt-3 text-xs text-silver-500">Akses diatur per departemen oleh Executive Lead.</p>
               </>
             )}
           </Panel>
@@ -207,7 +207,7 @@ export default async function MyProfilePage() {
             {me.password_source === "assigned" && (
               <p className="mb-4 flex items-start gap-2 rounded-2xl bg-brand-50/70 p-3 text-xs text-ink-800 ring-1 ring-brand-100">
                 <ILock className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
-                Anda masih memakai password awal dari Managing Director atau kepala departemen. Sebaiknya ganti dengan password pribadi.
+                Anda masih memakai password awal dari Executive Lead atau kepala departemen. Sebaiknya ganti dengan password pribadi.
               </p>
             )}
             <PasswordForm />

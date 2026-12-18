@@ -76,12 +76,12 @@ export default async function ApprovalsPage() {
     <div className="mx-auto max-w-5xl space-y-8">
       <LiveRefresh tables={["profile_change_requests", "portal_meetings", "portal_account_requests"]} />
       <AdminHeading
-        eyebrow={me.isOwner ? "Managing Director" : me.headOf ? `Kepala departemen ${me.headOf.name}` : `Manager ${team}`}
+        eyebrow={me.isOwner ? "Executive Lead" : me.headOf ? `Kepala departemen ${me.headOf.name}` : `Manager ${team}`}
         title="Persetujuan"
         description={
           me.isOwner
             ? "Pegawai tidak bisa mengganti data sendiri dan tidak bisa membuka ruang rapat tanpa izin. Kepala departemen ikut menyetujui untuk timnya; Anda bisa memproses semuanya, termasuk pengajuan pegawai baru dari departemen."
-            : `Perubahan profil dan pengajuan rapat dari anggota ${team || "tim Anda"}. Managing Director juga bisa memprosesnya.`
+            : `Perubahan profil dan pengajuan rapat dari anggota ${team || "tim Anda"}. Executive Lead juga bisa memprosesnya.`
         }
       />
 

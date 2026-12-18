@@ -13,7 +13,7 @@ export default async function NewAccountPage() {
   await requireOwner();
   const supabase = await createClient();
   const [{ data: positions }, departments, domain] = await Promise.all([
-    supabase.from("positions").select("id, name").order("sort_order").order("name"),
+    supabase.from("positions").select("id, name").eq("is_preset", true).order("sort_order").order("name"),
     getDepartments(supabase),
     getStaffEmailDomain(),
   ]);
@@ -30,7 +30,7 @@ export default async function NewAccountPage() {
         description="Isi data pegawai, buat login (ID pegawai, email dan password awal), lalu pilih departemennya (menu kerja mengikuti departemen). Setelah dibuat, Anda bisa menyalin info login untuk dikirim ke pegawai."
       />
       <AccountForm
-        positions={(positions ?? []).filter((p) => p.name !== "Managing Director")}
+        positions={(positions ?? []).filter((p) => p.name !== "Executive Lead")}
         departments={departments}
         domain={domain}
       />

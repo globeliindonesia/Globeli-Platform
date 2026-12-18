@@ -74,7 +74,7 @@ export function ProfileForm({ values, isOwner }: { values: ProfileValues; isOwne
           {pending ? "Mengirim…" : isOwner ? "Simpan profil" : "Ajukan perubahan"}
         </button>
         {!state.ok && !state.error && !isOwner && (
-          <span className="text-xs text-silver-500">Perubahan tampil setelah disetujui Managing Director atau kepala departemen.</span>
+          <span className="text-xs text-silver-500">Perubahan tampil setelah disetujui Executive Lead atau kepala departemen.</span>
         )}
         <Feedback state={state} />
       </div>
@@ -88,7 +88,7 @@ export function MyAvatar({ person, isOwner }: { person: { id: string; name: stri
       person={person}
       onSave={requestAvatarChange}
       saveLabel={isOwner ? "Simpan foto" : "Ajukan foto"}
-      note={isOwner ? "JPG, PNG atau WebP. Dipotong persegi otomatis." : "Foto baru tampil setelah disetujui Managing Director atau kepala departemen."}
+      note={isOwner ? "JPG, PNG atau WebP. Dipotong persegi otomatis." : "Foto baru tampil setelah disetujui Executive Lead atau kepala departemen."}
     />
   );
 }

@@ -46,7 +46,7 @@ export const MEET_ERRORS: Record<string, string> = {
   invalid_note: "Catatan maksimal 500 karakter.",
   already_reviewed: "Pengajuan ini sudah diproses.",
   meeting_closed: "Rapat ini sudah selesai, dibatalkan atau ditolak.",
-  not_approved: "Rapat belum disetujui Managing Director atau kepala departemen.",
+  not_approved: "Rapat belum disetujui Executive Lead atau kepala departemen.",
   not_live: "Rapat belum dimulai atau sudah selesai.",
   not_admitted: "Anda belum diizinkan masuk oleh host.",
   invalid_role: "Peran tidak valid.",
@@ -61,7 +61,7 @@ export const MEET_ERRORS: Record<string, string> = {
   invalid_summary: "Ringkasan maksimal 20.000 karakter.",
   invalid_assignee: "Penanggung jawab harus peserta rapat.",
   invalid_attachments: "Lampiran tidak valid.",
-  livekit_off: "Video meeting belum diaktifkan. Hubungi Managing Director untuk mengisi pengaturan LiveKit.",
+  livekit_off: "Video meeting belum diaktifkan. Hubungi Executive Lead untuk mengisi pengaturan LiveKit.",
   livekit_error: "Server video tidak bisa dihubungi. Coba lagi sebentar.",
 };
 

@@ -490,7 +490,7 @@ export function ChatThread({ conversationId, onActivity }: { conversationId: str
   const [conv, setConv] = useState<ChatConversation | null | undefined>(undefined);
   const [members, setMembers] = useState<ChatMember[]>([]);
   const [messages, setMessages] = useState<Msg[]>([]);
-  /** Managing Director only: copies of messages that others unsent in this chat. */
+  /** Executive Lead only: copies of messages that others unsent in this chat. */
   const [unsent, setUnsent] = useState<Msg[]>([]);
   const [reactions, setReactions] = useState<Record<string, Reaction[]>>({});
   const [refs, setRefs] = useState<Record<string, Msg | null>>({});

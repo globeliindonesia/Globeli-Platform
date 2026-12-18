@@ -8,7 +8,7 @@ import type { Profile } from "@/types/database";
 /** Signed-in Company Portal account with its access. */
 export type Staff = Profile &
   Access & {
-    /** The Managing Director (rank "founder"); the same as isOwner since 2026-12-18. */
+    /** The Executive Lead (rank "founder"); the same as isOwner since 2026-12-18. */
     isFounder: boolean;
     /** Name of the member's department, or null. */
     departmentName: string | null;
@@ -46,8 +46,8 @@ export function emailMatchesDomain(email: string | null, domain: string | null):
 
 /**
  * The signed-in portal member, or null: not a portal account, deactivated, or an email outside the company domain
- * (the Managing Director is exempt from the domain rule). Every active account is a member (feed, chat, directory);
- * business modules need permissions: the Managing Director has all, others get their department's or a custom list.
+ * (the Executive Lead is exempt from the domain rule). Every active account is a member (feed, chat, directory);
+ * business modules need permissions: the Executive Lead has all, others get their department's or a custom list.
  */
 export const getStaff = cache(async (): Promise<Staff | null> => {
   const profile = await getCurrentProfile();
@@ -107,7 +107,7 @@ export async function requirePermission(perm: Permission): Promise<Staff> {
   return staff;
 }
 
-/** The Managing Director: accounts, positions, departments, access settings. */
+/** The Executive Lead: accounts, positions, departments, access settings. */
 export async function requireOwner(): Promise<Staff> {
   const staff = await requireStaff();
   if (!staff.isOwner) redirect("/admin?error=owner-only");
@@ -115,7 +115,7 @@ export async function requireOwner(): Promise<Staff> {
 }
 
 /**
- * The Managing Director, a department head or a function manager: approvals and the department page. The database
+ * The Executive Lead, a department head or a function manager: approvals and the department page. The database
  * functions limit a head to their department's members and a manager to their function's members.
  */
 export async function requireLeader(): Promise<Staff> {

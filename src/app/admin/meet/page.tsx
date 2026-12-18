@@ -69,8 +69,8 @@ export default async function MeetPage({ searchParams }: PageProps<"/admin/meet"
         title="Meet"
         description={
           staff.isOwner
-            ? "Rapat video internal (2-20 orang). Rapat yang Anda buat langsung terjadwal; pengajuan pegawai lain menunggu persetujuan Managing Director atau kepala departemen."
-            : "Rapat video internal (2-20 orang). Ajukan ruang rapat, lalu Managing Director atau kepala departemen menyetujuinya sebelum undangan terkirim."
+            ? "Rapat video internal (2-20 orang). Rapat yang Anda buat langsung terjadwal; pengajuan pegawai lain menunggu persetujuan Executive Lead atau kepala departemen."
+            : "Rapat video internal (2-20 orang). Ajukan ruang rapat, lalu Executive Lead atau kepala departemen menyetujuinya sebelum undangan terkirim."
         }
         actions={
           <div className="flex flex-wrap gap-2">

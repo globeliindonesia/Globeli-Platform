@@ -8,9 +8,9 @@ import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/types/database";
 
 /*
- * Departments (owner's design, 2026-12-18). The Managing Director creates departments and their functions (e.g. IT →
+ * Departments (owner's design, 2026-12-18). The Executive Lead creates departments and their functions (e.g. IT →
  * Platform / Software), picks heads and managers and sets the business access of each. A head (or a function manager)
- * asks for new staff in their department (function); the Managing Director approves (the account is created) or
+ * asks for new staff in their department (function); the Executive Lead approves (the account is created) or
  * rejects. Every rule is checked again in the portal_* database functions.
  */
 
@@ -105,11 +105,11 @@ export async function deleteFunction(_prev: FormState, fd: FormData): Promise<Fo
   return { ok: true, message: "Fungsi dihapus. Anggotanya kembali memakai akses departemen." };
 }
 
-/** A department head or function manager asks for a new member; the Managing Director approves it in Persetujuan. */
+/** A department head or function manager asks for a new member; the Executive Lead approves it in Persetujuan. */
 export async function requestAccount(_prev: FormState, fd: FormData): Promise<FormState> {
   const staff = await requireLeader();
   if (!staff.headOf && !staff.manages) {
-    return { error: "Hanya kepala departemen atau manager yang mengajukan pegawai baru. Managing Director bisa langsung membuat akun." };
+    return { error: "Hanya kepala departemen atau manager yang mengajukan pegawai baru. Executive Lead bisa langsung membuat akun." };
   }
   const fullName = text(fd, "full_name").replace(/\s+/g, " ");
   const email = text(fd, "email").toLowerCase();
@@ -125,6 +125,7 @@ export async function requestAccount(_prev: FormState, fd: FormData): Promise<Fo
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return { error: "Format email tidak valid." };
   if (gender && !isGender(gender)) return { error: "Pilih jenis kelamin." };
   if (position.length < 2 || position.length > 60) return { error: "Isi jabatan (2–60 karakter), mis. Marketing Manager." };
+  if (position.toLowerCase() === "executive lead") return { error: "Jabatan Executive Lead tidak bisa diajukan." };
   for (const d of [joinDate, birthDate]) if (d && !DATE.test(d)) return { error: "Tanggal tidak valid." };
   if (birthPlace && birthPlace.length > 80) return { error: "Tempat lahir maksimal 80 karakter." };
   if (note.length > 500) return { error: "Catatan maksimal 500 karakter." };
@@ -147,7 +148,7 @@ export async function requestAccount(_prev: FormState, fd: FormData): Promise<Fo
   } as unknown as Fns["portal_request_account"]["Args"]);
   if (error) return { error: portalError(error, "Gagal mengirim pengajuan.") };
   touched();
-  return { ok: true, message: "Pengajuan terkirim ke Managing Director. Anda mendapat notifikasi saat diproses." };
+  return { ok: true, message: "Pengajuan terkirim ke Executive Lead. Anda mendapat notifikasi saat diproses." };
 }
 
 export async function cancelAccountRequest(_prev: FormState, fd: FormData): Promise<FormState> {
@@ -161,7 +162,7 @@ export async function cancelAccountRequest(_prev: FormState, fd: FormData): Prom
   return { ok: true, message: "Pengajuan dibatalkan." };
 }
 
-/** Managing Director: approve (creates the account with a generated password) or reject a request for new staff. */
+/** Executive Lead: approve (creates the account with a generated password) or reject a request for new staff. */
 export async function reviewAccountRequest(_prev: FormState, fd: FormData): Promise<FormState> {
   await requireOwner();
   const id = text(fd, "id");

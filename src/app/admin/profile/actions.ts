@@ -15,7 +15,7 @@ function done(isOwner: boolean, requestId: string | null): FormState {
   revalidatePath("/admin", "layout");
   return isOwner || !requestId
     ? { ok: true, message: "Profil diperbarui." }
-    : { ok: true, message: "Pengajuan terkirim. Perubahan tampil setelah disetujui Managing Director atau kepala departemen." };
+    : { ok: true, message: "Pengajuan terkirim. Perubahan tampil setelah disetujui Executive Lead atau kepala departemen." };
 }
 
 /** Employees file a change request (merged into their pending one); founder / co-founders save directly. */
@@ -94,7 +94,7 @@ export async function changeMyPassword(_prev: FormState, fd: FormData): Promise<
   return { ok: true, message: "Password diganti. Pakai password baru saat masuk berikutnya." };
 }
 
-/** Managing Director or the head of the employee's department: approve or reject a request. */
+/** Executive Lead or the head of the employee's department: approve or reject a request. */
 export async function reviewProfileChange(_prev: FormState, fd: FormData): Promise<FormState> {
   await requireLeader();
   const id = text(fd, "id");

@@ -25,7 +25,7 @@ export type DepartmentData = {
   headId: string | null;
 };
 
-/** Managing Director: create or edit a department (name, description, head, business access of its members). */
+/** Executive Lead: create or edit a department (name, description, head, business access of its members). */
 export function DepartmentForm({
   department,
   candidates,
@@ -113,7 +113,7 @@ export function DeleteDepartmentButton({ id, name, members }: { id: string; name
 
 export type FunctionData = { id: string; name: string; description: string; permissions: string[]; managerId: string | null };
 
-/** Managing Director: create or edit a function inside a department (name, tasks, manager, access of its members). */
+/** Executive Lead: create or edit a function inside a department (name, tasks, manager, access of its members). */
 export function FunctionForm({
   departmentId,
   departmentName,
@@ -193,7 +193,7 @@ export function DeleteFunctionButton({ id, name, members }: { id: string; name: 
   );
 }
 
-/** Department head or function manager: ask the Managing Director for a new member of their team. */
+/** Department head or function manager: ask the Executive Lead for a new member of their team. */
 export function RequestAccountForm({ domain, departmentName }: { domain: string | null; departmentName: string }) {
   const [key, setKey] = useState(0);
   const { state, pending, onSubmit } = useFormAction<FormState>(async (prev, fd) => {
@@ -233,7 +233,7 @@ export function RequestAccountForm({ domain, departmentName }: { domain: string 
           <Field label="Tanggal lahir" optional>
             <input name="birth_date" type="date" className="input" />
           </Field>
-          <Field label="Alasan / catatan untuk Managing Director" optional className="sm:col-span-2">
+          <Field label="Alasan / catatan untuk Executive Lead" optional className="sm:col-span-2">
             <textarea name="note" maxLength={500} rows={2} className="input" placeholder="mis. Untuk mengelola konten TikTok" />
           </Field>
         </div>
@@ -269,7 +269,7 @@ export function CancelRequestButton({ id }: { id: string }) {
   );
 }
 
-/** Managing Director: approve (creates the account) or reject a head's request for new staff. */
+/** Executive Lead: approve (creates the account) or reject a head's request for new staff. */
 export function ReviewAccountForm({ id, name }: { id: string; name: string }) {
   const { state, pending, run } = useFormAction<FormState>(reviewAccountRequest);
   const [note, setNote] = useState("");

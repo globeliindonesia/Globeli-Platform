@@ -11,7 +11,7 @@ export default async function PositionsPage() {
   await requireOwner();
   const supabase = await createClient();
   const [{ data: positions, error }, { data: people }] = await Promise.all([
-    supabase.from("positions").select("id, name, description").order("sort_order").order("name"),
+    supabase.from("positions").select("id, name, description").eq("is_preset", true).order("sort_order").order("name"),
     supabase.from("profiles").select("position_id"),
   ]);
   const counts = new Map<string, number>();
@@ -21,9 +21,9 @@ export default async function PositionsPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <AdminHeading
-        eyebrow="Khusus Managing Director"
+        eyebrow="Khusus Executive Lead"
         title="Jabatan"
-        description="Jabatan tampil di bawah nama setiap pegawai. Daftar Pegawai dikelompokkan per jabatan dengan urutan di bawah ini."
+        description="Jabatan yang bisa dipilih saat membuat akun. Pegawai lain diberi jabatan yang diketik manual di form akun; jabatan ketikan itu tidak masuk daftar ini dan hilang sendiri bila tak ada lagi yang memakainya. Daftar Pegawai mengurutkan jabatan di bawah ini lebih dulu."
       />
       <StaffTabs active="/admin/users/positions" />
       <section className="card-float rounded-[24px] p-5 sm:p-6">

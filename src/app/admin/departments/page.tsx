@@ -29,7 +29,7 @@ export const metadata: Metadata = { title: "Departemen" };
 const PERMISSION_LABEL = new Map<string, string>(PERMISSIONS.map((p) => [p.key, p.label]));
 
 const REQUEST_STATUS = {
-  pending: { label: "Menunggu Managing Director", className: "bg-amber-50 text-amber-700" },
+  pending: { label: "Menunggu Executive Lead", className: "bg-amber-50 text-amber-700" },
   approved: { label: "Disetujui", className: "bg-emerald-50 text-emerald-700" },
   rejected: { label: "Ditolak", className: "bg-red-50 text-red-700" },
   cancelled: { label: "Dibatalkan", className: "bg-silver-100 text-silver-600" },
@@ -94,7 +94,7 @@ export default async function DepartmentsPage() {
         <AdminHeading
           eyebrow={fn ? `Manager ${fn.name} · ${dept.name}` : `Kepala departemen ${dept.name}`}
           title={fn ? `Fungsi ${fn.name}` : `Departemen ${dept.name}`}
-          description={`Pimpin tim ${team}: lihat anggota, bantu reset password atau nonaktifkan akun, dan ajukan pegawai baru. Akses bisnis diatur oleh Managing Director.`}
+          description={`Pimpin tim ${team}: lihat anggota, bantu reset password atau nonaktifkan akun, dan ajukan pegawai baru. Akses bisnis diatur oleh Executive Lead.`}
         />
 
         <Panel title={fn ? "Tugas & akses fungsi" : "Tugas & akses departemen"}>
@@ -115,7 +115,7 @@ export default async function DepartmentsPage() {
           )}
         </Panel>
 
-        <Panel title={`Anggota (${members.length})`} description="Data pegawai diubah oleh Managing Director. Anda bisa melihat password awal, mengatur ulang password dan menonaktifkan akun.">
+        <Panel title={`Anggota (${members.length})`} description="Data pegawai diubah oleh Executive Lead. Anda bisa melihat password awal, mengatur ulang password dan menonaktifkan akun.">
           {members.length === 0 ? (
             <p className="text-sm text-silver-600">Belum ada anggota. Ajukan pegawai baru di bawah.</p>
           ) : (
@@ -169,7 +169,7 @@ export default async function DepartmentsPage() {
 
         <Panel
           title="Ajukan pegawai baru"
-          description={`Akun dibuat setelah disetujui Managing Director, langsung masuk ke ${team}. Anda mendapat notifikasi dan bisa melihat password awalnya di sini.`}
+          description={`Akun dibuat setelah disetujui Executive Lead, langsung masuk ke ${team}. Anda mendapat notifikasi dan bisa melihat password awalnya di sini.`}
         >
           <RequestAccountForm domain={domain} departmentName={team} />
         </Panel>
@@ -199,7 +199,7 @@ export default async function DepartmentsPage() {
     );
   }
 
-  // Managing Director ------------------------------------------------------------------------------------------------
+  // Executive Lead ------------------------------------------------------------------------------------------------
   const active = all.filter((p) => p.is_active);
   const deptName = new Map(departments.map((d) => [d.id, d.name]));
   const candidates: HeadCandidate[] = active
@@ -212,7 +212,7 @@ export default async function DepartmentsPage() {
     <div className="mx-auto max-w-6xl space-y-6">
       <LiveRefresh tables={["profiles", "portal_departments", "portal_department_functions", "portal_account_requests"]} />
       <AdminHeading
-        eyebrow="Khusus Managing Director"
+        eyebrow="Khusus Executive Lead"
         title="Departemen & akses"
         description="Buat departemen, pilih kepalanya dan tentukan akses bisnis anggotanya. Departemen bisa dibagi menjadi beberapa fungsi, masing-masing dengan manager dan akses sendiri (mis. IT: Platform dan Software). Kepala departemen dan manager memimpin timnya (menyetujui perubahan profil dan rapat, reset password, nonaktifkan akun) dan mengajukan pegawai baru, yang baru dibuat setelah Anda setujui."
       />

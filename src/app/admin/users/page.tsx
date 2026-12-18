@@ -75,7 +75,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
     <div className="mx-auto max-w-6xl space-y-6">
       <LiveRefresh tables={["profiles"]} />
       <AdminHeading
-        eyebrow="Khusus Managing Director"
+        eyebrow="Khusus Executive Lead"
         title="Akun & akses"
         description="Buat akun pegawai, atur jabatan, departemen dan login. Menu kerja mengikuti departemen. Akun pembeli di website terpisah dan ada di menu Pelanggan."
         actions={

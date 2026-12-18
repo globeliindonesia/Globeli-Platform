@@ -28,7 +28,7 @@ export type NavItem = {
   icon: NavIcon;
   group: (typeof NAV_GROUPS)[number];
   /**
-   * Who sees the item: null = every member, "owner" = the Managing Director, "leader" = the Managing Director or a
+   * Who sees the item: null = every member, "owner" = the Executive Lead, "leader" = the Executive Lead or a
    * department head, "business" = anyone with at least one business permission, otherwise that permission.
    */
   permission: Permission | "owner" | "leader" | "business" | null;

@@ -210,7 +210,7 @@ export function MeetRoom({
         <div className="flex flex-1 items-center py-6">
           {phase.kind === "off" ? (
             <Notice icon={<IVideoOff className="h-7 w-7" />} title="Video meeting belum diaktifkan">
-              Server video (LiveKit) belum diatur. Jadwal, persetujuan, chat, file dan notulen tetap bisa dipakai di halaman rapat. Managing Director perlu
+              Server video (LiveKit) belum diatur. Jadwal, persetujuan, chat, file dan notulen tetap bisa dipakai di halaman rapat. Executive Lead perlu
               mengisi pengaturan LiveKit di Vercel.
             </Notice>
           ) : phase.kind === "left" ? (
@@ -419,7 +419,7 @@ function Lobby({
                 {busy ? "Menghubungkan…" : "Gabung sekarang"}
               </button>
             )}
-            {meeting.status === "pending" && <p className="text-sm text-amber-300">Rapat belum disetujui Managing Director atau kepala departemen.</p>}
+            {meeting.status === "pending" && <p className="text-sm text-amber-300">Rapat belum disetujui Executive Lead atau kepala departemen.</p>}
             {meeting.waiting_room && !canLead && <p className="text-xs text-white/50">Ruang tunggu aktif: host akan mengizinkan Anda masuk.</p>}
             {canLead && (
               <p className="flex items-center gap-1.5 text-xs text-white/50">
@@ -474,8 +474,8 @@ function ConsentGate({ meetingId, onAccepted, onDeclined }: { meetingId: string;
       </span>
       <h1 className="mt-5 text-2xl font-bold">Rapat ini sedang direkam</h1>
       <p className="mt-2 text-sm leading-relaxed text-white/70">
-        Video, suara dan layar yang dibagikan ikut terekam. Rekaman disimpan di Meeting Storage yang hanya bisa dibuka Managing Director dan akun yang
-        diberi akses oleh Managing Director. Setujui untuk bergabung.
+        Video, suara dan layar yang dibagikan ikut terekam. Rekaman disimpan di Meeting Storage yang hanya bisa dibuka Executive Lead dan akun yang
+        diberi akses oleh Executive Lead. Setujui untuk bergabung.
       </p>
       <div className="mt-6 flex flex-wrap justify-center gap-2">
         <button type="button" disabled={busy} onClick={() => void accept()} className="btn-accent">

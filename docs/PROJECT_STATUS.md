@@ -299,7 +299,11 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 
 ## 4. What is built
 
-### v0.5 (2026-12-18): Departments, Managing Director
+### v0.5 (2026-12-18): Departments, Executive Lead
+- [x] Top title renamed "Executive Lead" (was "Managing Director"); job title choices are only the presets Executive
+      Lead, Marketing Director, Platform Manager, Software Manager; every other account's title is typed by hand
+      (migration `20261218170000_portal_position_presets.sql`, `positions.is_preset`, cleanup trigger; the old titles
+      Operasional, Customer Service, Keuangan, Marketing & Konten had no holders and were removed)
 - [x] Department functions (owner changed their mind about an IT Director): IT stays one department with two
       functions, **Platform** (Platform Manager: content, media, products, settings) and **Software** (Software
       Manager: settings); each manager leads their function's members like a head. Managers not appointed yet

@@ -54,13 +54,13 @@ export function isPermission(value: string): value is Permission {
 }
 
 /**
- * What a signed-in portal member may do. isOwner = the Managing Director (every permission); isLeader = the Managing
+ * What a signed-in portal member may do. isOwner = the Executive Lead (every permission); isLeader = the Managing
  * Director or a department head.
  */
 export type Access = { isOwner: boolean; isLeader: boolean; permissions: readonly Permission[] };
 
 /**
- * True when the member has the permission: "owner" = the Managing Director only, "leader" = the Managing Director or a
+ * True when the member has the permission: "owner" = the Executive Lead only, "leader" = the Executive Lead or a
  * department head, "business" = at least one business permission, null = every member.
  */
 export function can(access: Access, perm: Permission | "owner" | "leader" | "business" | null): boolean {

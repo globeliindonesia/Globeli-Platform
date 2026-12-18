@@ -11,7 +11,7 @@ type BadgeContextValue = BadgeCounts & { refresh: () => void };
 const BadgeContext = createContext<BadgeContextValue>({ chats: 0, notifications: 0, approvals: 0, refresh: () => {} });
 
 /**
- * Unread chats, unread notifications and pending approvals (Managing Director, department heads), kept live with Supabase Realtime.
+ * Unread chats, unread notifications and pending approvals (Executive Lead, department heads), kept live with Supabase Realtime.
  * Also reports "last active" every two minutes while the portal is open.
  */
 export function BadgeProvider({ initial, children }: { initial: BadgeCounts; children: ReactNode }) {
@@ -37,7 +37,7 @@ export function BadgeProvider({ initial, children }: { initial: BadgeCounts; chi
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "portal_messages" }, refresh)
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "portal_messages" }, refresh)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "portal_conversation_members", filter: `user_id=eq.${me.id}` }, refresh);
-    // Managing Director and department heads: the "Persetujuan" badge follows new and reviewed requests live.
+    // Executive Lead and department heads: the "Persetujuan" badge follows new and reviewed requests live.
     if (me.isLeader) {
       channel = channel
         .on("postgres_changes", { event: "*", schema: "public", table: "profile_change_requests" }, refresh)

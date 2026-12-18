@@ -45,7 +45,7 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
       ? supabase.from("profiles").select("department_id, function_id").eq("id", meeting.host_id).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
-  // The Managing Director reviews every request; a head (manager) reviews those of their department's (function's) members.
+  // The Executive Lead reviews every request; a head (manager) reviews those of their department's (function's) members.
   const canReview =
     staff.isOwner ||
     (meeting.host_id !== staff.id &&
@@ -77,7 +77,7 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
 
       {sp.diajukan && meeting.status === "pending" && (
         <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800 ring-1 ring-amber-200">
-          Pengajuan terkirim ke Managing Director dan kepala departemen. Anda mendapat notifikasi saat disetujui atau ditolak.
+          Pengajuan terkirim ke Executive Lead dan kepala departemen. Anda mendapat notifikasi saat disetujui atau ditolak.
         </p>
       )}
       {sp.dibuat && meeting.status === "approved" && (
@@ -108,7 +108,7 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
         <div className="space-y-4 p-6 sm:p-8">
           {meeting.status === "pending" && (
             <div className="rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-200">
-              <p className="text-sm font-semibold text-amber-900">Menunggu persetujuan Managing Director atau kepala departemen</p>
+              <p className="text-sm font-semibold text-amber-900">Menunggu persetujuan Executive Lead atau kepala departemen</p>
               {canReview ? (
                 <div className="mt-3">
                   <ReviewMeetingForm id={meeting.id} title={meeting.title} />
@@ -184,7 +184,7 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
               ) : (
                 <p className="flex items-start gap-2 text-sm text-silver-600">
                   <IFolder className="mt-0.5 h-4 w-4 shrink-0" />
-                  {ready.length} rekaman tersimpan di Meeting Storage. Hanya Managing Director dan akun yang diberi akses oleh Managing Director yang bisa membukanya.
+                  {ready.length} rekaman tersimpan di Meeting Storage. Hanya Executive Lead dan akun yang diberi akses oleh Executive Lead yang bisa membukanya.
                 </p>
               )}
             </Panel>

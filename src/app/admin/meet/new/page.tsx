@@ -21,7 +21,7 @@ export default async function NewMeetingPage() {
         description={
           staff.isOwner
             ? "Rapat langsung terjadwal dan undangan terkirim ke peserta."
-            : "Pengajuan dikirim ke Managing Director dan kepala departemen. Setelah disetujui, undangan terkirim ke peserta lewat notifikasi."
+            : "Pengajuan dikirim ke Executive Lead dan kepala departemen. Setelah disetujui, undangan terkirim ke peserta lewat notifikasi."
         }
       />
       <MeetingForm />
