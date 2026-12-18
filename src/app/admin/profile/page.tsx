@@ -154,6 +154,7 @@ export default async function MyProfilePage() {
                 [
                   ["Jabatan", me.positionName ?? (me.isOwner ? RANK_LABELS[me.rank] : "-")],
                   ["Departemen", me.headOf ? `${me.headOf.name} (kepala)` : (me.departmentName ?? "-")],
+                  ["Fungsi", me.manages ? `${me.manages.name} (manager)` : (me.functionName ?? "-")],
                   ["ID pegawai", me.employee_code ?? "-"],
                   ["Tanggal masuk", me.join_date ? formatDate(me.join_date) : "-"],
                   ["Email perusahaan", me.email ?? "-"],
@@ -179,9 +180,11 @@ export default async function MyProfilePage() {
                 <p className="text-sm font-semibold text-ink-900">
                   {me.permissions_override
                     ? "Akses khusus dari Managing Director"
-                    : me.departmentName
-                      ? `Akses departemen ${me.departmentName}`
-                      : "Tanpa akses bisnis"}
+                    : me.functionName
+                      ? `Akses fungsi ${me.functionName} (${me.departmentName ?? "-"})`
+                      : me.departmentName
+                        ? `Akses departemen ${me.departmentName}`
+                        : "Tanpa akses bisnis"}
                 </p>
                 <ul className="mt-3 flex flex-wrap gap-1.5">
                   {["Beranda", "Chat", "Notifikasi", "Pegawai"].map((x) => (

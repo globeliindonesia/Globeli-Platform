@@ -21,7 +21,15 @@ import {
 } from "./actions";
 
 export type PositionOption = { id: string; name: string; description?: string | null };
-export type DepartmentOption = { id: string; name: string; description: string; permissions: string[]; headName: string | null };
+export type FunctionOption = { id: string; name: string; description: string; permissions: string[]; managerName: string | null };
+export type DepartmentOption = {
+  id: string;
+  name: string;
+  description: string;
+  permissions: string[];
+  headName: string | null;
+  functions: FunctionOption[];
+};
 export type AccountData = {
   id: string;
   email: string | null;
@@ -29,6 +37,7 @@ export type AccountData = {
   employee_code: string | null;
   position_id: string | null;
   department_id: string | null;
+  function_id: string | null;
   permissions_override: string[] | null;
   join_date: string | null;
   birth_place: string | null;
@@ -116,23 +125,46 @@ export function useToggleSet(initial: string[]) {
 }
 
 /** Department (its access is set on the Departemen page) plus, optionally, a custom list for this one account. */
+function Chips({ permissions }: { permissions: string[] }) {
+  if (permissions.length === 0) return null;
+  return (
+    <span className="mt-2 flex flex-wrap gap-1">
+      {permissions.map((p) => (
+        <span key={p} className="rounded-full bg-silver-100 px-2 py-0.5 text-[11px] font-medium text-ink-800">
+          {PERMISSION_LABEL.get(p) ?? p}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function AccessPicker({
   departments,
   departmentId,
+  functionId,
   custom,
 }: {
   departments: DepartmentOption[];
   departmentId: string | null;
+  functionId: string | null;
   custom: string[] | null;
 }) {
   const [mode, setMode] = useState<"department" | "custom">(custom ? "custom" : "department");
   const [selected, setSelected] = useState(departmentId ?? "");
-  const [perms, toggle] = useToggleSet(custom ?? departments.find((d) => d.id === departmentId)?.permissions ?? []);
+  const [fn, setFn] = useState(functionId ?? "");
+  const dept = departments.find((d) => d.id === selected);
+  const current = dept?.functions.find((f) => f.id === fn);
+  const [perms, toggle] = useToggleSet(
+    custom ??
+      departments.flatMap((d) => d.functions).find((f) => f.id === functionId)?.permissions ??
+      departments.find((d) => d.id === departmentId)?.permissions ??
+      [],
+  );
 
   return (
     <div className="space-y-5">
       <div className="grid gap-2 sm:grid-cols-2">
-        {[{ id: "", name: "Tanpa departemen", description: "Langsung di bawah Managing Director.", permissions: [], headName: null }, ...departments].map(
+        {[{ id: "", name: "Tanpa departemen", description: "Langsung di bawah Managing Director.", permissions: [], headName: null, functions: [] }, ...departments].map(
           (d) => {
             const on = selected === d.id;
             return (
@@ -147,21 +179,22 @@ function AccessPicker({
                   name="department_id"
                   value={d.id}
                   checked={on}
-                  onChange={() => setSelected(d.id)}
+                  onChange={() => {
+                    setSelected(d.id);
+                    setFn("");
+                  }}
                   className="mt-1 size-4 accent-brand-600"
                 />
                 <span className="min-w-0">
                   <span className="block text-sm font-semibold text-ink-900">{d.name}</span>
-                  <span className="block text-xs text-silver-600">{d.headName ? `Kepala: ${d.headName}` : d.description}</span>
-                  {d.permissions.length > 0 && (
-                    <span className="mt-2 flex flex-wrap gap-1">
-                      {d.permissions.map((p) => (
-                        <span key={p} className="rounded-full bg-silver-100 px-2 py-0.5 text-[11px] font-medium text-ink-800">
-                          {PERMISSION_LABEL.get(p) ?? p}
-                        </span>
-                      ))}
-                    </span>
-                  )}
+                  <span className="block text-xs text-silver-600">
+                    {d.headName
+                      ? `Kepala: ${d.headName}`
+                      : d.functions.length > 0
+                        ? `Fungsi: ${d.functions.map((f) => f.name).join(", ")}`
+                        : d.description}
+                  </span>
+                  <Chips permissions={d.permissions} />
                 </span>
               </label>
             );
@@ -169,13 +202,48 @@ function AccessPicker({
         )}
       </div>
 
+      {dept && dept.functions.length > 0 && (
+        <div>
+          <p className="mb-2 text-sm font-semibold text-ink-900">Fungsi di {dept.name}</p>
+          <div className="grid gap-2 sm:grid-cols-3">
+            {[{ id: "", name: "Tanpa fungsi", description: "", permissions: dept.permissions, managerName: null }, ...dept.functions].map((f) => {
+              const on = fn === f.id;
+              return (
+                <label
+                  key={f.id || "none"}
+                  className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 transition ${
+                    on ? "border-ink-900 bg-white shadow-sm" : "border-silver-200 bg-silver-50 hover:border-silver-400"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="function_id"
+                    value={f.id}
+                    checked={on}
+                    onChange={() => setFn(f.id)}
+                    className="mt-1 size-4 accent-brand-600"
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-semibold text-ink-900">{f.name}</span>
+                    <span className="block text-xs text-silver-600">
+                      {f.id ? (f.managerName ? `Manager: ${f.managerName}` : "Belum ada manager") : "Akses departemen"}
+                    </span>
+                    <Chips permissions={f.permissions} />
+                  </span>
+                </label>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div>
         <input type="hidden" name="access" value={mode} />
         <p className="mb-2 text-sm font-semibold text-ink-900">Menu kerja</p>
         <div className="inline-flex rounded-full bg-silver-100 p-1">
           {(
             [
-              ["department", "Ikuti departemen"],
+              ["department", current ? `Ikuti fungsi ${current.name}` : "Ikuti departemen"],
               ["custom", "Atur khusus akun ini"],
             ] as const
           ).map(([key, label]) => (
@@ -194,7 +262,8 @@ function AccessPicker({
       </div>
       {mode === "department" ? (
         <p className="text-xs text-silver-500">
-          Akun ini membuka menu kerja departemennya. Ubah akses departemen di halaman Departemen; semua anggotanya ikut berubah.
+          Akun ini membuka menu kerja {current ? `fungsi ${current.name}` : "departemennya"}. Ubah aksesnya di halaman Departemen;
+          semua anggotanya ikut berubah.
         </p>
       ) : (
         <>
@@ -405,6 +474,7 @@ export function AccountForm({
           <AccessPicker
             departments={departments}
             departmentId={account?.department_id ?? null}
+            functionId={account?.function_id ?? null}
             custom={account?.permissions_override ?? null}
           />
         )}

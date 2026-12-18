@@ -14,6 +14,10 @@ export type Staff = Profile &
     departmentName: string | null;
     /** The department this member heads, or null. */
     headOf: { id: string; name: string } | null;
+    /** Name of the member's function inside their department (e.g. IT → Platform), or null. */
+    functionName: string | null;
+    /** The function this member manages (e.g. Platform Manager), or null. */
+    manages: { id: string; name: string; departmentId: string; departmentName: string } | null;
     positionName: string | null;
   };
 
@@ -51,7 +55,7 @@ export const getStaff = cache(async (): Promise<Staff | null> => {
   if (!profile.is_owner && !emailMatchesDomain(profile.email, await getStaffEmailDomain())) return null;
 
   const supabase = await createClient();
-  const [{ data: department }, { data: headed }, { data: position }] = await Promise.all([
+  const [{ data: department }, { data: headed }, { data: position }, { data: fn }, { data: managed }] = await Promise.all([
     profile.department_id
       ? supabase.from("portal_departments").select("name, permissions").eq("id", profile.department_id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -59,19 +63,32 @@ export const getStaff = cache(async (): Promise<Staff | null> => {
     profile.position_id
       ? supabase.from("positions").select("name").eq("id", profile.position_id).maybeSingle()
       : Promise.resolve({ data: null }),
+    profile.function_id
+      ? supabase.from("portal_department_functions").select("name, permissions").eq("id", profile.function_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    supabase
+      .from("portal_department_functions")
+      .select("id, name, department_id, department:portal_departments(name)")
+      .eq("manager_id", profile.id)
+      .maybeSingle(),
   ]);
+  // Same order as private.staff_permissions(): custom list, else the function's, else the department's.
   const permissions: Permission[] = profile.is_owner
     ? [...PERMISSION_KEYS]
-    : (profile.permissions_override ?? department?.permissions ?? []).filter(isPermission);
+    : (profile.permissions_override ?? fn?.permissions ?? department?.permissions ?? []).filter(isPermission);
 
   return {
     ...profile,
     isOwner: profile.is_owner,
     isFounder: profile.rank === "founder",
-    isLeader: profile.is_owner || Boolean(headed),
+    isLeader: profile.is_owner || Boolean(headed) || Boolean(managed),
     permissions,
     departmentName: department?.name ?? null,
     headOf: headed ?? null,
+    functionName: fn?.name ?? null,
+    manages: managed
+      ? { id: managed.id, name: managed.name, departmentId: managed.department_id, departmentName: managed.department?.name ?? "" }
+      : null,
     positionName: position?.name ?? null,
   };
 });
@@ -98,8 +115,8 @@ export async function requireOwner(): Promise<Staff> {
 }
 
 /**
- * The Managing Director or a department head: approvals and the department page. The database functions limit a head
- * to the members of their own department.
+ * The Managing Director, a department head or a function manager: approvals and the department page. The database
+ * functions limit a head to their department's members and a manager to their function's members.
  */
 export async function requireLeader(): Promise<Staff> {
   const staff = await requireStaff();

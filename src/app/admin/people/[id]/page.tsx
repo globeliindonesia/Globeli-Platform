@@ -66,7 +66,7 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
   const { data: p } = await supabase
     .from("profiles")
     .select(
-      "id, full_name, email, employee_code, avatar_path, rank, gender, timezone, bio, birth_place, birth_date, join_date, phone, is_active, last_seen_at, created_at, position:positions(name), department:portal_departments!profiles_department_id_fkey(name, head_id)",
+      "id, full_name, email, employee_code, avatar_path, rank, gender, timezone, bio, birth_place, birth_date, join_date, phone, is_active, last_seen_at, created_at, position:positions(name), department:portal_departments!profiles_department_id_fkey(name, head_id), function:portal_department_functions!profiles_function_id_fkey(name, manager_id)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -77,7 +77,14 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
   const person = { id: p.id, name, avatar: avatarUrl(p.avatar_path), lastSeen: p.last_seen_at };
   const isSelf = p.id === me.id;
   const canManage = me.isOwner;
-  const department = p.department ? `${p.department.name}${p.department.head_id === p.id ? " (kepala)" : ""}` : null;
+  const department = p.department
+    ? [
+        `${p.department.name}${p.department.head_id === p.id ? " (kepala)" : ""}`,
+        p.function ? `${p.function.name}${p.function.manager_id === p.id ? " (manager)" : ""}` : null,
+      ]
+        .filter(Boolean)
+        .join(" · ")
+    : null;
   const tenure = yearsSince(p.join_date);
   const age = yearsSince(p.birth_date);
   const ttl = [p.birth_place, p.birth_date ? formatDate(p.birth_date) : null].filter(Boolean).join(", ");

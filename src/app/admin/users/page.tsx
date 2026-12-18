@@ -34,7 +34,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
     supabase
       .from("profiles")
       .select(
-        "id, email, full_name, employee_code, avatar_path, rank, is_active, department_id, permissions_override, password_source, last_seen_at, created_at, position:positions(name, sort_order)",
+        "id, email, full_name, employee_code, avatar_path, rank, is_active, department_id, function_id, permissions_override, password_source, last_seen_at, created_at, position:positions(name, sort_order)",
       ),
     supabase.rpc("portal_account_status"),
     getDepartments(supabase),
@@ -42,6 +42,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
   ]);
   const statusById = new Map((status ?? []).map((s) => [s.id, s]));
   const deptById = new Map(departments.map((d) => [d.id, d]));
+  const fnById = new Map(departments.flatMap((d) => d.functions).map((f) => [f.id, f]));
   const rankOrder = { founder: 0, cofounder: 1, staff: 1 } as const;
 
   const all = (rows ?? [])
@@ -65,7 +66,8 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
     if (filter === "password" && !a.st?.has_assigned_password) return false;
     if (!q) return true;
     const dept = a.department_id ? deptById.get(a.department_id)?.name : null;
-    return [a.name, a.email, a.employee_code, a.position?.name, dept].some((v) => v?.toLowerCase().includes(q));
+    const fn = a.function_id ? fnById.get(a.function_id)?.name : null;
+    return [a.name, a.email, a.employee_code, a.position?.name, dept, fn].some((v) => v?.toLowerCase().includes(q));
   });
   const now = new Date().getTime(); // server component: rendered once per request
 
@@ -149,7 +151,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
                 ? { label: "Semua akses", tone: "brand" }
                 : dept
                   ? {
-                      label: `${dept.name}${dept.headId === a.id ? " · Kepala" : ""}${a.permissions_override ? " · akses khusus" : ""}`,
+                      label: `${dept.name}${fnById.get(a.function_id ?? "") ? ` · ${fnById.get(a.function_id ?? "")!.name}` : ""}${dept.headId === a.id ? " · Kepala" : ""}${fnById.get(a.function_id ?? "")?.managerId === a.id ? " · Manager" : ""}${a.permissions_override ? " · akses khusus" : ""}`,
                       tone: "ink",
                     }
                   : a.permissions_override

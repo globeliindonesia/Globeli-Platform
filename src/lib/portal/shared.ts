@@ -182,6 +182,10 @@ const ERRORS: Record<string, string> = {
   invalid_department: "Departemen tidak ditemukan.",
   invalid_position: "Nama jabatan 2–60 karakter.",
   request_pending: "Sudah ada pengajuan yang menunggu untuk email itu.",
+  invalid_function: "Fungsi itu bukan bagian dari departemen yang dipilih.",
+  function_taken: "Nama fungsi itu sudah ada di departemen ini.",
+  invalid_manager: "Manager harus akun aktif selain Managing Director.",
+  manager_taken: "Orang ini sudah menjadi manager fungsi lain.",
 };
 
 /** Indonesian message for a portal RPC / policy error. */

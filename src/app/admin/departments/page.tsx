@@ -14,7 +14,15 @@ import { getViewerTimeZone } from "@/lib/portal/viewer-time";
 import { createClient } from "@/lib/supabase/server";
 import { PasswordPanel, StatusForm } from "../users/forms";
 import { StaffTabs } from "../users/tabs";
-import { CancelRequestButton, DeleteDepartmentButton, DepartmentForm, RequestAccountForm, type HeadCandidate } from "./forms";
+import {
+  CancelRequestButton,
+  DeleteDepartmentButton,
+  DeleteFunctionButton,
+  DepartmentForm,
+  FunctionForm,
+  RequestAccountForm,
+  type HeadCandidate,
+} from "./forms";
 
 export const metadata: Metadata = { title: "Departemen" };
 
@@ -48,11 +56,11 @@ export default async function DepartmentsPage() {
     getDepartments(supabase),
     supabase
       .from("profiles")
-      .select("id, full_name, email, employee_code, avatar_path, last_seen_at, department_id, rank, is_active, permissions_override, join_date, position:positions(name)")
+      .select("id, full_name, email, employee_code, avatar_path, last_seen_at, department_id, function_id, rank, is_active, permissions_override, join_date, position:positions(name)")
       .order("employee_code"),
     supabase
       .from("portal_account_requests")
-      .select("id, full_name, email, position_name, status, review_note, created_at, reviewed_at, profile_id, department:portal_departments(name), requester:profiles!portal_account_requests_requested_by_fkey(full_name, email)")
+      .select("id, full_name, email, position_name, status, review_note, created_at, reviewed_at, profile_id, department:portal_departments(name), function:portal_department_functions(name), requester:profiles!portal_account_requests_requested_by_fkey(full_name, email)")
       .order("created_at", { ascending: false })
       .limit(40),
     me.isOwner ? Promise.resolve({ data: null }) : supabase.rpc("portal_account_status"),
@@ -62,33 +70,49 @@ export default async function DepartmentsPage() {
   const all = people ?? [];
   const reqs = requests ?? [];
   const now = new Date().getTime(); // server component: rendered once per request
+  const fnName = new Map(departments.flatMap((d) => d.functions).map((f) => [f.id, f.name]));
 
-  // Department head ------------------------------------------------------------------------------------------------
+  // Department head or function manager ------------------------------------------------------------------------------
   if (!me.isOwner) {
-    const dept = departments.find((d) => d.id === me.headOf?.id);
-    if (!dept) {
+    const dept = departments.find((d) => d.id === (me.headOf?.id ?? me.manages?.departmentId));
+    const fn = me.headOf ? null : dept?.functions.find((f) => f.id === me.manages?.id) ?? null;
+    if (!dept || (!me.headOf && !fn)) {
       return (
         <div className="mx-auto max-w-3xl">
-          <AdminHeading eyebrow="Departemen" title="Departemen" description="Anda tidak lagi memimpin departemen." />
+          <AdminHeading eyebrow="Departemen" title="Departemen" description="Anda tidak lagi memimpin departemen atau fungsi." />
         </div>
       );
     }
-    const members = all.filter((p) => p.department_id === dept.id && p.id !== me.id);
+    const members = all.filter((p) => (fn ? p.function_id === fn.id : p.department_id === dept.id) && p.id !== me.id);
+    const team = fn ? `${fn.name} (${dept.name})` : dept.name;
     const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
     const loginUrl = `${h.get("x-forwarded-proto") ?? "https"}://${host}/companyportal`;
     const statusById = new Map((status ?? []).map((s) => [s.id, s]));
     return (
       <div className="mx-auto max-w-5xl space-y-6">
-        <LiveRefresh tables={["profiles", "portal_departments", "portal_account_requests"]} />
+        <LiveRefresh tables={["profiles", "portal_departments", "portal_department_functions", "portal_account_requests"]} />
         <AdminHeading
-          eyebrow={`Kepala departemen ${dept.name}`}
-          title={`Departemen ${dept.name}`}
-          description="Pimpin tim Anda: lihat anggota, bantu reset password atau nonaktifkan akun, dan ajukan pegawai baru. Akses bisnis departemen diatur oleh Managing Director."
+          eyebrow={fn ? `Manager ${fn.name} · ${dept.name}` : `Kepala departemen ${dept.name}`}
+          title={fn ? `Fungsi ${fn.name}` : `Departemen ${dept.name}`}
+          description={`Pimpin tim ${team}: lihat anggota, bantu reset password atau nonaktifkan akun, dan ajukan pegawai baru. Akses bisnis diatur oleh Managing Director.`}
         />
 
-        <Panel title="Tugas & akses departemen">
-          {dept.description && <p className="mb-3 text-sm text-ink-800">{dept.description}</p>}
-          <AccessChips permissions={dept.permissions} />
+        <Panel title={fn ? "Tugas & akses fungsi" : "Tugas & akses departemen"}>
+          {(fn ?? dept).description && <p className="mb-3 text-sm text-ink-800">{(fn ?? dept).description}</p>}
+          <AccessChips permissions={(fn ?? dept).permissions} />
+          {!fn && dept.functions.length > 0 && (
+            <ul className="mt-4 grid gap-2 sm:grid-cols-2">
+              {dept.functions.map((f) => (
+                <li key={f.id} className="rounded-2xl bg-silver-50 p-3 text-sm">
+                  <span className="font-semibold text-ink-900">Fungsi {f.name}</span>
+                  <span className="block text-xs text-silver-600">{f.managerName ? `Manager: ${f.managerName}` : "Belum ada manager"}</span>
+                  <span className="mt-2 block">
+                    <AccessChips permissions={f.permissions} />
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
         </Panel>
 
         <Panel title={`Anggota (${members.length})`} description="Data pegawai diubah oleh Managing Director. Anda bisa melihat password awal, mengatur ulang password dan menonaktifkan akun.">
@@ -110,7 +134,14 @@ export default async function DepartmentsPage() {
                             {!p.is_active && <span className="ml-2 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold text-red-700">Nonaktif</span>}
                           </span>
                           <span className="block truncate text-xs text-silver-500">
-                            {[p.employee_code, p.position?.name, p.join_date ? `Bergabung ${formatDate(p.join_date)}` : null].filter(Boolean).join(" · ")}
+                            {[
+                              p.employee_code,
+                              p.position?.name,
+                              !fn && p.function_id ? fnName.get(p.function_id) : null,
+                              p.join_date ? `Bergabung ${formatDate(p.join_date)}` : null,
+                            ]
+                              .filter(Boolean)
+                              .join(" · ")}
                           </span>
                         </span>
                         <span className="text-xs font-semibold text-silver-600 group-open:text-ink-900">Kelola</span>
@@ -138,9 +169,9 @@ export default async function DepartmentsPage() {
 
         <Panel
           title="Ajukan pegawai baru"
-          description={`Akun dibuat setelah disetujui Managing Director, langsung masuk ke ${dept.name}. Anda mendapat notifikasi dan bisa melihat password awalnya di sini.`}
+          description={`Akun dibuat setelah disetujui Managing Director, langsung masuk ke ${team}. Anda mendapat notifikasi dan bisa melihat password awalnya di sini.`}
         >
-          <RequestAccountForm domain={domain} departmentName={dept.name} />
+          <RequestAccountForm domain={domain} departmentName={team} />
         </Panel>
 
         {reqs.length > 0 && (
@@ -179,11 +210,11 @@ export default async function DepartmentsPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
-      <LiveRefresh tables={["profiles", "portal_departments", "portal_account_requests"]} />
+      <LiveRefresh tables={["profiles", "portal_departments", "portal_department_functions", "portal_account_requests"]} />
       <AdminHeading
         eyebrow="Khusus Managing Director"
         title="Departemen & akses"
-        description="Buat departemen, pilih kepalanya dan tentukan akses bisnis anggotanya. Kepala departemen memimpin timnya (menyetujui perubahan profil dan rapat, reset password, nonaktifkan akun) dan mengajukan pegawai baru, yang baru dibuat setelah Anda setujui."
+        description="Buat departemen, pilih kepalanya dan tentukan akses bisnis anggotanya. Departemen bisa dibagi menjadi beberapa fungsi, masing-masing dengan manager dan akses sendiri (mis. IT: Platform dan Software). Kepala departemen dan manager memimpin timnya (menyetujui perubahan profil dan rapat, reset password, nonaktifkan akun) dan mengajukan pegawai baru, yang baru dibuat setelah Anda setujui."
       />
       <StaffTabs active="/admin/departments" />
 
@@ -198,7 +229,9 @@ export default async function DepartmentsPage() {
           <span className="min-w-0 flex-1">
             <span className="block font-semibold text-ink-900">{pendingRequests.length} pengajuan pegawai baru menunggu</span>
             <span className="block truncate text-sm text-silver-600">
-              {pendingRequests.map((r) => `${r.full_name} (${r.department?.name ?? "-"})`).join(", ")}
+              {pendingRequests
+                .map((r) => `${r.full_name} (${[r.department?.name, r.function?.name].filter(Boolean).join(" · ") || "-"})`)
+                .join(", ")}
             </span>
           </span>
           <IChevronRight className="h-5 w-5 text-silver-400" />
@@ -220,6 +253,8 @@ export default async function DepartmentsPage() {
                       <span>
                         Kepala: <span className="font-semibold">{d.headName}</span>
                       </span>
+                    ) : d.functions.length > 0 ? (
+                      <span>Dipimpin manager tiap fungsi</span>
                     ) : (
                       <span className="text-amber-700">Belum ada kepala departemen</span>
                     )}
@@ -242,7 +277,9 @@ export default async function DepartmentsPage() {
                         <span className="text-silver-600">
                           {" "}
                           · {[p.employee_code, p.position?.name].filter(Boolean).join(" · ")}
+                          {p.function_id ? ` · ${fnName.get(p.function_id) ?? "Fungsi"}` : ""}
                           {p.id === d.headId ? " · Kepala" : ""}
+                          {d.functions.some((f) => f.managerId === p.id) ? " · Manager" : ""}
                           {p.permissions_override ? " · akses khusus" : ""}
                           {!p.is_active ? " · nonaktif" : ""}
                         </span>
@@ -252,6 +289,55 @@ export default async function DepartmentsPage() {
                   </li>
                 ))}
               </ul>
+              {d.functions.length > 0 && (
+                <div className="grid gap-3 border-t border-silver-100 bg-silver-50/60 px-6 py-4 md:grid-cols-2">
+                  {d.functions.map((f) => {
+                    const count = members.filter((p) => p.function_id === f.id).length;
+                    return (
+                      <div key={f.id} className="rounded-2xl bg-white p-4 ring-1 ring-silver-200">
+                        <p className="font-semibold text-ink-900">Fungsi {f.name}</p>
+                        <p className="text-sm text-ink-800">
+                          {f.managerName ? (
+                            <>
+                              Manager: <span className="font-semibold">{f.managerName}</span>
+                            </>
+                          ) : (
+                            <span className="text-amber-700">Belum ada manager</span>
+                          )}
+                          <span className="text-silver-500"> · {count} anggota</span>
+                        </p>
+                        {f.description && <p className="mt-1 text-xs text-silver-600">{f.description}</p>}
+                        <span className="mt-2 block">
+                          <AccessChips permissions={f.permissions} />
+                        </span>
+                        <details className="group/fn mt-3">
+                          <summary className="cursor-pointer list-none text-sm font-semibold text-ink-900 hover:underline">
+                            Ubah fungsi, manager & akses
+                          </summary>
+                          <div className="mt-4 space-y-4">
+                            <FunctionForm
+                              departmentId={d.id}
+                              departmentName={d.name}
+                              fn={{ id: f.id, name: f.name, description: f.description, permissions: f.permissions, managerId: f.managerId }}
+                              candidates={candidates}
+                            />
+                            <DeleteFunctionButton id={f.id} name={f.name} members={count} />
+                          </div>
+                        </details>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+              <details className="group border-t border-silver-100">
+                <summary className="flex cursor-pointer list-none items-center justify-between px-6 py-3 text-sm font-semibold text-ink-900 hover:bg-silver-50">
+                  Tambah fungsi di {d.name}
+                  <IChevronRight className="h-4 w-4 text-silver-400 transition group-open:rotate-90" />
+                </summary>
+                <div className="px-6 pb-6">
+                  <FunctionForm departmentId={d.id} departmentName={d.name} candidates={candidates} />
+                </div>
+              </details>
               <details className="group border-t border-silver-100">
                 <summary className="flex cursor-pointer list-none items-center justify-between px-6 py-3 text-sm font-semibold text-ink-900 hover:bg-silver-50">
                   Ubah departemen, kepala & akses
@@ -305,7 +391,8 @@ export default async function DepartmentsPage() {
                       <span className="font-semibold text-ink-900">{r.full_name}</span>
                       <span className="text-silver-600">
                         {" "}
-                        · {r.position_name} · {r.department?.name ?? "-"} · diajukan {r.requester?.full_name || r.requester?.email || "-"}
+                        · {r.position_name} · {r.department?.name ?? "-"}
+                        {r.function?.name ? ` · ${r.function.name}` : ""} · diajukan {r.requester?.full_name || r.requester?.email || "-"}
                       </span>
                     </span>
                     <span className="text-xs text-silver-500">{formatDate(r.reviewed_at ?? r.created_at, {}, tz)}</span>

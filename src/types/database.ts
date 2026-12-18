@@ -600,6 +600,7 @@ export type Database = {
           department_id: string
           email: string
           full_name: string
+          function_id: string | null
           gender: string | null
           id: string
           join_date: string | null
@@ -621,6 +622,7 @@ export type Database = {
           department_id: string
           email: string
           full_name: string
+          function_id?: string | null
           gender?: string | null
           id?: string
           join_date?: string | null
@@ -642,6 +644,7 @@ export type Database = {
           department_id?: string
           email?: string
           full_name?: string
+          function_id?: string | null
           gender?: string | null
           id?: string
           join_date?: string | null
@@ -665,6 +668,13 @@ export type Database = {
             referencedColumns: ["id"]
           },
           {
+            foreignKeyName: "portal_account_requests_function_id_fkey"
+            columns: ["function_id"]
+            isOneToOne: false
+            referencedRelation: "portal_department_functions"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "portal_account_requests_profile_id_fkey"
             columns: ["profile_id"]
             isOneToOne: false
@@ -681,6 +691,57 @@ export type Database = {
           {
             foreignKeyName: "portal_account_requests_reviewed_by_fkey"
             columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_department_functions: {
+        Row: {
+          created_at: string
+          department_id: string
+          description: string
+          id: string
+          manager_id: string | null
+          name: string
+          permissions: string[]
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          department_id: string
+          description?: string
+          id?: string
+          manager_id?: string | null
+          name: string
+          permissions?: string[]
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          department_id?: string
+          description?: string
+          id?: string
+          manager_id?: string | null
+          name?: string
+          permissions?: string[]
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_department_functions_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "portal_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_department_functions_manager_id_fkey"
+            columns: ["manager_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1944,6 +2005,7 @@ export type Database = {
           birth_place: string | null
           created_at: string
           department_id: string | null
+          function_id: string | null
           email: string | null
           employee_code: string | null
           full_name: string | null
@@ -1971,6 +2033,7 @@ export type Database = {
           birth_place?: string | null
           created_at?: string
           department_id?: string | null
+          function_id?: string | null
           email?: string | null
           employee_code?: string | null
           full_name?: string | null
@@ -1998,6 +2061,7 @@ export type Database = {
           birth_place?: string | null
           created_at?: string
           department_id?: string | null
+          function_id?: string | null
           email?: string | null
           employee_code?: string | null
           full_name?: string | null
@@ -2019,6 +2083,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "profiles_function_id_fkey"
+            columns: ["function_id"]
+            isOneToOne: false
+            referencedRelation: "portal_department_functions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "profiles_department_id_fkey"
             columns: ["department_id"]
@@ -2968,6 +3039,7 @@ export type Database = {
         Returns: undefined
       }
       portal_delete_department: { Args: { p_id: string }; Returns: undefined }
+      portal_delete_function: { Args: { p_id: string }; Returns: undefined }
       portal_request_account: {
         Args: {
           p_birth_date: string
@@ -3006,8 +3078,23 @@ export type Database = {
         Args: { p_active: boolean; p_id: string }
         Returns: undefined
       }
+      portal_save_function: {
+        Args: {
+          p_department_id: string
+          p_description: string
+          p_id: string
+          p_manager: string
+          p_name: string
+          p_permissions: string[]
+        }
+        Returns: string
+      }
       portal_set_avatar: {
         Args: { p_id: string; p_path: string }
+        Returns: undefined
+      }
+      portal_set_function: {
+        Args: { p_function: string; p_id: string }
         Returns: undefined
       }
       portal_set_group_admin: {
@@ -3125,6 +3212,7 @@ export type StaffRole = PublicSchema["Tables"]["staff_roles"]["Row"];
 export type PortalRank = PublicSchema["Enums"]["portal_rank"];
 export type Position = PublicSchema["Tables"]["positions"]["Row"];
 export type PortalDepartment = PublicSchema["Tables"]["portal_departments"]["Row"];
+export type PortalDepartmentFunction = PublicSchema["Tables"]["portal_department_functions"]["Row"];
 export type PortalAccountRequest = PublicSchema["Tables"]["portal_account_requests"]["Row"];
 export type ProfileChangeRequest = PublicSchema["Tables"]["profile_change_requests"]["Row"];
 export type PortalPost = PublicSchema["Tables"]["portal_posts"]["Row"];

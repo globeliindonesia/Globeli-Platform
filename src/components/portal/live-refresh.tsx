@@ -14,6 +14,7 @@ type Table =
   | "portal_meeting_items"
   | "portal_meeting_recordings"
   | "portal_departments"
+  | "portal_department_functions"
   | "portal_account_requests";
 
 /**

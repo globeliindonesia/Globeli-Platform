@@ -102,8 +102,9 @@ src/
                               photo, active, delete), positions/ (jabatan, ordered), roles/ (redirects to /admin/departments),
                               company email domain; forms (client, exports PasswordPanel / StatusForm / PermissionChecklist), actions
       departments/            "Departemen" (requireLeader): Managing Director = every department (name, tasks, head, business
-                              access), members, new department, request history; a head = own department only: members (view /
-                              reset password, deactivate), "Ajukan pegawai baru" form, own requests (cancel). forms, actions
+                              access) with its functions (manager, access), members, new department / function, request
+                              history; a head (or function manager) = own department (function) only: members (view / reset
+                              password, deactivate), "Ajukan pegawai baru" form, own requests (cancel). forms, actions
       people/                 "Pegawai": directory by position (search name / email / ID pegawai); [id]/ = profile
                               (employee details + their posts), MessageButton
       profile/                "Profil saya": request profile / photo changes (approved by the Managing Director or the department head), own access, change password
@@ -260,10 +261,15 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   deleted). Only they are `is_owner`: every permission, and alone create / edit accounts, departments, positions and
   department access. Everyone else is rank `staff` (`cofounder` is no longer used). **Departments**
   (`portal_departments`: name, description, `head_id`, `permissions`) group the staff (`profiles.department_id`); the
-  Managing Director creates them, picks the head (e.g. Marketing Director, IT Director) and sets the business access
-  of all members. A member's access = `permissions_override` (custom list set by the Managing Director) or else their
-  department's permissions (`staff_roles` is legacy, unused). A **department head** (`private.headed_department()`,
-  `private.leads(target)`, `private.can_lead(target)` = Managing Director or head of target's department) has no
+  Managing Director creates them, picks the head (e.g. Marketing Director) and sets the business access of all
+  members. A department can be split into **functions** (`portal_department_functions`: name, description,
+  `manager_id`, `permissions`; `profiles.function_id`, kept inside the member's department by a trigger), e.g. IT has
+  no head but two functions, Platform (Platform Manager) and Software (Software Manager). A member's access =
+  `permissions_override` (custom list set by the Managing Director), else their function's, else their department's
+  (`staff_roles` is legacy, unused). A **function manager** (`private.managed_function()`) leads the members of their
+  function exactly like a head leads a department; `private.is_head()` is true for both. A **department head** (`private.headed_department()`,
+  `private.leads(target)` (head of target's department or manager of target's function), `private.can_lead(target)` =
+  Managing Director or leads) has no
   general powers: for their own members (never themselves or the Managing Director) they approve profile changes and
   meetings, view the assigned password, reset passwords and (de)activate accounts, and they ask for new staff with
   `portal_request_account` → `portal_account_requests` → the Managing Director `portal_review_account_request`
@@ -292,7 +298,8 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 
 - **Accounts** are created and edited only by the Managing Director (`portal_create_account`, `portal_save_account` with
   `p_department_id` / `p_permissions_override`, `portal_delete_account`, `portal_set_avatar`, `portal_save_department`,
-  `portal_delete_department`); `portal_set_password` / `portal_set_active` also by the member's department head. The
+  `portal_delete_department`, `portal_save_function`, `portal_delete_function`, `portal_set_function`);
+  `portal_set_password` / `portal_set_active` also by the member's department head. The
   assigned password (min 6) is kept in **Supabase Vault** (`portal_password:<uid>`) and shown to the Managing Director and
   the member's head (`portal_assigned_password`) until
   the employee picks their own (min 8, `portal_change_my_password`), which deletes the copy. **Never write any portal

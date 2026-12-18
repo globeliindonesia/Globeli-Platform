@@ -233,6 +233,11 @@ Migration files:
   `portal_create_account` / `portal_save_account` (department + override, no rank / role), `portal_save_department`,
   `portal_delete_department`; `portal_set_rank` dropped. Data: positions "Managing Director", "Marketing Director",
   "IT Director"; departments Marketing (head BL-0002) and IT (no head yet); co-founder rank removed.
+- `20261218150000_portal_department_functions.sql`: `portal_department_functions` (+ `profiles.function_id`,
+  `portal_account_requests.function_id`), access override → function → department, `private.managed_function()`,
+  `leads()` / `is_head()` / `reviewers_of()` include function managers, `portal_save_function` / `portal_delete_function`
+  / `portal_set_function`; data: position "IT Director" removed, "Platform Manager" and "Software Manager" added, IT
+  department access = settings, functions Platform and Software.
 
 | Object | Details |
 |---|---|
@@ -295,6 +300,9 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 ## 4. What is built
 
 ### v0.5 (2026-12-18): Departments, Managing Director
+- [x] Department functions (owner changed their mind about an IT Director): IT stays one department with two
+      functions, **Platform** (Platform Manager: content, media, products, settings) and **Software** (Software
+      Manager: settings); each manager leads their function's members like a head. Managers not appointed yet
 - [x] The top account is the **Managing Director** (was "Founder"); the Co-Founder title is gone, BL-0002 is
       Marketing Director with Marketing access only
 - [x] Departemen page: the Managing Director creates departments, picks heads and sets each department's business

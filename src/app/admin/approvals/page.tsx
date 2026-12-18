@@ -47,23 +47,28 @@ export default async function ApprovalsPage() {
       .limit(20),
     supabase
       .from("portal_meetings")
-      .select("id, title, agenda, starts_at, ends_at, created_at, host:profiles!portal_meetings_host_id_fkey(id, full_name, email, avatar_path, last_seen_at, department_id), members:portal_meeting_members(user_id)")
+      .select("id, title, agenda, starts_at, ends_at, created_at, host:profiles!portal_meetings_host_id_fkey(id, full_name, email, avatar_path, last_seen_at, department_id, function_id), members:portal_meeting_members(user_id)")
       .eq("status", "pending")
       .order("starts_at"),
     me.isOwner
       ? supabase
           .from("portal_account_requests")
           .select(
-            "id, full_name, email, gender, position_name, join_date, birth_place, birth_date, phone, note, created_at, department:portal_departments(name), requester:profiles!portal_account_requests_requested_by_fkey(id, full_name, email, avatar_path, last_seen_at)",
+            "id, full_name, email, gender, position_name, join_date, birth_place, birth_date, phone, note, created_at, department:portal_departments(name), function:portal_department_functions(name), requester:profiles!portal_account_requests_requested_by_fkey(id, full_name, email, avatar_path, last_seen_at)",
           )
           .eq("status", "pending")
           .order("created_at")
       : Promise.resolve({ data: null }),
   ]);
-  // A department head reviews only meetings hosted by members of their department (never their own).
+  // A head (manager) reviews only meetings hosted by members of their department (function), never their own.
   const meetings = (allMeetings ?? []).filter(
-    (m) => me.isOwner || (m.host && m.host.id !== me.id && m.host.department_id === me.headOf?.id),
+    (m) =>
+      me.isOwner ||
+      (m.host &&
+        m.host.id !== me.id &&
+        ((me.headOf && m.host.department_id === me.headOf.id) || (me.manages && m.host.function_id === me.manages.id))),
   );
+  const team = me.headOf ? me.headOf.name : me.manages ? `${me.manages.name} (${me.manages.departmentName})` : "";
   const accounts = accountRequests ?? [];
   const now = new Date().getTime(); // server component: rendered once per request
 
@@ -71,12 +76,12 @@ export default async function ApprovalsPage() {
     <div className="mx-auto max-w-5xl space-y-8">
       <LiveRefresh tables={["profile_change_requests", "portal_meetings", "portal_account_requests"]} />
       <AdminHeading
-        eyebrow={me.isOwner ? "Managing Director" : `Kepala departemen ${me.headOf?.name ?? ""}`}
+        eyebrow={me.isOwner ? "Managing Director" : me.headOf ? `Kepala departemen ${me.headOf.name}` : `Manager ${team}`}
         title="Persetujuan"
         description={
           me.isOwner
             ? "Pegawai tidak bisa mengganti data sendiri dan tidak bisa membuka ruang rapat tanpa izin. Kepala departemen ikut menyetujui untuk timnya; Anda bisa memproses semuanya, termasuk pengajuan pegawai baru dari departemen."
-            : `Perubahan profil dan pengajuan rapat dari anggota ${me.headOf?.name ?? "departemen Anda"}. Managing Director juga bisa memprosesnya.`
+            : `Perubahan profil dan pengajuan rapat dari anggota ${team || "tim Anda"}. Managing Director juga bisa memprosesnya.`
         }
       />
 
@@ -89,6 +94,7 @@ export default async function ApprovalsPage() {
               const reqName = req ? displayName(req) : "Akun dihapus";
               const rows: [string, string | null][] = [
                 ["Departemen", r.department?.name ?? "-"],
+                ["Fungsi", r.function?.name ?? null],
                 ["Jabatan", r.position_name],
                 ["Email", r.email],
                 ["Jenis kelamin", r.gender ? GENDER_LABELS[r.gender as keyof typeof GENDER_LABELS] ?? r.gender : null],

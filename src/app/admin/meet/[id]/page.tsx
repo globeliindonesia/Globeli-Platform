@@ -42,13 +42,15 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
       ? supabase.from("profiles").select("full_name, email").eq("id", meeting.reviewed_by).maybeSingle()
       : Promise.resolve({ data: null }),
     meeting.host_id
-      ? supabase.from("profiles").select("department_id").eq("id", meeting.host_id).maybeSingle()
+      ? supabase.from("profiles").select("department_id, function_id").eq("id", meeting.host_id).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
-  // The Managing Director reviews every request; a department head reviews those of their department's members.
+  // The Managing Director reviews every request; a head (manager) reviews those of their department's (function's) members.
   const canReview =
     staff.isOwner ||
-    (Boolean(staff.headOf) && meeting.host_id !== staff.id && host?.department_id === staff.headOf?.id);
+    (meeting.host_id !== staff.id &&
+      ((Boolean(staff.headOf) && host?.department_id === staff.headOf?.id) ||
+        (Boolean(staff.manages) && host?.function_id === staff.manages?.id)));
 
   const list = (members ?? []) as MemberRow[];
   const mine = list.find((m) => m.user_id === staff.id) ?? null;

@@ -31,6 +31,7 @@ type AccountFields = {
   employeeCode: string | null;
   positionId: string | null;
   departmentId: string | null;
+  functionId: string | null;
   permissions: Permission[] | null;
   joinDate: string | null;
   birthPlace: string | null;
@@ -48,6 +49,7 @@ function readAccount(fd: FormData): AccountFields | { error: string } {
   const positionId = text(fd, "position_id") || null;
   const access = text(fd, "access");
   const departmentId = text(fd, "department_id") || null;
+  const functionId = departmentId ? text(fd, "function_id") || null : null;
   const permissions = [...new Set(fd.getAll("permissions").map(String))];
   const joinDate = text(fd, "join_date") || null;
   const birthPlace = text(fd, "birth_place") || null;
@@ -64,6 +66,7 @@ function readAccount(fd: FormData): AccountFields | { error: string } {
   if (gender && !isGender(gender)) return { error: "Pilih jenis kelamin." };
   if (positionId && !UUID.test(positionId)) return { error: "Jabatan tidak valid." };
   if (departmentId && !UUID.test(departmentId)) return { error: "Departemen tidak valid." };
+  if (functionId && !UUID.test(functionId)) return { error: "Fungsi tidak valid." };
   if (access === "custom" && !permissions.every(isPermission)) return { error: "Izin tidak dikenal." };
   for (const d of [joinDate, birthDate]) if (d && !DATE.test(d)) return { error: "Tanggal tidak valid." };
   if (birthPlace && birthPlace.length > 80) return { error: "Tempat lahir maksimal 80 karakter." };
@@ -77,6 +80,7 @@ function readAccount(fd: FormData): AccountFields | { error: string } {
     employeeCode,
     positionId,
     departmentId,
+    functionId,
     permissions: access === "custom" ? (permissions as Permission[]) : null,
     joinDate,
     birthPlace,
@@ -123,6 +127,10 @@ export async function createAccount(_prev: FormState, fd: FormData): Promise<For
     if (!error?.message || !/^[a-z_]+$/.test(error.message)) console.error("portal_create_account failed", error?.message);
     return { error: portalError(error, "Gagal membuat akun. Coba lagi.") };
   }
+  if (fields.functionId) {
+    const { error: fnError } = await supabase.rpc("portal_set_function", { p_id: id, p_function: fields.functionId });
+    if (fnError) console.error("portal_set_function failed", fnError.message);
+  }
   revalidatePortal();
   redirect(`/admin/users/${id}?baru=1`);
 }
@@ -164,6 +172,11 @@ export async function saveAccount(_prev: FormState, fd: FormData): Promise<FormS
   } as Fns["portal_save_account"]["Args"];
   const { error } = await supabase.rpc("portal_save_account", args);
   if (error) return { error: portalError(error) };
+  const { error: fnError } = await supabase.rpc("portal_set_function", {
+    p_id: id,
+    p_function: director ? null : fields.functionId,
+  } as unknown as Fns["portal_set_function"]["Args"]);
+  if (fnError) return { error: portalError(fnError) };
   revalidatePortal();
   return { ok: true, message: "Tersimpan." };
 }

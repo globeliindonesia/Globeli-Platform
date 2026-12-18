@@ -8,9 +8,11 @@ import { PermissionChecklist, useToggleSet } from "../users/forms";
 import {
   cancelAccountRequest,
   deleteDepartment,
+  deleteFunction,
   requestAccount,
   reviewAccountRequest,
   saveDepartment,
+  saveFunction,
   type FormState,
 } from "./actions";
 
@@ -109,7 +111,89 @@ export function DeleteDepartmentButton({ id, name, members }: { id: string; name
   );
 }
 
-/** Department head: ask the Managing Director for a new member of their department. */
+export type FunctionData = { id: string; name: string; description: string; permissions: string[]; managerId: string | null };
+
+/** Managing Director: create or edit a function inside a department (name, tasks, manager, access of its members). */
+export function FunctionForm({
+  departmentId,
+  departmentName,
+  fn,
+  candidates,
+}: {
+  departmentId: string;
+  departmentName: string;
+  fn?: FunctionData;
+  candidates: HeadCandidate[];
+}) {
+  const [key, setKey] = useState(0);
+  const [perms, toggle] = useToggleSet(fn?.permissions ?? []);
+  const { state, pending, onSubmit } = useFormAction<FormState>(async (prev, fd) => {
+    const r = await saveFunction(prev, fd);
+    if (r.ok && !fn) setKey((k) => k + 1);
+    return r;
+  });
+  return (
+    <form key={key} onSubmit={onSubmit} className="space-y-5">
+      {fn ? <input type="hidden" name="id" value={fn.id} /> : <input type="hidden" name="department_id" value={departmentId} />}
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Nama fungsi">
+          <input name="name" defaultValue={fn?.name ?? ""} maxLength={60} className="input" placeholder="mis. Platform" required />
+        </Field>
+        <Field label="Manager" optional hint={`Manager otomatis masuk ke ${departmentName} dan fungsi ini.`}>
+          <select name="manager_id" defaultValue={fn?.managerId ?? ""} className="input">
+            <option value="">Belum ada manager</option>
+            {candidates.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.name}
+                {c.code ? ` (${c.code})` : ""}
+                {c.departmentName ? ` · ${c.departmentName}` : ""}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Tugas fungsi" optional className="sm:col-span-2">
+          <textarea name="description" defaultValue={fn?.description ?? ""} maxLength={300} rows={2} className="input" />
+        </Field>
+      </div>
+      <div>
+        <p className="label">Akses bisnis anggota fungsi ini</p>
+        <p className="hint mb-3">Menggantikan akses departemen untuk anggota fungsi ini (kecuali akun dengan akses khusus).</p>
+        <PermissionChecklist selected={perms} onToggle={toggle} />
+      </div>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" disabled={pending} className={fn ? "btn-primary" : "btn-accent"}>
+          {pending ? "Menyimpan…" : fn ? "Simpan fungsi" : "Tambah fungsi"}
+        </button>
+        <Feedback state={state} />
+      </div>
+    </form>
+  );
+}
+
+export function DeleteFunctionButton({ id, name, members }: { id: string; name: string; members: number }) {
+  const { state, pending, run } = useFormAction<FormState>(deleteFunction);
+  return (
+    <span className="inline-flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        disabled={pending}
+        onClick={() => {
+          const extra = members > 0 ? ` ${members} anggotanya kembali memakai akses departemen.` : "";
+          if (!confirm(`Hapus fungsi ${name}?${extra}`)) return;
+          const fd = new FormData();
+          fd.set("id", id);
+          run(fd);
+        }}
+        className="text-sm font-semibold text-red-600 hover:underline disabled:opacity-50"
+      >
+        {pending ? "Menghapus…" : "Hapus fungsi"}
+      </button>
+      <Feedback state={state} />
+    </span>
+  );
+}
+
+/** Department head or function manager: ask the Managing Director for a new member of their team. */
 export function RequestAccountForm({ domain, departmentName }: { domain: string | null; departmentName: string }) {
   const [key, setKey] = useState(0);
   const { state, pending, onSubmit } = useFormAction<FormState>(async (prev, fd) => {

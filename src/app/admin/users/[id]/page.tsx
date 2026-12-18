@@ -80,7 +80,12 @@ export default async function AccountDetailPage({ params, searchParams }: PagePr
             <p className="mt-0.5 text-sm text-silver-600">
               {account.position?.name ?? "Jabatan belum ditentukan"}
               {account.department_id && (
-                <span> · {departments.find((d) => d.id === account.department_id)?.name ?? "Departemen"}</span>
+                <span>
+                  {" "}
+                  · {departments.find((d) => d.id === account.department_id)?.name ?? "Departemen"}
+                  {account.function_id &&
+                    ` · ${departments.flatMap((d) => d.functions).find((f) => f.id === account.function_id)?.name ?? "Fungsi"}`}
+                </span>
               )}
               {account.employee_code && <span className="font-mono"> · {account.employee_code}</span>}
             </p>
