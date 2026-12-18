@@ -29,11 +29,14 @@ export function parseAttachments(value: unknown): Attachment[] {
 // Private bucket: every file is shown through a 1-hour signed URL, shared by every component on the page.
 
 const urls = new Map<string, { url: string; at: number }>();
+/** Paths the server would not sign (deleted, no access, network error): shown as "could not load" with a retry. */
+const failed = new Set<string>();
 const listeners = new Set<() => void>();
 let queue = new Set<string>();
 let timer: ReturnType<typeof setTimeout> | null = null;
 const inflight = new Set<string>();
 const TTL = 3600;
+const FAILED = "\u0000failed";
 
 function notify() {
   for (const l of listeners) l();
@@ -41,7 +44,7 @@ function notify() {
 
 function requestUrl(supabase: Supabase, path: string) {
   const cached = urls.get(path);
-  if ((cached && Date.now() - cached.at < (TTL - 300) * 1000) || inflight.has(path)) return;
+  if ((cached && Date.now() - cached.at < (TTL - 300) * 1000) || inflight.has(path) || failed.has(path)) return;
   queue.add(path);
   if (timer) return;
   timer = setTimeout(async () => {
@@ -51,8 +54,17 @@ function requestUrl(supabase: Supabase, path: string) {
     batch.forEach((p) => inflight.add(p));
     const { data } = await supabase.storage.from(PORTAL_MEDIA_BUCKET).createSignedUrls(batch, TTL);
     const now = Date.now();
-    for (const item of data ?? []) if (item.path && item.signedUrl) urls.set(item.path, { url: item.signedUrl, at: now });
-    batch.forEach((p) => inflight.delete(p));
+    const signed = new Set<string>();
+    for (const item of data ?? []) {
+      if (item.path && item.signedUrl) {
+        urls.set(item.path, { url: item.signedUrl, at: now });
+        signed.add(item.path);
+      }
+    }
+    for (const p of batch) {
+      inflight.delete(p);
+      if (!signed.has(p) && !urls.has(p)) failed.add(p);
+    }
     notify();
   }, 30);
 }
@@ -62,28 +74,52 @@ function subscribe(listener: () => void) {
   return () => listeners.delete(listener);
 }
 
-/** Signed URL of a portal-media path (null while loading). GIPHY attachments carry their own URL. */
-export function useMediaUrl(item: { path?: string; url?: string } | null | undefined): string | null {
+/** Forgets a path's URL (e.g. a local preview the browser can no longer read) and asks the server for a fresh one. */
+export function refreshMediaUrl(supabase: Supabase, path: string) {
+  urls.delete(path);
+  failed.delete(path);
+  notify();
+  requestUrl(supabase, path);
+}
+
+/** Signed URL of a portal-media path, whether it could not be signed, and a retry. GIPHY attachments carry their own URL. */
+export function useMediaState(item: { path?: string; url?: string } | null | undefined): {
+  url: string | null;
+  failed: boolean;
+  retry: () => void;
+} {
   const { supabase } = usePortal();
   const path = item?.path;
   useEffect(() => {
     if (path) requestUrl(supabase, path);
   }, [path, supabase]);
-  const signed = useSyncExternalStore(
+  const snapshot = useSyncExternalStore(
     subscribe,
-    () => (path ? (urls.get(path)?.url ?? null) : null),
+    () => (path ? (urls.get(path)?.url ?? (failed.has(path) ? FAILED : null)) : null),
     () => null,
   );
-  return item?.url ?? signed;
+  const retry = useCallback(() => {
+    if (path) refreshMediaUrl(supabase, path);
+  }, [path, supabase]);
+  if (item?.url) return { url: item.url, failed: false, retry };
+  return { url: snapshot === FAILED ? null : snapshot, failed: snapshot === FAILED, retry };
+}
+
+/** Signed URL of a portal-media path (null while loading). GIPHY attachments carry their own URL. */
+export function useMediaUrl(item: { path?: string; url?: string } | null | undefined): string | null {
+  return useMediaState(item).url;
 }
 
 /** Puts a freshly uploaded file's local preview in the cache so it shows without a round trip. */
 export function primeMediaUrl(path: string, url: string) {
   urls.set(path, { url, at: Date.now() - (TTL - 600) * 1000 });
+  failed.delete(path);
   notify();
 }
 
 // Upload --------------------------------------------------------------------------------------------------------
+
+type Prepared = { blob: Blob; mime: string; ext: string; w?: number; h?: number };
 
 function extension(name: string, mime: string) {
   const fromName = name.split(".").pop()?.toLowerCase() ?? "";
@@ -91,46 +127,94 @@ function extension(name: string, mime: string) {
   return mime.split("/")[1]?.replace(/[^a-z0-9]/g, "").slice(0, 8) || "bin";
 }
 
-async function imageSize(src: string): Promise<{ w: number; h: number; img: HTMLImageElement }> {
-  const img = new Image();
-  img.src = src;
-  await img.decode();
-  return { w: img.naturalWidth, h: img.naturalHeight, img };
+/**
+ * Size of an image as the browser shows it (EXIF rotation applied), or null when this browser can't read the file
+ * (e.g. HEIC outside Safari). Waits for `load` rather than `decode()`: a full decode of a 50 MP photo can fail on phones.
+ */
+function readImage(src: string): Promise<{ w: number; h: number; img: HTMLImageElement } | null> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve(img.naturalWidth && img.naturalHeight ? { w: img.naturalWidth, h: img.naturalHeight, img } : null);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
 }
 
-/** Large photos are scaled to 2048 px and saved as WebP; GIFs, videos and documents are uploaded as they are. */
-async function prepare(file: File): Promise<{ blob: Blob; mime: string; ext: string; w?: number; h?: number }> {
-  const mime = file.type || "application/octet-stream";
-  if (/^image\/(jpeg|png|webp|heic|heif)$/.test(mime)) {
-    const local = URL.createObjectURL(file);
+function canvasBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {
+  return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
+}
+
+/** Redraws a photo at most `maxSide` px on its long side as WebP (JPEG where the browser can't write WebP). */
+async function shrinkImage(file: File, maxSide: number): Promise<Prepared | null> {
+  const local = URL.createObjectURL(file);
+  let bitmap: ImageBitmap | null = null;
+  try {
+    const shown = await readImage(local);
+    if (!shown) return null;
+    let source: CanvasImageSource = shown.img;
+    let sw = shown.w;
+    let sh = shown.h;
     try {
-      const { w, h, img } = await imageSize(local);
-      const scale = Math.min(1, 2048 / Math.max(w, h));
-      if (scale === 1 && file.size < 1.5 * 1024 * 1024 && mime !== "image/heic" && mime !== "image/heif") {
-        return { blob: file, mime, ext: extension(file.name, mime), w, h };
+      // Decoding straight to the target size keeps memory low on phones.
+      const scale = Math.min(1, maxSide / Math.max(sw, sh));
+      bitmap = await createImageBitmap(file, {
+        resizeWidth: Math.max(1, Math.round(sw * scale)),
+        resizeQuality: "high",
+        imageOrientation: "from-image",
+      });
+      // Use it only if it is oriented like the <img> (some browsers ignore EXIF here).
+      if (bitmap.width >= bitmap.height === sw >= sh) {
+        source = bitmap;
+        sw = bitmap.width;
+        sh = bitmap.height;
       }
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.round(w * scale);
-      canvas.height = Math.round(h * scale);
-      canvas.getContext("2d")?.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/webp", 0.85));
-      if (blob) return { blob, mime: "image/webp", ext: "webp", w: canvas.width, h: canvas.height };
     } catch {
-      // Not decodable here (e.g. HEIC on some browsers): upload the original.
-    } finally {
-      URL.revokeObjectURL(local);
+      // No createImageBitmap with options here: draw the <img> instead.
     }
+    const scale = Math.min(1, maxSide / Math.max(sw, sh));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(sw * scale));
+    canvas.height = Math.max(1, Math.round(sh * scale));
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
+    const size = { w: canvas.width, h: canvas.height };
+    const webp = await canvasBlob(canvas, "image/webp", 0.85);
+    // Browsers without a WebP encoder silently return PNG: only keep a real WebP.
+    if (webp?.type === "image/webp") return { blob: webp, mime: "image/webp", ext: "webp", ...size };
+    const jpeg = await canvasBlob(canvas, "image/jpeg", 0.86);
+    return jpeg ? { blob: jpeg, mime: "image/jpeg", ext: "jpg", ...size } : null;
+  } catch {
+    return null;
+  } finally {
+    bitmap?.close();
+    URL.revokeObjectURL(local);
+  }
+}
+
+/**
+ * Photos larger than `maxSide` px or 1.5 MB are redrawn as WebP; small ones, GIFs, videos and documents go up as they
+ * are. Returns null for a photo this browser can't read.
+ */
+async function prepare(file: File, maxSide: number): Promise<Prepared | null> {
+  const mime = file.type || "application/octet-stream";
+  if (/^image\/(jpeg|png|webp|avif|heic|heif)$/.test(mime)) {
+    if (!/^image\/hei[cf]$/.test(mime) && file.size < 1.5 * 1024 * 1024) {
+      const local = URL.createObjectURL(file);
+      const shown = await readImage(local);
+      URL.revokeObjectURL(local);
+      if (shown && Math.max(shown.w, shown.h) <= maxSide) {
+        return { blob: file, mime, ext: extension(file.name, mime), w: shown.w, h: shown.h };
+      }
+    }
+    return shrinkImage(file, maxSide);
   }
   if (mime === "image/gif") {
     const local = URL.createObjectURL(file);
-    try {
-      const { w, h } = await imageSize(local);
-      return { blob: file, mime, ext: "gif", w, h };
-    } catch {
-      return { blob: file, mime, ext: "gif" };
-    } finally {
-      URL.revokeObjectURL(local);
-    }
+    const shown = await readImage(local);
+    URL.revokeObjectURL(local);
+    return { blob: file, mime, ext: "gif", ...(shown ? { w: shown.w, h: shown.h } : {}) };
   }
   return { blob: file, mime, ext: extension(file.name, mime) };
 }
@@ -141,15 +225,25 @@ export function kindOf(file: File): Attachment["kind"] {
   return "file";
 }
 
-/** Uploads to portal-media under `prefix` (feed/<me>/, stories/<me>/, chat/<conversation>/<me>/). */
+export const UNREADABLE_PHOTO = "Foto ini tidak bisa dibaca di perangkat ini. Pilih foto lain (JPG atau PNG).";
+
+/**
+ * Uploads to portal-media under `prefix` (feed/<me>/, stories/<me>/, chat/<conversation>/<me>/). `maxSide` caps the
+ * long side of photos (default 2048 px); with `imageRequired` a photo the browser can't read is refused instead of
+ * being uploaded as it is (stories must always show a picture).
+ */
 export async function uploadMedia(
   supabase: Supabase,
   prefix: string,
   file: File,
   kind: Attachment["kind"] = kindOf(file),
+  options: { maxSide?: number; imageRequired?: boolean } = {},
 ): Promise<Attachment> {
   if (file.size > MAX_UPLOAD_BYTES) throw new Error(`${file.name} lebih dari ${formatBytes(MAX_UPLOAD_BYTES)}.`);
-  const { blob, mime, ext, w, h } = await prepare(file);
+  const prepared = await prepare(file, options.maxSide ?? 2048);
+  if (!prepared && options.imageRequired) throw new Error(UNREADABLE_PHOTO);
+  const original = file.type || "application/octet-stream";
+  const { blob, mime, ext, w, h } = prepared ?? { blob: file, mime: original, ext: extension(file.name, original) };
   const path = `${prefix}${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}.${ext}`;
   const { error } = await supabase.storage
     .from(PORTAL_MEDIA_BUCKET)

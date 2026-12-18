@@ -9,7 +9,7 @@ import { STORY_BACKGROUNDS, STORY_SELECT, type Story } from "@/lib/portal/storie
 import { Avatar, PersonName } from "./avatar";
 import { QUICK_REACTIONS } from "./emoji";
 import { ICamera, IEye, IImage, IMute, IPause, IPlay, IPlus, ISend, ITrash, IType, IVolume, IX } from "./icons";
-import { removeMedia, uploadMedia, useMediaUrl } from "./media";
+import { removeMedia, UNREADABLE_PHOTO, uploadMedia, useMediaState } from "./media";
 import { Modal } from "./modal";
 import { usePortal } from "./portal-context";
 import { TimeAgo } from "./time";
@@ -161,16 +161,21 @@ function StoryMedia({
   story,
   paused,
   muted,
+  onReady,
   onDuration,
   onEnded,
 }: {
   story: Story;
   paused: boolean;
   muted: boolean;
+  /** Called with the story id once the photo / video can be shown: the progress bar waits for it. */
+  onReady: (id: string) => void;
   onDuration: (ms: number) => void;
   onEnded: () => void;
 }) {
-  const src = useMediaUrl(story.media_path ? { path: story.media_path } : null);
+  const { url: src, failed: unsigned, retry } = useMediaState(story.media_path ? { path: story.media_path } : null);
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const [broken, setBroken] = useState<string | null>(null);
   const video = useRef<HTMLVideoElement>(null);
   useEffect(() => {
     const v = video.current;
@@ -186,20 +191,78 @@ function StoryMedia({
       </div>
     );
   }
-  if (!src) return <span className="m-auto h-10 w-10 animate-spin rounded-full border-2 border-white/30 border-t-white" />;
-  return story.media_kind === "video" ? (
-    <video
-      ref={video}
-      src={src}
-      muted={muted}
-      playsInline
-      autoPlay
-      onLoadedMetadata={(e) => onDuration(Math.min(60000, (e.currentTarget.duration || 6) * 1000))}
-      onEnded={onEnded}
-      className="h-full w-full object-contain"
-    />
-  ) : (
-    <img src={src} alt={story.caption ?? "Story"} className="h-full w-full object-contain" />
+
+  const ready = src !== null && loaded === src;
+  const failed = unsigned || (src !== null && broken === src);
+  const onLoad = () => {
+    if (!src) return;
+    setLoaded(src);
+    onReady(story.id);
+  };
+  const onError = () => {
+    if (!src) return;
+    // The local copy from the upload is gone: load the stored file instead.
+    if (src.startsWith("blob:")) return retry();
+    setBroken(src);
+  };
+
+  if (failed) {
+    return (
+      <div className="relative z-10 m-auto flex max-w-[260px] flex-col items-center gap-3 px-6 text-center text-white">
+        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-white/10">
+          <IImage className="h-6 w-6 text-white/70" />
+        </span>
+        <p className="text-sm font-semibold">{story.media_kind === "video" ? "Video" : "Foto"} tidak bisa dimuat</p>
+        <p className="text-xs text-white/60">Periksa koneksi Anda lalu coba lagi.</p>
+        <button
+          type="button"
+          onClick={() => {
+            setBroken(null);
+            retry();
+          }}
+          className="rounded-full bg-white/15 px-4 py-2 text-sm font-semibold hover:bg-white/25"
+        >
+          Coba lagi
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {src &&
+        (story.media_kind === "video" ? (
+          <video
+            key={src}
+            ref={video}
+            src={src}
+            muted={muted}
+            playsInline
+            autoPlay
+            onLoadedData={onLoad}
+            onError={onError}
+            onLoadedMetadata={(e) => onDuration(Math.min(60000, (e.currentTarget.duration || 6) * 1000))}
+            onEnded={onEnded}
+            className={`h-full w-full object-contain transition-opacity ${ready ? "" : "opacity-0"}`}
+          />
+        ) : (
+          <img
+            key={src}
+            src={src}
+            alt={story.caption ?? "Story"}
+            onLoad={onLoad}
+            onError={onError}
+            className={`h-full w-full object-contain transition-opacity ${ready ? "" : "opacity-0"}`}
+          />
+        ))}
+      {!ready && (
+        <span
+          role="status"
+          aria-label="Memuat story"
+          className="absolute top-1/2 left-1/2 -mt-5 -ml-5 h-10 w-10 animate-spin rounded-full border-2 border-white/30 border-t-white"
+        />
+      )}
+    </>
   );
 }
 
@@ -228,11 +291,14 @@ function StoryViewer({
   const [toast, setToast] = useState<string | null>(null);
   const [viewers, setViewers] = useState<{ viewer_id: string; reaction: string | null; viewed_at: string }[] | null>(null);
   const [showViewers, setShowViewers] = useState(false);
+  const [readyId, setReadyId] = useState<string | null>(null);
   const group = groups[pos.group];
   const story = group?.stories[pos.story];
   const author = person(group?.authorId);
   const isMine = group?.authorId === me.id;
-  const paused = held || typing || showViewers;
+  // A photo / video story only starts counting down once it is on screen (slow networks, large files).
+  const ready = !story?.media_path || readyId === story.id;
+  const paused = held || typing || showViewers || !ready;
 
   const elapsed = useRef(0);
   const next = useCallback(() => {
@@ -395,7 +461,15 @@ function StoryViewer({
 
         {/* media + tap zones */}
         <div className="relative flex min-h-0 flex-1 items-center justify-center">
-          <StoryMedia key={story.id} story={story} paused={paused} muted={muted} onDuration={setDuration} onEnded={next} />
+          <StoryMedia
+            key={story.id}
+            story={story}
+            paused={paused}
+            muted={muted}
+            onReady={setReadyId}
+            onDuration={setDuration}
+            onEnded={next}
+          />
           <button
             type="button"
             aria-label="Sebelumnya"
@@ -545,7 +619,8 @@ function StoryCreator({ open, onClose, onCreated }: { open: boolean; onClose: ()
       if (mode === "media") {
         if (!file) throw new Error("Pilih foto atau video dulu.");
         const kind = file.type.startsWith("video/") ? "video" : "image";
-        const a = await uploadMedia(supabase, `stories/${me.id}/`, file, kind);
+        // Stories fill a phone screen: 1920 px on the long side is plenty and keeps them quick to open.
+        const a = await uploadMedia(supabase, `stories/${me.id}/`, file, kind, { maxSide: 1920, imageRequired: kind === "image" });
         media = { path: a.path!, kind };
       } else if (!caption.trim()) {
         throw new Error("Tulis sesuatu dulu.");
@@ -557,7 +632,10 @@ function StoryCreator({ open, onClose, onCreated }: { open: boolean; onClose: ()
         caption: caption.trim() || null,
         background,
       });
-      if (err) throw new Error("Story gagal dibagikan.");
+      if (err) {
+        if (media) void removeMedia(supabase, [{ kind: media.kind, path: media.path }]);
+        throw new Error("Story gagal dibagikan.");
+      }
       reset();
       onCreated();
     } catch (e) {
@@ -599,7 +677,7 @@ function StoryCreator({ open, onClose, onCreated }: { open: boolean; onClose: ()
             {preview && file?.type.startsWith("video/") ? (
               <video src={preview} className="h-full w-full object-cover" autoPlay muted loop playsInline />
             ) : preview ? (
-              <img src={preview} alt="Pratinjau" className="h-full w-full object-cover" />
+              <img src={preview} alt="Pratinjau" onError={() => setError(UNREADABLE_PHOTO)} className="h-full w-full object-cover" />
             ) : (
               <span className="flex flex-col items-center gap-3 text-white/80">
                 <span className="flex h-16 w-16 items-center justify-center rounded-full bg-white/10">

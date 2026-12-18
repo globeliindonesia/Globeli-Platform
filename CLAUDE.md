@@ -301,6 +301,10 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 - **Files**: public bucket `portal-avatars` (`<uid>/…`), private bucket `portal-media` (50 MB a file): `feed/<uid>/`,
   `stories/<uid>/`, `chat/<conversation>/<uid>/`, shown through 1-hour signed URLs (`useMediaUrl`). Attachments are JSON
   `[{kind: image|video|file|gif, path | url, name, size, mime, w, h}]`; `url` only for GIPHY GIFs (checked in SQL).
+  `uploadMedia()` (`components/portal/media.tsx`) redraws photos in the browser (EXIF rotation kept, long side ≤ 2048 px,
+  stories 1920 px, WebP or JPEG); stories refuse a photo the browser can't read (e.g. HEIC outside Safari).
+  `useMediaState()` gives the signed URL plus `failed` / `retry`: show an error with "Coba lagi", never an endless spinner.
+  The story viewer starts its countdown only once the photo / video has loaded.
 - **Realtime**: every portal table the UI shows is in `supabase_realtime` (posts, comments, reactions, poll votes, views,
   stories, messages, members, notifications, profiles, change requests). Name `postgres_changes` channels with
   `channelTopic()` (supabase-js reuses a channel with the same topic and a closing one rejects new listeners). Shared
