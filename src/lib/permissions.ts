@@ -43,11 +43,17 @@ export const PERMISSIONS = [
     label: "Pengaturan situs",
     description: "Kontak, sosial media, instruksi pembayaran.",
   },
+  {
+    key: "attendance",
+    group: "SDM",
+    label: "Absensi & jadwal semua departemen",
+    description: "Melihat jadwal kerja, absensi dan izin pegawai di semua departemen (tanpa rekaman).",
+  },
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number]["key"];
 export const PERMISSION_KEYS: readonly Permission[] = PERMISSIONS.map((p) => p.key);
-export const PERMISSION_GROUPS = ["Operasional", "Pelanggan", "Website"] as const;
+export const PERMISSION_GROUPS = ["Operasional", "Pelanggan", "Website", "SDM"] as const;
 
 export function isPermission(value: string): value is Permission {
   return (PERMISSION_KEYS as readonly string[]).includes(value);

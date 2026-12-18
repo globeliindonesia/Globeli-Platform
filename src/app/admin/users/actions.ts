@@ -196,11 +196,11 @@ export async function saveAccount(_prev: FormState, fd: FormData): Promise<FormS
   const supabase = await createClient();
   const { data: target } = await supabase
     .from("profiles")
-    .select("rank")
+    .select("rank, department_id")
     .eq("id", id)
     .maybeSingle();
   if (!target) return { error: "Akun tidak ditemukan." };
-  // The Executive Lead has every permission and leads the company outside any department.
+  // The Executive Lead has every permission; their department (Business) is set by heading it on the departments page.
   const director = target.rank === "founder";
   const domainError = await checkDomain(fields.email, director);
   if (domainError) return { error: domainError };
@@ -213,7 +213,7 @@ export async function saveAccount(_prev: FormState, fd: FormData): Promise<FormS
     p_full_name: fields.fullName,
     p_employee_code: fields.employeeCode,
     p_position_id: position.id,
-    p_department_id: director ? null : fields.departmentId,
+    p_department_id: director ? target.department_id : fields.departmentId,
     p_permissions_override: director ? null : fields.permissions,
     p_join_date: fields.joinDate,
     p_birth_place: fields.birthPlace,

@@ -20,6 +20,7 @@ import {
   DeleteFunctionButton,
   DepartmentForm,
   FunctionForm,
+  MemberAccessForm,
   RequestAccountForm,
   type HeadCandidate,
 } from "./forms";
@@ -84,6 +85,7 @@ export default async function DepartmentsPage() {
       );
     }
     const members = all.filter((p) => (fn ? p.function_id === fn.id : p.department_id === dept.id) && p.id !== me.id);
+    const memberFn = (id: string | null) => (id ? dept.functions.find((f) => f.id === id) ?? null : null);
     const team = fn ? `${fn.name} (${dept.name})` : dept.name;
     const host = h.get("x-forwarded-host") ?? h.get("host") ?? "";
     const loginUrl = `${h.get("x-forwarded-proto") ?? "https"}://${host}/companyportal`;
@@ -94,7 +96,7 @@ export default async function DepartmentsPage() {
         <AdminHeading
           eyebrow={fn ? `Manager ${fn.name} · ${dept.name}` : `Kepala departemen ${dept.name}`}
           title={fn ? `Fungsi ${fn.name}` : `Departemen ${dept.name}`}
-          description={`Pimpin tim ${team}: lihat anggota, bantu reset password atau nonaktifkan akun, dan ajukan pegawai baru. Akses bisnis diatur oleh Executive Lead.`}
+          description={`Pimpin tim ${team}: atur akses kerja anggota, bantu reset password atau nonaktifkan akun, dan ajukan pegawai baru. Akses tim diatur oleh Executive Lead; Anda bisa membagikan akses yang Anda miliki ke anggota.`}
         />
 
         <Panel title={fn ? "Tugas & akses fungsi" : "Tugas & akses departemen"}>
@@ -115,7 +117,7 @@ export default async function DepartmentsPage() {
           )}
         </Panel>
 
-        <Panel title={`Anggota (${members.length})`} description="Data pegawai diubah oleh Executive Lead. Anda bisa melihat password awal, mengatur ulang password dan menonaktifkan akun.">
+        <Panel title={`Anggota (${members.length})`} description="Data pegawai diubah oleh Executive Lead. Anda bisa mengatur akses kerja, melihat password awal, mengatur ulang password dan menonaktifkan akun.">
           {members.length === 0 ? (
             <p className="text-sm text-silver-600">Belum ada anggota. Ajukan pegawai baru di bawah.</p>
           ) : (
@@ -148,6 +150,18 @@ export default async function DepartmentsPage() {
                         <IChevronRight className="h-4 w-4 text-silver-400 transition group-open:rotate-90" />
                       </summary>
                       <div className="mt-4 grid gap-4 pl-0 sm:pl-12 lg:grid-cols-[2fr_1fr]">
+                        <div className="rounded-2xl bg-white p-4 ring-1 ring-silver-200 lg:col-span-2">
+                          <p className="mb-1 font-semibold text-ink-900">Akses kerja</p>
+                          <p className="mb-3 text-xs text-silver-600">Tentukan menu kerja yang bisa dibuka {name}. Anda hanya bisa memberi akses yang Anda miliki.</p>
+                          <MemberAccessForm
+                            id={p.id}
+                            name={name}
+                            custom={p.permissions_override}
+                            teamLabel={memberFn(p.function_id) ? `fungsi ${memberFn(p.function_id)!.name}` : `departemen ${dept.name}`}
+                            teamPermissions={memberFn(p.function_id)?.permissions ?? dept.permissions}
+                            mine={me.permissions}
+                          />
+                        </div>
                         <PasswordPanel account={p} hasAssigned={Boolean(st?.has_assigned_password)} isSelf={false} loginUrl={loginUrl} />
                         <div className="space-y-2">
                           <p className="text-sm text-silver-600">
@@ -202,9 +216,15 @@ export default async function DepartmentsPage() {
   // Executive Lead ------------------------------------------------------------------------------------------------
   const active = all.filter((p) => p.is_active);
   const deptName = new Map(departments.map((d) => [d.id, d.name]));
-  const candidates: HeadCandidate[] = active
-    .filter((p) => p.rank !== "founder")
-    .map((p) => ({ id: p.id, name: displayName(p), code: p.employee_code, departmentName: p.department_id ? deptName.get(p.department_id) ?? null : null }));
+  const toCandidate = (p: (typeof all)[number]): HeadCandidate => ({
+    id: p.id,
+    name: p.rank === "founder" ? `${displayName(p)} (Executive Lead)` : displayName(p),
+    code: p.employee_code,
+    departmentName: p.department_id ? deptName.get(p.department_id) ?? null : null,
+  });
+  // Function managers are staff; a department (e.g. Business) can also be headed by the Executive Lead.
+  const candidates: HeadCandidate[] = active.filter((p) => p.rank !== "founder").map(toCandidate);
+  const headCandidates: HeadCandidate[] = [...active.filter((p) => p.rank === "founder").map(toCandidate), ...candidates];
   const unassigned = all.filter((p) => !p.department_id && p.rank !== "founder");
   const pendingRequests = reqs.filter((r) => r.status === "pending");
 
@@ -214,7 +234,7 @@ export default async function DepartmentsPage() {
       <AdminHeading
         eyebrow="Khusus Executive Lead"
         title="Departemen & akses"
-        description="Buat departemen, pilih kepalanya dan tentukan akses bisnis anggotanya. Departemen bisa dibagi menjadi beberapa fungsi, masing-masing dengan manager dan akses sendiri (mis. IT: Platform dan Software). Kepala departemen dan manager memimpin timnya (menyetujui perubahan profil dan rapat, reset password, nonaktifkan akun) dan mengajukan pegawai baru, yang baru dibuat setelah Anda setujui."
+        description="Buat departemen, pilih kepalanya (Anda sendiri memimpin Business) dan tentukan akses bisnis anggotanya. Departemen bisa dibagi menjadi beberapa fungsi, masing-masing dengan manager dan akses sendiri (mis. IT: Platform dan Software). Kepala departemen dan manager memimpin timnya (menyetujui perubahan profil dan rapat, reset password, nonaktifkan akun) dan mengajukan pegawai baru, yang baru dibuat setelah Anda setujui."
       />
       <StaffTabs active="/admin/departments" />
 
@@ -346,7 +366,7 @@ export default async function DepartmentsPage() {
                 <div className="space-y-4 px-6 pb-6">
                   <DepartmentForm
                     department={{ id: d.id, name: d.name, description: d.description, permissions: d.permissions, headId: d.headId }}
-                    candidates={candidates}
+                    candidates={headCandidates}
                   />
                   <DeleteDepartmentButton id={d.id} name={d.name} members={members.length} />
                 </div>
@@ -374,7 +394,7 @@ export default async function DepartmentsPage() {
       )}
 
       <Panel title="Departemen baru" description="Kepala departemen otomatis pindah ke departemen ini.">
-        <DepartmentForm candidates={candidates} />
+        <DepartmentForm candidates={headCandidates} />
       </Panel>
 
       {reqs.some((r) => r.status !== "pending") && (

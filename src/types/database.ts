@@ -3100,6 +3100,10 @@ export type Database = {
         Args: { p_function: string; p_id: string }
         Returns: undefined
       }
+      portal_set_member_access: {
+        Args: { p_id: string; p_permissions: string[] | null }
+        Returns: undefined
+      }
       portal_set_group_admin: {
         Args: { p_admin: boolean; p_conversation: string; p_user: string }
         Returns: undefined

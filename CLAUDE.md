@@ -264,9 +264,15 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   Executive Lead creates them, picks the head (e.g. Marketing Director) and sets the business access of all
   members. A department can be split into **functions** (`portal_department_functions`: name, description,
   `manager_id`, `permissions`; `profiles.function_id`, kept inside the member's department by a trigger), e.g. IT has
-  no head but two functions, Platform (Platform Manager) and Software (Software Manager). A member's access =
+  no head but two functions, Platform (Platform Manager) and Software (Software Manager). The Executive Lead heads
+  the **Business** department themselves (functions HR → HR Manager and Finance → Finance Manager; since 2026-12-18
+  `portal_save_department` accepts the rank-founder account as head). A member's access =
   `permissions_override` (custom list set by the Executive Lead), else their function's, else their department's
-  (`staff_roles` is legacy, unused). A **function manager** (`private.managed_function()`) leads the members of their
+  (`staff_roles` is legacy, unused). A head or function manager sets their own members' access
+  (`portal_set_member_access(id, perms | null)`, departments page → member → "Akses kerja"): null = follow the
+  team, otherwise a custom list that must be a subset of the leader's own permissions; a custom list the Executive Lead
+  gave with more than the leader holds is locked for them (`access_locked`). The member gets an `access_changed`
+  notification. A **function manager** (`private.managed_function()`) leads the members of their
   function exactly like a head leads a department; `private.is_head()` is true for both. A **department head** (`private.headed_department()`,
   `private.leads(target)` (head of target's department or manager of target's function), `private.can_lead(target)` =
   Executive Lead or leads) has no
@@ -276,12 +282,13 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   (approve = account created in that department with a generated password; notifications `account_request` /
   `account_reviewed`). Approval notifications go to `private.reviewers_of(user)` (Executive Lead + the user's head).
   Every active account is a portal member (feed, chat, directory) even without business access.
-- **Job titles** (`positions`): only the presets (`is_preset`: Executive Lead, Marketing Director, Platform Manager,
-  Software Manager; managed under Akun & akses → Jabatan) are offered as choices. Any other account gets a title
+- **Job titles** (`positions`): only the presets (`is_preset`: Executive Lead, HR Manager, Finance Manager, Marketing
+  Director, Platform Manager, Software Manager; managed under Akun & akses → Jabatan) are offered as choices. Any other account gets a title
   typed by hand ("Tulis jabatan sendiri…" in the account form, free text in a head's staff request): stored as a
   non-preset `positions` row (reused by name) and deleted by the `position_cleanup` trigger when nobody holds it.
   "Executive Lead" is only for the rank-founder account. Permission keys: `requests`, `requests.delete`,
-  `inbox`, `customers.view`, `customers.manage`, `loyalty`, `content`, `products`, `media`, `settings`, defined twice
+  `inbox`, `customers.view`, `customers.manage`, `loyalty`, `content`, `products`, `media`, `settings`, `attendance`
+  (company-wide schedules / attendance / leave, e.g. HR; never recordings), defined twice
   and kept in sync: `private.all_permissions()` (SQL) and `src/lib/permissions.ts`. SQL checks: `private.staff_can('<perm>')`,
   `private.is_staff()`, `private.is_owner()`. App checks: `requirePermission()`, `requireOwner()`, `requireLeader()`,
   `can()` (menu permission `"leader"` = Executive Lead or head).

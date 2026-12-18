@@ -78,13 +78,24 @@ function suggestEmailName(name: string): string {
   return base.slice(0, 30).replace(/[._]+$/, "");
 }
 
-export function PermissionChecklist({ selected, onToggle }: { selected: Set<string>; onToggle: (key: string) => void }) {
+/** Business permissions as checkboxes; `only` limits the list (a head may hand out only what they hold). */
+export function PermissionChecklist({
+  selected,
+  onToggle,
+  only,
+}: {
+  selected: Set<string>;
+  onToggle: (key: string) => void;
+  only?: readonly string[];
+}) {
+  const list = only ? PERMISSIONS.filter((p) => only.includes(p.key)) : PERMISSIONS;
+  const groups = PERMISSION_GROUPS.filter((g) => list.some((p) => p.group === g));
   return (
-    <div className="grid gap-4 md:grid-cols-3">
-      {PERMISSION_GROUPS.map((group) => (
+    <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+      {groups.map((group) => (
         <fieldset key={group} className="space-y-2">
           <legend className="mb-1 text-[11px] font-semibold uppercase tracking-[0.18em] text-silver-500">{group}</legend>
-          {PERMISSIONS.filter((p) => p.group === group).map((p) => {
+          {list.filter((p) => p.group === group).map((p) => {
             const on = selected.has(p.key);
             return (
               <label

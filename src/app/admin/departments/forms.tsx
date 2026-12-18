@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Feedback, Field, useFormAction } from "@/components/portal/form-ui";
-import { ICheck, IX } from "@/components/portal/icons";
+import { ICheck, ILock, IX } from "@/components/portal/icons";
+import { PERMISSIONS } from "@/lib/permissions";
 import { PermissionChecklist, useToggleSet } from "../users/forms";
 import {
   cancelAccountRequest,
@@ -13,6 +14,7 @@ import {
   reviewAccountRequest,
   saveDepartment,
   saveFunction,
+  setMemberAccess,
   type FormState,
 } from "./actions";
 
@@ -320,5 +322,82 @@ export function ReviewAccountForm({ id, name }: { id: string; name: string }) {
         <Feedback state={state} />
       </div>
     </div>
+  );
+}
+
+const PERMISSION_LABEL = new Map<string, string>(PERMISSIONS.map((p) => [p.key, p.label]));
+
+/**
+ * Department head / function manager: what one member may open. "Ikuti akses tim" = the function's or department's
+ * access (set by the Executive Lead); "Atur sendiri" = a custom list taken from the leader's own permissions.
+ */
+export function MemberAccessForm({
+  id,
+  name,
+  custom,
+  teamLabel,
+  teamPermissions,
+  mine,
+}: {
+  id: string;
+  name: string;
+  custom: string[] | null;
+  teamLabel: string;
+  teamPermissions: string[];
+  mine: readonly string[];
+}) {
+  const locked = custom !== null && !custom.every((p) => mine.includes(p));
+  const [mode, setMode] = useState<"team" | "custom">(custom ? "custom" : "team");
+  const [perms, toggle] = useToggleSet(custom ?? teamPermissions.filter((p) => mine.includes(p)));
+  const { state, pending, onSubmit } = useFormAction<FormState>(setMemberAccess);
+
+  if (locked) {
+    return (
+      <div className="flex items-start gap-3 rounded-2xl bg-silver-50 p-4 text-sm text-ink-800 ring-1 ring-silver-200">
+        <ILock className="mt-0.5 h-4 w-4 shrink-0 text-silver-500" />
+        <p>
+          Akses {name} diatur khusus oleh Executive Lead:{" "}
+          <span className="font-semibold">{custom.map((p) => PERMISSION_LABEL.get(p) ?? p).join(", ") || "tanpa akses bisnis"}</span>.
+        </p>
+      </div>
+    );
+  }
+  return (
+    <form onSubmit={onSubmit} className="space-y-4">
+      <input type="hidden" name="id" value={id} />
+      <div className="grid gap-2 sm:grid-cols-2">
+        {(
+          [
+            ["team", `Ikuti akses ${teamLabel}`, teamPermissions.length ? teamPermissions.map((p) => PERMISSION_LABEL.get(p) ?? p).join(", ") : "Tanpa akses bisnis"],
+            ["custom", "Atur sendiri", "Pilih dari akses yang Anda miliki."],
+          ] as const
+        ).map(([value, label, hint]) => (
+          <label
+            key={value}
+            className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 transition ${
+              mode === value ? "border-ink-900 bg-white shadow-sm" : "border-silver-200 bg-silver-50 hover:border-silver-400"
+            }`}
+          >
+            <input type="radio" name="mode" value={value} checked={mode === value} onChange={() => setMode(value)} className="mt-0.5 size-4 accent-brand-600" />
+            <span>
+              <span className="block text-sm font-semibold text-ink-900">{label}</span>
+              <span className="block text-xs leading-relaxed text-silver-600">{hint}</span>
+            </span>
+          </label>
+        ))}
+      </div>
+      {mode === "custom" &&
+        (mine.length === 0 ? (
+          <p className="text-sm text-silver-600">Anda belum punya akses bisnis untuk dibagikan. Minta Executive Lead mengatur akses tim.</p>
+        ) : (
+          <PermissionChecklist selected={perms} onToggle={toggle} only={mine} />
+        ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" disabled={pending} className="btn-primary">
+          {pending ? "Menyimpan…" : "Simpan akses"}
+        </button>
+        <Feedback state={state} />
+      </div>
+    </form>
   );
 }

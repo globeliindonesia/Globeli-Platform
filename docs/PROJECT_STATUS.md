@@ -300,6 +300,10 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
 ## 4. What is built
 
 ### v0.5 (2026-12-18): Departments, Executive Lead
+- [x] **Business** department headed by the Executive Lead, functions **HR** (HR Manager, default access
+      `attendance`) and **Finance** (Finance Manager, default access `requests` + `loyalty`); managers not appointed
+      yet. New permission `attendance`. Heads and function managers set their members' access (subset of their own)
+      on the departments page (migration `20261218190000_portal_business_department.sql`)
 - [x] Top title renamed "Executive Lead" (was "Managing Director"); job title choices are only the presets Executive
       Lead, Marketing Director, Platform Manager, Software Manager; every other account's title is typed by hand
       (migration `20261218170000_portal_position_presets.sql`, `positions.is_preset`, cleanup trigger; the old titles

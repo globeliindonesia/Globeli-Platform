@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/portal/avatar";
 import { useBadges } from "@/components/portal/badges";
-import { IAt, IAward, IBell, ICalendar, ICheck, IChat, IList, IMegaphone, IPen, IShield, ITag, IUserPlus, IVideo, IX } from "@/components/portal/icons";
+import { IAt, IAward, IBell, ICalendar, ICheck, IChat, IKey, IList, IMegaphone, IPen, IShield, ITag, IUserPlus, IVideo, IX } from "@/components/portal/icons";
 import { usePortal } from "@/components/portal/portal-context";
 import { NOTIFICATION_PAGE, channelTopic, dayKey } from "@/lib/portal/shared";
 import { isKudosBadge, KUDOS_BADGES } from "@/lib/portal/social";
@@ -20,6 +20,7 @@ type Data = {
   title?: string;
   name?: string;
   department?: string;
+  permissions?: string[] | null;
 };
 type Filter = "all" | "unread" | "mentions";
 
@@ -87,6 +88,12 @@ function describe(n: PortalNotification): { text: string; icon: ReactNode; tone:
       return d.approved
         ? { text: `menyetujui pegawai baru ${d.name ?? ""}. Akunnya sudah dibuat`, icon: <ICheck className="h-3 w-3" />, tone: "bg-emerald-500" }
         : { text: `menolak pengajuan pegawai baru ${d.name ?? ""}${d.note ? `: ${d.note}` : ""}`, icon: <IShield className="h-3 w-3" />, tone: "bg-red-500" };
+    case "access_changed":
+      return {
+        text: d.permissions ? "mengatur akses kerja Anda. Lihat di Profil saya" : "mengembalikan akses Anda ke akses tim. Lihat di Profil saya",
+        icon: <IKey className="h-3 w-3" />,
+        tone: "bg-ink-800",
+      };
     default:
       return { text: "mengirim notifikasi", icon: <IBell className="h-3 w-3" />, tone: "bg-ink-800" };
   }
@@ -98,7 +105,7 @@ function linkOf(n: PortalNotification): string {
   if (n.kind === "story_reaction") return "/admin";
   if (n.kind === "profile_request" || n.kind === "account_request") return "/admin/approvals";
   if (n.kind === "account_reviewed") return "/admin/departments";
-  if (n.kind === "profile_reviewed") return "/admin/profile";
+  if (n.kind === "profile_reviewed" || n.kind === "access_changed") return "/admin/profile";
   if (n.meeting_id) return n.kind === "meeting_started" ? `/admin/meet/${n.meeting_id}/room` : `/admin/meet/${n.meeting_id}`;
   return "/admin";
 }

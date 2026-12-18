@@ -187,3 +187,29 @@ export async function reviewAccountRequest(_prev: FormState, fd: FormData): Prom
       }
     : { ok: true, message: "Pengajuan ditolak." };
 }
+
+/**
+ * A head (or function manager) sets what one of their members may open: "team" = follow the function's /
+ * department's access, otherwise a custom list. Leaders can only hand out permissions they hold themselves
+ * (checked again in portal_set_member_access); the Executive Lead can hand out anything.
+ */
+export async function setMemberAccess(_prev: FormState, fd: FormData): Promise<FormState> {
+  const me = await requireLeader();
+  const id = text(fd, "id");
+  const mode = text(fd, "mode");
+  const permissions = [...new Set(fd.getAll("permissions").map(String))];
+  if (!UUID.test(id) || id === me.id) return { error: "Akun tidak valid." };
+  if (mode !== "team" && mode !== "custom") return { error: "Pilih jenis akses." };
+  if (!permissions.every(isPermission)) return { error: "Izin tidak dikenal." };
+  if (!me.isOwner && !permissions.every((p) => (me.permissions as readonly string[]).includes(p))) {
+    return { error: "Anda hanya bisa memberi akses yang Anda miliki sendiri." };
+  }
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("portal_set_member_access", {
+    p_id: id,
+    p_permissions: mode === "team" ? null : permissions,
+  } as unknown as Fns["portal_set_member_access"]["Args"]);
+  if (error) return { error: portalError(error) };
+  touched();
+  return { ok: true, message: mode === "team" ? "Akses kembali mengikuti tim." : "Akses disimpan." };
+}

@@ -177,7 +177,7 @@ const ERRORS: Record<string, string> = {
   invalid_name: "Nama departemen 2–60 karakter.",
   invalid_description: "Deskripsi maksimal 300 karakter.",
   department_taken: "Nama departemen itu sudah ada.",
-  invalid_head: "Kepala departemen harus akun aktif selain Executive Lead.",
+  invalid_head: "Kepala departemen harus akun yang aktif.",
   head_taken: "Orang ini sudah memimpin departemen lain.",
   invalid_department: "Departemen tidak ditemukan.",
   invalid_position: "Nama jabatan 2–60 karakter.",
@@ -186,6 +186,8 @@ const ERRORS: Record<string, string> = {
   function_taken: "Nama fungsi itu sudah ada di departemen ini.",
   invalid_manager: "Manager harus akun aktif selain Executive Lead.",
   manager_taken: "Orang ini sudah menjadi manager fungsi lain.",
+  permission_not_yours: "Anda hanya bisa memberi akses yang Anda miliki sendiri.",
+  access_locked: "Akses orang ini diatur khusus oleh Executive Lead.",
 };
 
 /** Indonesian message for a portal RPC / policy error. */
