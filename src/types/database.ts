@@ -23,7 +23,6 @@ export type Database = {
           staff_email_domain: string | null
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
@@ -48,7 +47,6 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -86,7 +84,6 @@ export type Database = {
           recipient_name: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           address: string
           address_line2?: string | null
@@ -146,7 +143,6 @@ export type Database = {
           password_hash: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id: string
@@ -185,7 +181,6 @@ export type Database = {
           updated_at: string
           verified_at: string | null
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id: string
@@ -232,7 +227,6 @@ export type Database = {
           signup_provider: string | null
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           bio?: string | null
@@ -282,7 +276,6 @@ export type Database = {
           status: "pending" | "approved" | "rejected"
           verified_at: string | null
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id: string
@@ -331,7 +324,6 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
-        ComputedFields: never
         Insert: {
           contact: string
           contact_channel: "email" | "whatsapp"
@@ -369,7 +361,6 @@ export type Database = {
           inquiry_id: string
           staff_id: string | null
         }
-        ComputedFields: never
         Insert: {
           body: string
           channel: "email" | "whatsapp" | "note"
@@ -412,7 +403,6 @@ export type Database = {
           topup_min_idr: number
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           id?: number
@@ -460,7 +450,6 @@ export type Database = {
           updated_at: string
           verified_at: string | null
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id: string
@@ -519,7 +508,6 @@ export type Database = {
           referee_id: string | null
           request_id: string | null
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -575,7 +563,6 @@ export type Database = {
           emoji: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           comment_id: string
           created_at?: string
@@ -605,6 +592,142 @@ export type Database = {
           },
         ]
       }
+      portal_account_requests: {
+        Row: {
+          birth_date: string | null
+          birth_place: string | null
+          created_at: string
+          department_id: string
+          email: string
+          full_name: string
+          gender: string | null
+          id: string
+          join_date: string | null
+          note: string
+          phone: string | null
+          position_name: string
+          profile_id: string | null
+          requested_by: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          birth_date?: string | null
+          birth_place?: string | null
+          created_at?: string
+          department_id: string
+          email: string
+          full_name: string
+          gender?: string | null
+          id?: string
+          join_date?: string | null
+          note?: string
+          phone?: string | null
+          position_name: string
+          profile_id?: string | null
+          requested_by?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          birth_date?: string | null
+          birth_place?: string | null
+          created_at?: string
+          department_id?: string
+          email?: string
+          full_name?: string
+          gender?: string | null
+          id?: string
+          join_date?: string | null
+          note?: string
+          phone?: string | null
+          position_name?: string
+          profile_id?: string | null
+          requested_by?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_account_requests_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "portal_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_account_requests_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_account_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_account_requests_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_departments: {
+        Row: {
+          created_at: string
+          description: string
+          head_id: string | null
+          id: string
+          name: string
+          permissions: string[]
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          head_id?: string | null
+          id?: string
+          name: string
+          permissions?: string[]
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          head_id?: string | null
+          id?: string
+          name?: string
+          permissions?: string[]
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_departments_head_id_fkey"
+            columns: ["head_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       portal_conversation_members: {
         Row: {
           conversation_id: string
@@ -613,7 +736,6 @@ export type Database = {
           role: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           conversation_id: string
           joined_at?: string
@@ -656,7 +778,6 @@ export type Database = {
           title: string | null
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -693,7 +814,6 @@ export type Database = {
           granted_by: string | null
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           granted_by?: string | null
@@ -728,7 +848,6 @@ export type Database = {
           recording_id: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           accepted: boolean
           answered_at?: string
@@ -772,7 +891,6 @@ export type Database = {
           meeting_id: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           assignee_id?: string | null
           body: string
@@ -843,7 +961,6 @@ export type Database = {
           updated_at: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           added_by?: string | null
           admission?: "invited" | "waiting" | "admitted" | "denied" | "removed"
@@ -916,7 +1033,6 @@ export type Database = {
           meeting_id: string
           sender_id: string | null
         }
-        ComputedFields: never
         Insert: {
           attachments?: NonNullable<Json>
           body?: string
@@ -971,7 +1087,6 @@ export type Database = {
           title: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           duration_seconds?: number
@@ -1057,7 +1172,6 @@ export type Database = {
           updated_at: string
           waiting_room: boolean
         }
-        ComputedFields: never
         Insert: {
           agenda?: string
           chat_enabled?: boolean
@@ -1137,7 +1251,6 @@ export type Database = {
           message_id: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           emoji: string
@@ -1182,7 +1295,6 @@ export type Database = {
           sender_id: string | null
           story_id: string | null
         }
-        ComputedFields: never
         Insert: {
           attachments?: NonNullable<Json>
           body?: string
@@ -1259,7 +1371,6 @@ export type Database = {
           story_id: string | null
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           actor_id?: string | null
           change_request_id?: string | null
@@ -1365,7 +1476,6 @@ export type Database = {
           post_id: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           choice: number
           created_at?: string
@@ -1408,7 +1518,6 @@ export type Database = {
           post_id: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           attachments?: NonNullable<Json>
           author_id: string
@@ -1464,7 +1573,6 @@ export type Database = {
           post_id: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           emoji: string
@@ -1500,7 +1608,6 @@ export type Database = {
           post_id: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           post_id: string
@@ -1534,7 +1641,6 @@ export type Database = {
           seen_at: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           post_id: string
           seen_at?: string
@@ -1578,7 +1684,6 @@ export type Database = {
           tagged: string[]
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           attachments?: NonNullable<Json>
           author_id: string
@@ -1630,7 +1735,6 @@ export type Database = {
           media_kind: string | null
           media_path: string | null
         }
-        ComputedFields: never
         Insert: {
           author_id: string
           background?: number
@@ -1668,7 +1772,6 @@ export type Database = {
           viewed_at: string
           viewer_id: string
         }
-        ComputedFields: never
         Insert: {
           reaction?: string | null
           story_id: string
@@ -1711,7 +1814,6 @@ export type Database = {
           story_id: string | null
           unsent_at: string
         }
-        ComputedFields: never
         Insert: {
           attachments?: Json
           body?: string
@@ -1762,7 +1864,6 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -1794,7 +1895,6 @@ export type Database = {
           status: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           changes: NonNullable<Json>
           created_at?: string
@@ -1843,6 +1943,7 @@ export type Database = {
           birth_date: string | null
           birth_place: string | null
           created_at: string
+          department_id: string | null
           email: string | null
           employee_code: string | null
           full_name: string | null
@@ -1863,13 +1964,13 @@ export type Database = {
           timezone: string | null
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           avatar_path?: string | null
           bio?: string | null
           birth_date?: string | null
           birth_place?: string | null
           created_at?: string
+          department_id?: string | null
           email?: string | null
           employee_code?: string | null
           full_name?: string | null
@@ -1896,6 +1997,7 @@ export type Database = {
           birth_date?: string | null
           birth_place?: string | null
           created_at?: string
+          department_id?: string | null
           email?: string | null
           employee_code?: string | null
           full_name?: string | null
@@ -1917,6 +2019,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "profiles_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "portal_departments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "profiles_position_id_fkey"
             columns: ["position_id"]
@@ -1942,7 +2051,6 @@ export type Database = {
           referrer_id: string
           signup_bonus_at: string | null
         }
-        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -1985,7 +2093,6 @@ export type Database = {
           sender_id: string | null
           sender_role: "customer" | "staff"
         }
-        ComputedFields: never
         Insert: {
           body: string
           created_at?: string
@@ -2027,7 +2134,6 @@ export type Database = {
           target_phone: string | null
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           customer_id: string
@@ -2087,7 +2193,6 @@ export type Database = {
           title: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           category?: string
           created_at?: string
@@ -2149,7 +2254,6 @@ export type Database = {
           wallet_used_idr: number
           whatsapp: string
         }
-        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           agreed_terms: boolean
@@ -2239,7 +2343,6 @@ export type Database = {
           updated_at: string
           updated_by: string | null
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           data: NonNullable<Json>
@@ -2265,7 +2368,6 @@ export type Database = {
           saved_at: string
           saved_by: string | null
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           data: NonNullable<Json>
@@ -2298,7 +2400,6 @@ export type Database = {
           whatsapp: string | null
           youtube_url: string | null
         }
-        ComputedFields: never
         Insert: {
           contact_email?: string | null
           created_at?: string
@@ -2337,7 +2438,6 @@ export type Database = {
           sort_order: number
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           created_at?: string
           description?: string | null
@@ -2370,7 +2470,6 @@ export type Database = {
           target: string
           user_id: string
         }
-        ComputedFields: never
         Insert: {
           attempts?: number
           channel: string
@@ -2409,7 +2508,6 @@ export type Database = {
           topup_id: string | null
           withdrawal_id: string | null
         }
-        ComputedFields: never
         Insert: {
           amount_idr: number
           created_at?: string
@@ -2474,7 +2572,6 @@ export type Database = {
           status: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           amount_idr: number
           code: string
@@ -2527,7 +2624,6 @@ export type Database = {
           status: string
           updated_at: string
         }
-        ComputedFields: never
         Insert: {
           account_name: string
           account_number: string
@@ -2672,6 +2768,7 @@ export type Database = {
         Args: {
           p_birth_date: string
           p_birth_place: string
+          p_department_id: string
           p_email: string
           p_employee_code: string
           p_full_name: string
@@ -2681,8 +2778,6 @@ export type Database = {
           p_permissions_override: string[]
           p_phone: string
           p_position_id: string
-          p_rank: Database["public"]["Enums"]["portal_rank"]
-          p_staff_role_id: string
         }
         Returns: string
       }
@@ -2855,6 +2950,7 @@ export type Database = {
           p_bio: string
           p_birth_date: string
           p_birth_place: string
+          p_department_id: string
           p_email: string
           p_employee_code: string
           p_full_name: string
@@ -2864,9 +2960,47 @@ export type Database = {
           p_permissions_override: string[]
           p_phone: string
           p_position_id: string
-          p_staff_role_id: string
         }
         Returns: undefined
+      }
+      portal_cancel_account_request: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      portal_delete_department: { Args: { p_id: string }; Returns: undefined }
+      portal_request_account: {
+        Args: {
+          p_birth_date: string
+          p_birth_place: string
+          p_email: string
+          p_full_name: string
+          p_gender: string
+          p_join_date: string
+          p_note: string
+          p_phone: string
+          p_position_name: string
+        }
+        Returns: string
+      }
+      portal_review_account_request: {
+        Args: {
+          p_approve: boolean
+          p_id: string
+          p_note: string
+          p_password: string
+        }
+        Returns: string
+      }
+      portal_save_department: {
+        Args: {
+          p_description: string
+          p_head: string
+          p_id: string
+          p_name: string
+          p_permissions: string[]
+          p_sort_order: number
+        }
+        Returns: string
       }
       portal_set_active: {
         Args: { p_active: boolean; p_id: string }
@@ -2882,13 +3016,6 @@ export type Database = {
       }
       portal_set_password: {
         Args: { p_id: string; p_password: string }
-        Returns: undefined
-      }
-      portal_set_rank: {
-        Args: {
-          p_id: string
-          p_rank: Database["public"]["Enums"]["portal_rank"]
-        }
         Returns: undefined
       }
       portal_set_timezone: { Args: { p_timezone: string }; Returns: undefined }
@@ -2997,6 +3124,8 @@ export type WalletTopup = PublicSchema["Tables"]["wallet_topups"]["Row"];
 export type StaffRole = PublicSchema["Tables"]["staff_roles"]["Row"];
 export type PortalRank = PublicSchema["Enums"]["portal_rank"];
 export type Position = PublicSchema["Tables"]["positions"]["Row"];
+export type PortalDepartment = PublicSchema["Tables"]["portal_departments"]["Row"];
+export type PortalAccountRequest = PublicSchema["Tables"]["portal_account_requests"]["Row"];
 export type ProfileChangeRequest = PublicSchema["Tables"]["profile_change_requests"]["Row"];
 export type PortalPost = PublicSchema["Tables"]["portal_posts"]["Row"];
 export type PortalComment = PublicSchema["Tables"]["portal_post_comments"]["Row"];

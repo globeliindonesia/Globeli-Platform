@@ -3,7 +3,7 @@ import Link from "next/link";
 const TABS = [
   { href: "/admin/users", label: "Akun" },
   { href: "/admin/users/positions", label: "Jabatan" },
-  { href: "/admin/users/roles", label: "Role & izin" },
+  { href: "/admin/departments", label: "Departemen & akses" },
 ] as const;
 
 export function StaffTabs({ active }: { active: (typeof TABS)[number]["href"] }) {

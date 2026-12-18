@@ -57,7 +57,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/companypor
             <LoginForm next={typeof next === "string" ? next : "/admin"} />
           </div>
           <p className="mt-6 text-center text-xs leading-relaxed text-silver-500">
-            Khusus pegawai. Akun dibuat oleh Founder / Co-Founder.
+            Khusus pegawai. Akun dibuat oleh Managing Director.
             <br />
             Lupa password? Minta pimpinan mengatur ulang.{" "}
             <Link href="/masuk" className="font-semibold text-ink-800 underline underline-offset-4">

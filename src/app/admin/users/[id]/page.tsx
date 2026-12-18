@@ -4,11 +4,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Avatar } from "@/components/portal/avatar";
 import { Panel } from "@/components/portal/form-ui";
-import { IArrowLeft, ICheck, IChevronRight, IClock, ICrown, ILock } from "@/components/portal/icons";
+import { IArrowLeft, ICheck, IChevronRight, IClock, ICrown } from "@/components/portal/icons";
 import { getStaffEmailDomain, requireOwner } from "@/lib/auth";
 import { avatarUrl, displayName, formatDate, RANK_LABELS, timeAgo } from "@/lib/portal/shared";
 import { createClient } from "@/lib/supabase/server";
-import { AccountAvatar, AccountForm, DeleteAccountForm, PasswordPanel, RankForm, StatusForm } from "../forms";
+import { AccountAvatar, AccountForm, DeleteAccountForm, PasswordPanel, StatusForm } from "../forms";
+import { getDepartments } from "@/lib/portal/departments";
 import { getViewerTimeZone } from "@/lib/portal/viewer-time";
 import { LiveRefresh } from "@/components/portal/live-refresh";
 
@@ -31,9 +32,9 @@ export default async function AccountDetailPage({ params, searchParams }: PagePr
     .maybeSingle();
   if (!account) notFound();
 
-  const [{ data: positions }, { data: roles }, { data: status }, { data: pending }, domain, h] = await Promise.all([
+  const [{ data: positions }, departments, { data: status }, { data: pending }, domain, h] = await Promise.all([
     supabase.from("positions").select("id, name").order("sort_order").order("name"),
-    supabase.from("staff_roles").select("id, name, description, permissions").order("sort_order").order("name"),
+    getDepartments(supabase),
     supabase.rpc("portal_account_status"),
     supabase.from("profile_change_requests").select("id, created_at").eq("profile_id", id).eq("status", "pending").maybeSingle(),
     getStaffEmailDomain(),
@@ -46,7 +47,6 @@ export default async function AccountDetailPage({ params, searchParams }: PagePr
   const name = displayName(account);
   const person = { id, name, avatar: avatarUrl(account.avatar_path), lastSeen: account.last_seen_at };
   const isSelf = id === me.id;
-  const locked = account.rank === "founder" && !me.isFounder;
   const now = new Date().getTime(); // server component: rendered once per request
 
   return (
@@ -79,6 +79,9 @@ export default async function AccountDetailPage({ params, searchParams }: PagePr
             </div>
             <p className="mt-0.5 text-sm text-silver-600">
               {account.position?.name ?? "Jabatan belum ditentukan"}
+              {account.department_id && (
+                <span> · {departments.find((d) => d.id === account.department_id)?.name ?? "Departemen"}</span>
+              )}
               {account.employee_code && <span className="font-mono"> · {account.employee_code}</span>}
             </p>
             <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-silver-500">
@@ -118,18 +121,12 @@ export default async function AccountDetailPage({ params, searchParams }: PagePr
         </Link>
       )}
 
-      {locked ? (
-        <div className="card-float flex items-start gap-3 rounded-[24px] p-6 text-sm text-silver-600">
-          <ILock className="mt-0.5 h-5 w-5 shrink-0 text-silver-500" />
-          <p>Akun Founder hanya bisa diubah oleh Founder sendiri. Anda bisa melihat profilnya di daftar Pegawai.</p>
-        </div>
-      ) : (
+      {(
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
           <AccountForm
             account={account}
             positions={positions ?? []}
-            roles={roles ?? []}
-            canPickCofounder={false}
+            departments={departments}
             domain={domain}
           />
 
@@ -141,12 +138,6 @@ export default async function AccountDetailPage({ params, searchParams }: PagePr
             <Panel title="Foto profil">
               <AccountAvatar person={person} />
             </Panel>
-
-            {me.isFounder && !isSelf && account.rank !== "founder" && (
-              <Panel title="Pangkat">
-                <RankForm id={id} rank={account.rank} />
-              </Panel>
-            )}
 
             {!isSelf && account.rank !== "founder" && (
               <>

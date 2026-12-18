@@ -173,13 +173,13 @@ export function MeetingForm({ meeting }: { meeting?: Existing }) {
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={pending} className="btn-accent">
-          {pending ? "Menyimpan…" : editing ? "Simpan perubahan" : me.isOwner ? "Jadwalkan rapat" : "Ajukan ke Founder / Co-Founder"}
+          {pending ? "Menyimpan…" : editing ? "Simpan perubahan" : me.isOwner ? "Jadwalkan rapat" : "Ajukan ke Managing Director atau kepala departemen"}
         </button>
         {error && <Feedback state={{ error }} />}
         <Feedback state={state} />
       </div>
       {!editing && !me.isOwner && (
-        <p className="text-xs text-silver-600">Undangan dikirim ke peserta setelah Founder atau Co-Founder menyetujui pengajuan ini.</p>
+        <p className="text-xs text-silver-600">Undangan dikirim ke peserta setelah Managing Director atau kepala departemen menyetujui pengajuan ini.</p>
       )}
     </form>
   );

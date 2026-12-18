@@ -3,17 +3,18 @@ import Link from "next/link";
 import { AdminHeading } from "@/components/admin/ui";
 import { IArrowLeft } from "@/components/portal/icons";
 import { getStaffEmailDomain, requireOwner } from "@/lib/auth";
+import { getDepartments } from "@/lib/portal/departments";
 import { createClient } from "@/lib/supabase/server";
 import { AccountForm } from "../forms";
 
 export const metadata: Metadata = { title: "Tambah akun" };
 
 export default async function NewAccountPage() {
-  const me = await requireOwner();
+  await requireOwner();
   const supabase = await createClient();
-  const [{ data: positions }, { data: roles }, domain] = await Promise.all([
+  const [{ data: positions }, departments, domain] = await Promise.all([
     supabase.from("positions").select("id, name").order("sort_order").order("name"),
-    supabase.from("staff_roles").select("id, name, description, permissions").order("sort_order").order("name"),
+    getDepartments(supabase),
     getStaffEmailDomain(),
   ]);
 
@@ -26,12 +27,11 @@ export default async function NewAccountPage() {
       <AdminHeading
         eyebrow="Akun baru"
         title="Tambah akun pegawai"
-        description="Isi data pegawai, buat login (ID pegawai, email dan password awal), lalu pilih apa saja yang boleh dibuka. Setelah dibuat, Anda bisa menyalin info login untuk dikirim ke pegawai."
+        description="Isi data pegawai, buat login (ID pegawai, email dan password awal), lalu pilih departemennya (menu kerja mengikuti departemen). Setelah dibuat, Anda bisa menyalin info login untuk dikirim ke pegawai."
       />
       <AccountForm
-        positions={(positions ?? []).filter((p) => p.name !== "Founder")}
-        roles={roles ?? []}
-        canPickCofounder={me.isFounder}
+        positions={(positions ?? []).filter((p) => p.name !== "Managing Director")}
+        departments={departments}
         domain={domain}
       />
     </div>

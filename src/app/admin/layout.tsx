@@ -42,8 +42,9 @@ export default async function PortalLayout({ children }: LayoutProps<"/admin">) 
     gender: staff.gender,
     timeZone: staff.timezone,
     isOwner: staff.isOwner,
+    isLeader: staff.isLeader,
   };
-  const access = { isOwner: staff.isOwner, permissions: staff.permissions };
+  const access = { isOwner: staff.isOwner, isLeader: staff.isLeader, permissions: staff.permissions };
   const initial = counts?.[0] ?? { chats: 0, notifications: 0, approvals: 0 };
 
   return (

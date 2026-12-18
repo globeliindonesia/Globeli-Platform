@@ -60,7 +60,7 @@ export default async function OverviewPage() {
             Halo, <span className="text-gradient-brand">{firstName}</span>.
           </>
         }
-        description={profile.isOwner ? "Founder / Co-Founder: semua modul bisnis terbuka." : "Angka dan modul yang sesuai dengan akses Anda."}
+        description={profile.isOwner ? "Managing Director: semua modul bisnis terbuka." : "Angka dan modul yang sesuai dengan akses Anda."}
       />
 
       {todo.length > 0 && (

@@ -21,7 +21,7 @@ export default async function PositionsPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <AdminHeading
-        eyebrow="Khusus Founder & Co-Founder"
+        eyebrow="Khusus Managing Director"
         title="Jabatan"
         description="Jabatan tampil di bawah nama setiap pegawai. Daftar Pegawai dikelompokkan per jabatan dengan urutan di bawah ini."
       />

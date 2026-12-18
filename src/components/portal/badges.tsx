@@ -11,7 +11,7 @@ type BadgeContextValue = BadgeCounts & { refresh: () => void };
 const BadgeContext = createContext<BadgeContextValue>({ chats: 0, notifications: 0, approvals: 0, refresh: () => {} });
 
 /**
- * Unread chats, unread notifications and pending approvals (pimpinan), kept live with Supabase Realtime.
+ * Unread chats, unread notifications and pending approvals (Managing Director, department heads), kept live with Supabase Realtime.
  * Also reports "last active" every two minutes while the portal is open.
  */
 export function BadgeProvider({ initial, children }: { initial: BadgeCounts; children: ReactNode }) {
@@ -37,11 +37,12 @@ export function BadgeProvider({ initial, children }: { initial: BadgeCounts; chi
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "portal_messages" }, refresh)
       .on("postgres_changes", { event: "DELETE", schema: "public", table: "portal_messages" }, refresh)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "portal_conversation_members", filter: `user_id=eq.${me.id}` }, refresh);
-    // Pimpinan: the "Persetujuan" badge follows new and reviewed requests live.
-    if (me.isOwner) {
+    // Managing Director and department heads: the "Persetujuan" badge follows new and reviewed requests live.
+    if (me.isLeader) {
       channel = channel
         .on("postgres_changes", { event: "*", schema: "public", table: "profile_change_requests" }, refresh)
-        .on("postgres_changes", { event: "*", schema: "public", table: "portal_meetings" }, refresh);
+        .on("postgres_changes", { event: "*", schema: "public", table: "portal_meetings" }, refresh)
+        .on("postgres_changes", { event: "*", schema: "public", table: "portal_account_requests" }, refresh);
     }
     channel.subscribe();
     const touch = () => fireAndForget(supabase.rpc("portal_touch"));
@@ -55,7 +56,7 @@ export function BadgeProvider({ initial, children }: { initial: BadgeCounts; chi
       window.removeEventListener("focus", onFocus);
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [supabase, me.id, me.isOwner, refresh]);
+  }, [supabase, me.id, me.isLeader, refresh]);
 
   const value = useMemo(() => ({ ...counts, refresh }), [counts, refresh]);
   return <BadgeContext.Provider value={value}>{children}</BadgeContext.Provider>;

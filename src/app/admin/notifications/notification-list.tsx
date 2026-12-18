@@ -4,14 +4,23 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/portal/avatar";
 import { useBadges } from "@/components/portal/badges";
-import { IAt, IAward, IBell, ICalendar, ICheck, IChat, IList, IMegaphone, IPen, IShield, ITag, IVideo, IX } from "@/components/portal/icons";
+import { IAt, IAward, IBell, ICalendar, ICheck, IChat, IList, IMegaphone, IPen, IShield, ITag, IUserPlus, IVideo, IX } from "@/components/portal/icons";
 import { usePortal } from "@/components/portal/portal-context";
 import { NOTIFICATION_PAGE, channelTopic, dayKey } from "@/lib/portal/shared";
 import { isKudosBadge, KUDOS_BADGES } from "@/lib/portal/social";
 import { TimeAgo, useNow, useTimeZone } from "@/components/portal/time";
 import type { PortalNotification } from "@/types/database";
 
-type Data = { excerpt?: string; emoji?: string; approved?: boolean; note?: string | null; badge?: string; title?: string };
+type Data = {
+  excerpt?: string;
+  emoji?: string;
+  approved?: boolean;
+  note?: string | null;
+  badge?: string;
+  title?: string;
+  name?: string;
+  department?: string;
+};
 type Filter = "all" | "unread" | "mentions";
 
 const MENTION_KINDS = new Set(["post_mention", "post_tag", "comment_mention", "message_mention"]);
@@ -68,6 +77,16 @@ function describe(n: PortalNotification): { text: string; icon: ReactNode; tone:
       return { text: `membatalkan rapat “${d.title ?? "Rapat"}”`, icon: <IX className="h-3 w-3" />, tone: "bg-silver-500" };
     case "meeting_action":
       return { text: `memberi Anda tugas dari rapat${d.excerpt ? `: ${d.excerpt}` : ""}`, icon: <IList className="h-3 w-3" />, tone: "bg-brand-600" };
+    case "account_request":
+      return {
+        text: `mengajukan pegawai baru ${d.name ?? ""}${d.department ? ` untuk ${d.department}` : ""}`,
+        icon: <IUserPlus className="h-3 w-3" />,
+        tone: "bg-amber-500",
+      };
+    case "account_reviewed":
+      return d.approved
+        ? { text: `menyetujui pegawai baru ${d.name ?? ""}. Akunnya sudah dibuat`, icon: <ICheck className="h-3 w-3" />, tone: "bg-emerald-500" }
+        : { text: `menolak pengajuan pegawai baru ${d.name ?? ""}${d.note ? `: ${d.note}` : ""}`, icon: <IShield className="h-3 w-3" />, tone: "bg-red-500" };
     default:
       return { text: "mengirim notifikasi", icon: <IBell className="h-3 w-3" />, tone: "bg-ink-800" };
   }
@@ -77,7 +96,8 @@ function linkOf(n: PortalNotification): string {
   if (n.post_id) return `/admin/posts/${n.post_id}`;
   if (n.kind === "message_mention" && n.conversation_id) return `/admin/chat/${n.conversation_id}`;
   if (n.kind === "story_reaction") return "/admin";
-  if (n.kind === "profile_request") return "/admin/approvals";
+  if (n.kind === "profile_request" || n.kind === "account_request") return "/admin/approvals";
+  if (n.kind === "account_reviewed") return "/admin/departments";
   if (n.kind === "profile_reviewed") return "/admin/profile";
   if (n.meeting_id) return n.kind === "meeting_started" ? `/admin/meet/${n.meeting_id}/room` : `/admin/meet/${n.meeting_id}`;
   return "/admin";

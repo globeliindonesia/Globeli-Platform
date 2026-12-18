@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { requireOwner, requireStaff, type Staff } from "@/lib/auth";
+import { requireLeader, requireStaff, type Staff } from "@/lib/auth";
 import { lkEnd, lkMute, lkMuteAll, lkRemove, lkSetRights, livekitEnabled, meetToken } from "@/lib/portal/livekit";
 import { MEET_ERRORS, MEET_MAX_PEOPLE, meetError, type MeetingRole } from "@/lib/portal/meet";
 import { createClient } from "@/lib/supabase/server";
@@ -96,7 +96,10 @@ export async function createMeeting(_prev: FormState, fd: FormData): Promise<For
   });
   if (error || !id) return { error: meetError(error, "Gagal membuat rapat. Coba lagi.") };
   touched();
-  redirect(`/admin/meet/${id}?${staff.isOwner ? "dibuat=1" : "diajukan=1"}`);
+  // The Managing Director's meetings, and a head's meetings with only their own team, are approved at once.
+  const { data: created } = await supabase.from("portal_meetings").select("status").eq("id", id).maybeSingle();
+  const approved = staff.isOwner || (created?.status ?? "pending") !== "pending";
+  redirect(`/admin/meet/${id}?${approved ? "dibuat=1" : "diajukan=1"}`);
 }
 
 export async function updateMeeting(_prev: FormState, fd: FormData): Promise<FormState> {
@@ -124,7 +127,8 @@ export async function updateMeeting(_prev: FormState, fd: FormData): Promise<For
 }
 
 export async function reviewMeeting(_prev: FormState, fd: FormData): Promise<FormState> {
-  await requireOwner();
+  // Department heads review their own members' requests; portal_meet_review checks which.
+  await requireLeader();
   const id = text(fd, "id");
   const approve = text(fd, "decision") === "approve";
   const note = text(fd, "note");
@@ -365,7 +369,7 @@ export async function endMeeting(meetingId: string): Promise<ActionResult> {
 
 export async function grantStorage(userId: string, grant: boolean): Promise<ActionResult> {
   const staff = await requireStaff();
-  if (!staff.isFounder) return { error: "Hanya Founder yang bisa memberi akses." };
+  if (!staff.isFounder) return { error: "Hanya Managing Director yang bisa memberi akses." };
   if (!UUID.test(userId)) return { error: "Akun tidak valid." };
   const supabase = await createClient();
   const { error } = await supabase.rpc("portal_meet_storage_grant", { p_user: userId, p_grant: grant });
@@ -376,7 +380,7 @@ export async function grantStorage(userId: string, grant: boolean): Promise<Acti
 
 export async function deleteRecording(recordingId: string): Promise<ActionResult> {
   const staff = await requireStaff();
-  if (!staff.isFounder) return { error: "Hanya Founder yang bisa menghapus rekaman." };
+  if (!staff.isFounder) return { error: "Hanya Managing Director yang bisa menghapus rekaman." };
   if (!UUID.test(recordingId)) return { error: "Rekaman tidak valid." };
   const supabase = await createClient();
   const { data: rec } = await supabase.from("portal_meeting_recordings").select("segments").eq("id", recordingId).maybeSingle();

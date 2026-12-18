@@ -37,9 +37,18 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
       : supabase.from("portal_meet_storage_access").select("user_id").eq("user_id", staff.id).maybeSingle(),
   ]);
   if (!meeting) notFound();
-  const { data: reviewer } = meeting.reviewed_by
-    ? await supabase.from("profiles").select("full_name, email").eq("id", meeting.reviewed_by).maybeSingle()
-    : { data: null };
+  const [{ data: reviewer }, { data: host }] = await Promise.all([
+    meeting.reviewed_by
+      ? supabase.from("profiles").select("full_name, email").eq("id", meeting.reviewed_by).maybeSingle()
+      : Promise.resolve({ data: null }),
+    meeting.host_id
+      ? supabase.from("profiles").select("department_id").eq("id", meeting.host_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ]);
+  // The Managing Director reviews every request; a department head reviews those of their department's members.
+  const canReview =
+    staff.isOwner ||
+    (Boolean(staff.headOf) && meeting.host_id !== staff.id && host?.department_id === staff.headOf?.id);
 
   const list = (members ?? []) as MemberRow[];
   const mine = list.find((m) => m.user_id === staff.id) ?? null;
@@ -66,7 +75,7 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
 
       {sp.diajukan && meeting.status === "pending" && (
         <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-800 ring-1 ring-amber-200">
-          Pengajuan terkirim ke Founder dan Co-Founder. Anda mendapat notifikasi saat disetujui atau ditolak.
+          Pengajuan terkirim ke Managing Director dan kepala departemen. Anda mendapat notifikasi saat disetujui atau ditolak.
         </p>
       )}
       {sp.dibuat && meeting.status === "approved" && (
@@ -97,8 +106,8 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
         <div className="space-y-4 p-6 sm:p-8">
           {meeting.status === "pending" && (
             <div className="rounded-2xl bg-amber-50 p-4 ring-1 ring-amber-200">
-              <p className="text-sm font-semibold text-amber-900">Menunggu persetujuan Founder / Co-Founder</p>
-              {staff.isOwner ? (
+              <p className="text-sm font-semibold text-amber-900">Menunggu persetujuan Managing Director atau kepala departemen</p>
+              {canReview ? (
                 <div className="mt-3">
                   <ReviewMeetingForm id={meeting.id} title={meeting.title} />
                 </div>
@@ -173,7 +182,7 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
               ) : (
                 <p className="flex items-start gap-2 text-sm text-silver-600">
                   <IFolder className="mt-0.5 h-4 w-4 shrink-0" />
-                  {ready.length} rekaman tersimpan di Meeting Storage. Hanya Founder dan akun yang diberi akses oleh Founder yang bisa membukanya.
+                  {ready.length} rekaman tersimpan di Meeting Storage. Hanya Managing Director dan akun yang diberi akses oleh Managing Director yang bisa membukanya.
                 </p>
               )}
             </Panel>

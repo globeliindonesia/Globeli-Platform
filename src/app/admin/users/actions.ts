@@ -2,15 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { emailMatchesDomain, getStaffEmailDomain, requireOwner } from "@/lib/auth";
+import { emailMatchesDomain, getStaffEmailDomain, requireLeader, requireOwner } from "@/lib/auth";
 import { isPermission, type Permission } from "@/lib/permissions";
 import { isGender, normalizePhone, portalError } from "@/lib/portal/shared";
 import { createClient } from "@/lib/supabase/server";
 import type { Database, Gender } from "@/types/database";
 
 /*
- * Akun & akses (founder and co-founders). Every write goes through the portal_* database functions, which check
- * again who may manage whom (a co-founder can't touch the founder; only the founder sets ranks).
+ * Akun & akses (Managing Director). Every write goes through the portal_* database functions, which check again who
+ * may do what. Department heads use the password and active-status actions for members of their own department.
  */
 
 export type FormState = { ok?: boolean; error?: string; message?: string };
@@ -30,7 +30,7 @@ type AccountFields = {
   fullName: string;
   employeeCode: string | null;
   positionId: string | null;
-  roleId: string | null;
+  departmentId: string | null;
   permissions: Permission[] | null;
   joinDate: string | null;
   birthPlace: string | null;
@@ -47,7 +47,7 @@ function readAccount(fd: FormData): AccountFields | { error: string } {
   const employeeCode = text(fd, "employee_code").toUpperCase() || null;
   const positionId = text(fd, "position_id") || null;
   const access = text(fd, "access");
-  const roleId = text(fd, "role_id") || null;
+  const departmentId = text(fd, "department_id") || null;
   const permissions = [...new Set(fd.getAll("permissions").map(String))];
   const joinDate = text(fd, "join_date") || null;
   const birthPlace = text(fd, "birth_place") || null;
@@ -63,7 +63,7 @@ function readAccount(fd: FormData): AccountFields | { error: string } {
   }
   if (gender && !isGender(gender)) return { error: "Pilih jenis kelamin." };
   if (positionId && !UUID.test(positionId)) return { error: "Jabatan tidak valid." };
-  if (roleId && !UUID.test(roleId)) return { error: "Role tidak valid." };
+  if (departmentId && !UUID.test(departmentId)) return { error: "Departemen tidak valid." };
   if (access === "custom" && !permissions.every(isPermission)) return { error: "Izin tidak dikenal." };
   for (const d of [joinDate, birthDate]) if (d && !DATE.test(d)) return { error: "Tanggal tidak valid." };
   if (birthPlace && birthPlace.length > 80) return { error: "Tempat lahir maksimal 80 karakter." };
@@ -76,7 +76,7 @@ function readAccount(fd: FormData): AccountFields | { error: string } {
     fullName,
     employeeCode,
     positionId,
-    roleId: access === "custom" ? null : roleId,
+    departmentId,
     permissions: access === "custom" ? (permissions as Permission[]) : null,
     joinDate,
     birthPlace,
@@ -87,22 +87,20 @@ function readAccount(fd: FormData): AccountFields | { error: string } {
   };
 }
 
-async function checkDomain(email: string, isPimpinan: boolean): Promise<string | null> {
-  if (isPimpinan) return null;
+async function checkDomain(email: string, isDirector: boolean): Promise<string | null> {
+  if (isDirector) return null;
   const domain = await getStaffEmailDomain();
   return emailMatchesDomain(email, domain) ? null : `Gunakan email perusahaan (@${domain}).`;
 }
 
-/** Tambah akun: sign-in details, profile, position and access. Opens the new account's page. */
+/** Tambah akun: sign-in details, profile, position, department and access. Opens the new account's page. */
 export async function createAccount(_prev: FormState, fd: FormData): Promise<FormState> {
-  const me = await requireOwner();
+  await requireOwner();
   const fields = readAccount(fd);
   if ("error" in fields) return fields;
-  const rank = text(fd, "rank") === "cofounder" ? "cofounder" : "staff";
-  if (rank === "cofounder" && !me.isFounder) return { error: "Hanya Founder yang bisa membuat akun Co-Founder." };
   const password = String(fd.get("password") ?? "");
   if (password.length < 6 || password.length > 72) return { error: "Password 6–72 karakter." };
-  const domainError = await checkDomain(fields.email, rank !== "staff");
+  const domainError = await checkDomain(fields.email, false);
   if (domainError) return { error: domainError };
 
   const supabase = await createClient();
@@ -110,10 +108,9 @@ export async function createAccount(_prev: FormState, fd: FormData): Promise<For
     p_email: fields.email,
     p_password: password,
     p_full_name: fields.fullName,
-    p_rank: rank,
     p_position_id: fields.positionId,
-    p_staff_role_id: rank === "staff" ? fields.roleId : null,
-    p_permissions_override: rank === "staff" ? fields.permissions : null,
+    p_department_id: fields.departmentId,
+    p_permissions_override: fields.permissions,
     p_employee_code: fields.employeeCode,
     p_join_date: fields.joinDate,
     p_birth_place: fields.birthPlace,
@@ -130,7 +127,7 @@ export async function createAccount(_prev: FormState, fd: FormData): Promise<For
   redirect(`/admin/users/${id}?baru=1`);
 }
 
-/** Simpan: every field of an account (rank, password, photo and status have their own actions). */
+/** Simpan: every field of an account (password, photo and status have their own actions). */
 export async function saveAccount(_prev: FormState, fd: FormData): Promise<FormState> {
   await requireOwner();
   const id = text(fd, "id");
@@ -141,12 +138,13 @@ export async function saveAccount(_prev: FormState, fd: FormData): Promise<FormS
   const supabase = await createClient();
   const { data: target } = await supabase
     .from("profiles")
-    .select("rank, staff_role_id, permissions_override")
+    .select("rank")
     .eq("id", id)
     .maybeSingle();
   if (!target) return { error: "Akun tidak ditemukan." };
-  const pimpinan = target.rank !== "staff";
-  const domainError = await checkDomain(fields.email, pimpinan);
+  // The Managing Director has every permission and leads the company outside any department.
+  const director = target.rank === "founder";
+  const domainError = await checkDomain(fields.email, director);
   if (domainError) return { error: domainError };
 
   const args = {
@@ -155,9 +153,8 @@ export async function saveAccount(_prev: FormState, fd: FormData): Promise<FormS
     p_full_name: fields.fullName,
     p_employee_code: fields.employeeCode,
     p_position_id: fields.positionId,
-    // Pimpinan have every permission; keep their stored role for the day they become staff again.
-    p_staff_role_id: pimpinan ? target.staff_role_id : fields.roleId,
-    p_permissions_override: pimpinan ? target.permissions_override : fields.permissions,
+    p_department_id: director ? null : fields.departmentId,
+    p_permissions_override: director ? null : fields.permissions,
     p_join_date: fields.joinDate,
     p_birth_place: fields.birthPlace,
     p_birth_date: fields.birthDate,
@@ -171,27 +168,9 @@ export async function saveAccount(_prev: FormState, fd: FormData): Promise<FormS
   return { ok: true, message: "Tersimpan." };
 }
 
-/** Founder only: Co-Founder ⇄ Pegawai. */
-export async function setRank(_prev: FormState, fd: FormData): Promise<FormState> {
-  const me = await requireOwner();
-  if (!me.isFounder) return { error: "Hanya Founder yang bisa mengatur pangkat." };
-  const id = text(fd, "id");
-  const rank = text(fd, "rank");
-  if (!UUID.test(id) || (rank !== "cofounder" && rank !== "staff")) return { error: "Pilihan tidak valid." };
-  if (id === me.id) return { error: "Anda tidak bisa mengubah pangkat sendiri." };
-  const supabase = await createClient();
-  const { error } = await supabase.rpc("portal_set_rank", { p_id: id, p_rank: rank });
-  if (error) return { error: portalError(error) };
-  revalidatePortal();
-  return {
-    ok: true,
-    message: rank === "cofounder" ? "Sekarang Co-Founder: semua akses dan bisa mengelola akun." : "Sekarang pegawai. Atur aksesnya.",
-  };
-}
-
-/** New password from pimpinan; the account is signed out everywhere. */
+/** New password from the Managing Director or the department head; the account is signed out everywhere. */
 export async function resetAccountPassword(_prev: FormState, fd: FormData): Promise<FormState> {
-  const me = await requireOwner();
+  const me = await requireLeader();
   const id = text(fd, "id");
   const password = String(fd.get("password") ?? "");
   if (!UUID.test(id)) return { error: "Akun tidak valid." };
@@ -204,9 +183,9 @@ export async function resetAccountPassword(_prev: FormState, fd: FormData): Prom
   return { ok: true, message: "Password diganti dan akun ini dikeluarkan dari semua perangkat." };
 }
 
-/** The password pimpinan assigned (null once the employee picked their own). */
+/** The assigned password (null once the employee picked their own). */
 export async function revealPassword(id: string): Promise<{ password?: string | null; error?: string }> {
-  await requireOwner();
+  await requireLeader();
   if (!UUID.test(id)) return { error: "Akun tidak valid." };
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("portal_assigned_password", { p_id: id });
@@ -215,7 +194,7 @@ export async function revealPassword(id: string): Promise<{ password?: string | 
 }
 
 export async function setActive(_prev: FormState, fd: FormData): Promise<FormState> {
-  const me = await requireOwner();
+  const me = await requireLeader();
   const id = text(fd, "id");
   const active = text(fd, "active") === "1";
   if (!UUID.test(id)) return { error: "Akun tidak valid." };
@@ -240,7 +219,7 @@ export async function deleteAccount(_prev: FormState, fd: FormData): Promise<For
   redirect("/admin/users?dihapus=1");
 }
 
-/** Pimpinan set (or remove) someone's photo; the file is already uploaded to portal-avatars/<id>/. */
+/** The Managing Director sets (or removes) someone's photo; the file is already uploaded to portal-avatars/<id>/. */
 export async function setAccountAvatar(id: string, path: string | null): Promise<FormState> {
   await requireOwner();
   if (!UUID.test(id)) return { error: "Akun tidak valid." };
@@ -329,55 +308,7 @@ export async function deletePosition(_prev: FormState, fd: FormData): Promise<Fo
   return { ok: true, message: "Jabatan dihapus." };
 }
 
-// Roles (sets of business permissions) --------------------------------------------------------------------------
-
-export async function saveRole(_prev: FormState, fd: FormData): Promise<FormState> {
-  await requireOwner();
-  const id = text(fd, "id");
-  const name = text(fd, "name");
-  const description = text(fd, "description");
-  const permissions = [...new Set(fd.getAll("permissions").map(String))];
-  if (id && !UUID.test(id)) return { error: "Role tidak valid." };
-  if (name.length < 2 || name.length > 60) return { error: "Nama role 2–60 karakter." };
-  if (description.length > 300) return { error: "Deskripsi maksimal 300 karakter." };
-  if (!permissions.every(isPermission)) return { error: "Izin tidak dikenal." };
-
-  const supabase = await createClient();
-  const row = { name, description: description || null, permissions };
-  const { error } = id
-    ? await supabase.from("staff_roles").update(row).eq("id", id)
-    : await supabase.from("staff_roles").insert(row);
-  if (error) {
-    if (error.code === "23505") return { error: "Nama role sudah dipakai." };
-    console.error("saveRole failed", error.message);
-    return { error: "Gagal menyimpan role." };
-  }
-  revalidatePortal();
-  return { ok: true, message: id ? "Role diperbarui. Berlaku langsung untuk semua pegawai dengan role ini." : "Role dibuat." };
-}
-
-export async function deleteRole(_prev: FormState, fd: FormData): Promise<FormState> {
-  await requireOwner();
-  const id = text(fd, "id");
-  if (!UUID.test(id)) return { error: "Role tidak valid." };
-  const supabase = await createClient();
-  const { count } = await supabase
-    .from("profiles")
-    .select("id", { count: "exact", head: true })
-    .eq("staff_role_id", id)
-    .eq("rank", "staff");
-  if (count) return { error: `Masih dipakai ${count} pegawai. Pindahkan mereka ke role lain dulu.` };
-  // Pimpinan may still point at it (kept for a later demotion): the foreign key clears that.
-  const { error } = await supabase.from("staff_roles").delete().eq("id", id);
-  if (error) {
-    console.error("deleteRole failed", error.message);
-    return { error: "Gagal menghapus role." };
-  }
-  revalidatePortal();
-  return { ok: true, message: "Role dihapus." };
-}
-
-/** Company email domain for employee accounts; empty = any email. Founder and co-founders are exempt. */
+/** Company email domain for employee accounts; empty = any email. The Managing Director is exempt. */
 export async function saveEmailDomain(_prev: FormState, fd: FormData): Promise<FormState> {
   await requireOwner();
   const domain = text(fd, "domain").toLowerCase().replace(/^@/, "");
@@ -403,6 +334,6 @@ export async function saveEmailDomain(_prev: FormState, fd: FormData): Promise<F
   revalidatePortal();
   return {
     ok: true,
-    message: domain ? `Hanya email @${domain} yang bisa masuk (Founder dan Co-Founder dikecualikan).` : "Semua email boleh.",
+    message: domain ? `Hanya email @${domain} yang bisa masuk (Managing Director dikecualikan).` : "Semua email boleh.",
   };
 }

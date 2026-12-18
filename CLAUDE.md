@@ -97,14 +97,19 @@ src/
       layout.tsx              Portal shell: requireStaff(), PortalProvider (me + people), BadgeProvider (live counts), sidebar, header
       page.tsx                Beranda: stories bar + feed; side column online / birthdays / new colleagues / work menu
       overview/               "Ringkasan": business numbers (permission "business" = any business permission)
-      users/                  "Akun & akses" (pimpinan only): account list (filters, search), new/ (create account), [id]/ (edit
-                              data, access = role or custom checklist, view / reset password, photo, rank (founder only), active,
-                              delete), positions/ (jabatan, ordered), roles/ (role editor), company email domain; forms (client), actions
+      users/                  "Akun & akses" (Managing Director only): account list (filters, search), new/ (create account),
+                              [id]/ (edit data, department + access = department's or custom checklist, view / reset password,
+                              photo, active, delete), positions/ (jabatan, ordered), roles/ (redirects to /admin/departments),
+                              company email domain; forms (client, exports PasswordPanel / StatusForm / PermissionChecklist), actions
+      departments/            "Departemen" (requireLeader): Managing Director = every department (name, tasks, head, business
+                              access), members, new department, request history; a head = own department only: members (view /
+                              reset password, deactivate), "Ajukan pegawai baru" form, own requests (cancel). forms, actions
       people/                 "Pegawai": directory by position (search name / email / ID pegawai); [id]/ = profile
                               (employee details + their posts), MessageButton
-      profile/                "Profil saya": request profile / photo changes (approved by pimpinan), own access, change password
-      approvals/              "Persetujuan" (pimpinan): meeting requests + pending profile change requests (approve / reject
-                              with a note) + history
+      profile/                "Profil saya": request profile / photo changes (approved by the Managing Director or the department head), own access, change password
+      approvals/              "Persetujuan" (requireLeader): new staff requests (Managing Director only: approve = account created),
+                              meeting requests + pending profile change requests (a head sees only their department's, never
+                              their own; approve / reject with a note) + history
       chat/                   Chat: layout.tsx renders ChatShell (list + open chat, stays mounted); chat-shell (list, new chat /
                               group), thread (messages, replies, mentions, reactions, files, read receipts, typing, edit /
                               "Batal kirim" = unsend, see Company Portal → Chat unsend),
@@ -155,10 +160,11 @@ src/
                               (typing, views), single-post), time (TimeProvider, header clock, TimeAgo, ColleagueTime),
                               presence (OnlineDot, LastActive), home (Beranda hero, online card), live-refresh
   lib/
-    auth.ts                   getCurrentProfile(), getStaff() (rank, isOwner, isFounder, permissions, role / position name),
-                              requireStaff(), requirePermission(perm), requireOwner() (founder or co-founder), staff email domain
+    auth.ts                   getCurrentProfile(), getStaff() (isOwner = Managing Director, isLeader, headOf, departmentName,
+                              permissions, position name), requireStaff(), requirePermission(perm), requireOwner() (Managing
+                              Director), requireLeader() (Managing Director or a department head), staff email domain
     permissions.ts            PERMISSIONS catalogue (keys, labels, groups) + can(access, perm). Client-safe
-    portal/                   shared.ts (PortalPerson, labels, formatters with time zone, avatarUrl, portalError, channelTopic),
+    portal/                   departments.ts (server: getDepartments()), shared.ts (PortalPerson, labels, formatters with time zone, avatarUrl, portalError, channelTopic),
                               people.ts (getPortalPeople), feed-shared.ts (post selects, tabs, fetchPosts / fetchPost,
                               hashtags), social.ts (kudos badges, backgrounds, polls), time.ts (zones, world clocks,
                               shared ticker; client-safe), viewer-time.ts (server: getViewerTimeZone, getViewerPlace),
@@ -198,7 +204,8 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 - **Employees** log in to the Company Portal at `/companyportal` (old `/login` redirects) with their **ID pegawai**
   (worker ID, `profiles.employee_code`, e.g. BL-0001, case-insensitive) or their **email** + password: `portal_login_email()`
   turns the login into the email (lockout 5 wrong / 15 min), then `signInWithPassword`. Accounts are created by the
-  founder / co-founder in Portal → Akun & akses (see "Company Portal" below).
+  Managing Director in Portal → Akun & akses, or on a department head's request that the Managing Director approves
+  (see "Company Portal" below).
 - **Customers** (`/masuk`, tabs **Masuk** / **Daftar**) have one sign-in method for life, stored in
   `customers.signup_provider`:
   - `email`: **email or phone + password**. Sign-up form (name, gender, birth place/date, email, phone, address, password,
@@ -248,20 +255,30 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   and `inquiry_replies` (staff only). Request flow has 5 steps: kirim → diskusi (status `discussing`) → penawaran → bayar → sampai.
 - Routes serve **whole countries**: visuals use ISO alpha-3 codes (`iso3()`: SGP, TWN, AUS, HKG, JPN, IDN), never airports or cities.
 - Footer always shows email, TikTok, Instagram, Facebook, Threads, YouTube icons (not clickable until set in CMS → Pengaturan).
-- **Portal access** (2026-12-17). `profiles.rank`: `founder` (exactly one, can't be demoted, deactivated or deleted),
-  `cofounder`, `staff`. Founder + co-founders are the **pimpinan**: `profiles.is_owner` is derived from the rank, they
-  have every permission and manage accounts (`private.can_manage(target)`: the founder manages everyone, a co-founder
-  everyone except the founder; only the founder sets ranks). Every other account gets business access from **one role**
-  (`staff_role_id` → `staff_roles.permissions`) **or** a custom list (`permissions_override`). Every active account is a
-  portal member (feed, chat, directory) even without business access. Permission keys: `requests`, `requests.delete`,
+- **Portal access** (owner's design, 2026-12-18). The top person is the **Managing Director** (`profiles.rank =
+  'founder'`, label "Managing Director", never "Founder" in the UI; exactly one, can't be demoted, deactivated or
+  deleted). Only they are `is_owner`: every permission, and alone create / edit accounts, departments, positions and
+  department access. Everyone else is rank `staff` (`cofounder` is no longer used). **Departments**
+  (`portal_departments`: name, description, `head_id`, `permissions`) group the staff (`profiles.department_id`); the
+  Managing Director creates them, picks the head (e.g. Marketing Director, IT Director) and sets the business access
+  of all members. A member's access = `permissions_override` (custom list set by the Managing Director) or else their
+  department's permissions (`staff_roles` is legacy, unused). A **department head** (`private.headed_department()`,
+  `private.leads(target)`, `private.can_lead(target)` = Managing Director or head of target's department) has no
+  general powers: for their own members (never themselves or the Managing Director) they approve profile changes and
+  meetings, view the assigned password, reset passwords and (de)activate accounts, and they ask for new staff with
+  `portal_request_account` → `portal_account_requests` → the Managing Director `portal_review_account_request`
+  (approve = account created in that department with a generated password; notifications `account_request` /
+  `account_reviewed`). Approval notifications go to `private.reviewers_of(user)` (Managing Director + the user's head).
+  Every active account is a portal member (feed, chat, directory) even without business access. Permission keys: `requests`, `requests.delete`,
   `inbox`, `customers.view`, `customers.manage`, `loyalty`, `content`, `products`, `media`, `settings`, defined twice
   and kept in sync: `private.all_permissions()` (SQL) and `src/lib/permissions.ts`. SQL checks: `private.staff_can('<perm>')`,
-  `private.is_staff()`, `private.is_owner()`. App checks: `requirePermission()`, `requireOwner()`, `can()`.
+  `private.is_staff()`, `private.is_owner()`. App checks: `requirePermission()`, `requireOwner()`, `requireLeader()`,
+  `can()` (menu permission `"leader"` = Managing Director or head).
   `profiles.role` (`app_role`) is derived by a trigger and not used by the app.
 - Optional **company email domain** (`access_settings.staff_email_domain`, empty today): when set, only staff with an email
-  at that domain can sign in to the CMS (pimpinan exempt), checked at login and in `getStaff()`.
+  at that domain can sign in to the CMS (Managing Director exempt), checked at login and in `getStaff()`.
 - **CMS staff accounts and shopper accounts are separate.** `public.handle_new_user` gives email users without the
-  customer flag (employees, created by pimpinan in Portal → Akun & akses) only a `profiles` row (no access until
+  customer flag (employees, created by the Managing Director in Portal → Akun & akses) only a `profiles` row (no access until
   given a role), and OAuth users plus email users created with `raw_user_meta_data.account = 'customer'` (password
   shoppers, only ever created by `customer-auth.ts`) only a `customers` row. Never set that flag on a staff user. (GoTrue
   writes `app_metadata` after the insert, so the trigger reads the `user_metadata` flag.) A user with a profile can never
@@ -273,9 +290,11 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 
 ## Company Portal (internal, 2026-12-17)
 
-- **Accounts** are created only by pimpinan (`portal_create_account`, `portal_save_account`, `portal_set_password`,
-  `portal_set_active`, `portal_set_rank`, `portal_delete_account`, `portal_set_avatar`). The password pimpinan assign
-  (min 6) is kept in **Supabase Vault** (`portal_password:<uid>`) and shown to pimpinan (`portal_assigned_password`) until
+- **Accounts** are created and edited only by the Managing Director (`portal_create_account`, `portal_save_account` with
+  `p_department_id` / `p_permissions_override`, `portal_delete_account`, `portal_set_avatar`, `portal_save_department`,
+  `portal_delete_department`); `portal_set_password` / `portal_set_active` also by the member's department head. The
+  assigned password (min 6) is kept in **Supabase Vault** (`portal_password:<uid>`) and shown to the Managing Director and
+  the member's head (`portal_assigned_password`) until
   the employee picks their own (min 8, `portal_change_my_password`), which deletes the copy. **Never write any portal
   password into the repo, docs or commit messages** (the repo is public).
 - **Identity**: the worker ID (`employee_code`, auto `BL-0001…` from `private.employee_code_seq`) is the main ID; the
@@ -283,10 +302,11 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   column is dropped by `20261217160100_portal_remove_username_step2.sql`). Mentions use `mentionHandle()` (the worker ID:
   `@BL-0002`) and render as `@<full name>`.
 - **Profile changes** by employees (name, gender, company email, birth place / date, phone, bio, photo) go through
-  `profile_change_requests` (`portal_request_profile_change`, one pending request per person, merged); the founder or a
-  co-founder approves / rejects (`portal_review_profile_change`) in Persetujuan; pimpinan edit directly (company email
+  `profile_change_requests` (`portal_request_profile_change`, one pending request per person, merged); the Managing
+  Director or the member's department head approves / rejects (`portal_review_profile_change`) in Persetujuan; the
+  Managing Director edits directly (company email
   via `private.portal_set_email`). Passwords stay self-service.
-- **Feed post kinds** (`portal_posts.kind`): `post`, `announcement` (pimpinan only, notifies everyone, "Dibaca x dari y"),
+- **Feed post kinds** (`portal_posts.kind`): `post`, `announcement` (Managing Director only, notifies everyone, "Dibaca x dari y"),
   `poll` (`extra.options` 2-6, `multiple`, `closes_at`; vote only with `portal_vote`), `kudos` (`extra.badge`, people in
   `tagged`). `background` 1-10 = coloured text post (text-only, max 280 chars). Labels and helpers in
   `src/lib/portal/social.ts`; feed queries / tabs in `src/lib/portal/feed-shared.ts`. Views via `portal_mark_seen`, saves
@@ -337,9 +357,10 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 ## Meet (video meetings, 2026-12-17)
 
 - **Rooms need approval**: any employee requests a meeting (`portal_meet_create`: title, agenda, time ≤ 12 h, 1-19 other
-  people, so 2-20 in total; settings waiting room, mute on join, screen share everyone / hosts, chat). The founder or a
-  co-founder approves or rejects it (`portal_meet_review`, in Persetujuan or on the meeting page); pimpinan's own meetings
-  are approved at once. No call exists outside an approved meeting: the room opens only after the host or a co-host starts it
+  people, so 2-20 in total; settings waiting room, mute on join, screen share everyone / hosts, chat). The Managing
+  Director or the host's department head approves or rejects it (`portal_meet_review`, in Persetujuan or on the meeting
+  page); the Managing Director's meetings, and a head's meetings whose invitees are all their own members, are approved
+  at once. No call exists outside an approved meeting: the room opens only after the host or a co-host starts it
   (`portal_meet_start`), and only invited members can enter.
 - **Tables** (all RLS, all in `supabase_realtime`): `portal_meetings` (status pending / approved / rejected / cancelled /
   live / ended, summary), `portal_meeting_members` (role host / cohost / participant, rsvp, admission invited / waiting /
@@ -360,17 +381,17 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   agree (`portal_meet_record_consent`, also asked of anyone joining later); then the requester's browser draws the room
   (1280×720, 24 fps) and mixes every voice into MediaRecorder, cut into 3-minute segments uploaded to the private
   bucket `meet-recordings` (`<meeting>/<recording>/<n>.webm|mp4`) and registered with `portal_meet_record_segment`.
-- **Meeting Storage** (`/admin/meet/storage`): only the **founder** can open recordings (rows of meetings one attended
+- **Meeting Storage** (`/admin/meet/storage`): only the **Managing Director** (rank `founder`) can open recordings (rows of meetings one attended
   stay visible, the files do not); the founder grants or revokes access per account (`portal_meet_storage_grant`) and
   alone deletes recordings. Checked in SQL by `private.meet_can_view_recordings()` (bucket policy + RLS).
-- Notifications: `meeting_request` (to pimpinan), `meeting_reviewed`, `meeting_invite`, `meeting_updated`,
+- Notifications: `meeting_request` (to the Managing Director + the host's head), `meeting_reviewed`, `meeting_invite`, `meeting_updated`,
   `meeting_started`, `meeting_cancelled`, `meeting_action` (`portal_notifications.meeting_id`). Calendar: `.ics`
   download and a Google Calendar link per meeting.
 
 ### Non-negotiable security rules
 
 1. **Every admin page and every Server Action starts with `await requirePermission("<perm>")`,
-   `await requireOwner()` or (pages open to all staff) `await requireStaff()`** from `@/lib/auth`. The proxy only
+   `await requireOwner()`, `await requireLeader()` or (pages open to all staff) `await requireStaff()`** from `@/lib/auth`. The proxy only
    checks "signed in", not access. Server Actions are public endpoints: always re-check inside the action.
 2. **Every new table: `enable row level security` + explicit policies**, written for
    `authenticated` using `(select private.staff_can('<perm>'))`. Public read access

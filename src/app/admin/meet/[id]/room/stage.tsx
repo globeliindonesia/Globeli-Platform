@@ -856,7 +856,7 @@ function Info({ meeting, hostName }: { meeting: RoomMeeting; hostName: string })
       >
         <ICopy className="h-3.5 w-3.5" /> {copied ? "Tautan disalin" : "Salin tautan rapat"}
       </PanelButton>
-      <p className="text-xs text-white/40">Hanya akun yang diundang yang bisa masuk. Rekaman hanya bisa dibuka Founder dan akun yang diberi akses Founder.</p>
+      <p className="text-xs text-white/40">Hanya akun yang diundang yang bisa masuk. Rekaman hanya bisa dibuka Managing Director dan akun yang diberi akses Managing Director.</p>
     </div>
   );
 }
@@ -875,8 +875,8 @@ function ConsentModal({ live, requester, onAnswer }: { live: boolean; requester:
         </span>
         <h2 className="mt-4 text-xl font-bold">{live ? "Rapat ini sedang direkam" : `${requester} ingin merekam rapat ini`}</h2>
         <p className="mt-2 text-sm leading-relaxed text-white/70">
-          Video, suara dan layar yang dibagikan akan terekam. Rekaman tersimpan di Meeting Storage dan hanya bisa dibuka Founder serta akun yang
-          diberi akses Founder. Rekaman baru dimulai setelah semua peserta setuju.
+          Video, suara dan layar yang dibagikan akan terekam. Rekaman tersimpan di Meeting Storage dan hanya bisa dibuka Managing Director serta akun yang
+          diberi akses Managing Director. Rekaman baru dimulai setelah semua peserta setuju.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <button type="button" disabled={busy} onClick={() => answer(true)} className="btn-accent">

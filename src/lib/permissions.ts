@@ -53,17 +53,21 @@ export function isPermission(value: string): value is Permission {
   return (PERMISSION_KEYS as readonly string[]).includes(value);
 }
 
-/** What a signed-in portal member may do. isOwner = founder or co-founder (pimpinan). */
-export type Access = { isOwner: boolean; permissions: readonly Permission[] };
+/**
+ * What a signed-in portal member may do. isOwner = the Managing Director (every permission); isLeader = the Managing
+ * Director or a department head.
+ */
+export type Access = { isOwner: boolean; isLeader: boolean; permissions: readonly Permission[] };
 
 /**
- * True when the member has the permission: "owner" = founder / co-founder only, "business" = at least one business
- * permission, null = every member.
+ * True when the member has the permission: "owner" = the Managing Director only, "leader" = the Managing Director or a
+ * department head, "business" = at least one business permission, null = every member.
  */
-export function can(access: Access, perm: Permission | "owner" | "business" | null): boolean {
+export function can(access: Access, perm: Permission | "owner" | "leader" | "business" | null): boolean {
   if (perm === null) return true;
   if (access.isOwner) return true;
   if (perm === "owner") return false;
+  if (perm === "leader") return access.isLeader;
   if (perm === "business") return access.permissions.length > 0;
   return access.permissions.includes(perm);
 }

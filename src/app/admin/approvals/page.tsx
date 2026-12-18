@@ -4,14 +4,15 @@ import Link from "next/link";
 import { AdminHeading } from "@/components/admin/ui";
 import { Avatar } from "@/components/portal/avatar";
 import { IArrowLeft, ICheck } from "@/components/portal/icons";
-import { requireOwner } from "@/lib/auth";
-import { avatarUrl, displayName, PROFILE_FIELD_LABELS, profileFieldValue, timeAgo } from "@/lib/portal/shared";
+import { requireLeader } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ReviewForm } from "./review-form";
 import { getViewerTimeZone } from "@/lib/portal/viewer-time";
 import { LiveRefresh } from "@/components/portal/live-refresh";
 import { ReviewMeetingForm } from "../meet/detail-parts";
 import { AvatarStack, MeetingTime } from "../meet/meet-ui";
+import { ReviewAccountForm } from "../departments/forms";
+import { avatarUrl, displayName, formatDate, GENDER_LABELS, PROFILE_FIELD_LABELS, profileFieldValue, timeAgo } from "@/lib/portal/shared";
 
 export const metadata: Metadata = { title: "Persetujuan" };
 
@@ -25,14 +26,15 @@ const PROFILE_SELECT =
   "id, full_name, email, avatar_path, rank, gender, birth_place, birth_date, phone, bio, last_seen_at, position:positions(name)";
 
 export default async function ApprovalsPage() {
-  const me = await requireOwner();
+  const me = await requireLeader();
   const tz = await getViewerTimeZone();
   const supabase = await createClient();
-  const [{ data: pending }, { data: history }, { data: meetings }] = await Promise.all([
+  const [{ data: pending }, { data: history }, { data: allMeetings }, { data: accountRequests }] = await Promise.all([
     supabase
       .from("profile_change_requests")
       .select(`id, changes, note, created_at, profile:profiles!profile_change_requests_profile_id_fkey(${PROFILE_SELECT})`)
       .eq("status", "pending")
+      .neq("profile_id", me.id)
       .order("created_at"),
     supabase
       .from("profile_change_requests")
@@ -40,30 +42,101 @@ export default async function ApprovalsPage() {
         "id, changes, status, review_note, reviewed_at, created_at, profile:profiles!profile_change_requests_profile_id_fkey(id, full_name, email), reviewer:profiles!profile_change_requests_reviewed_by_fkey(full_name)",
       )
       .neq("status", "pending")
+      .neq("profile_id", me.id)
       .order("updated_at", { ascending: false })
       .limit(20),
     supabase
       .from("portal_meetings")
-      .select("id, title, agenda, starts_at, ends_at, created_at, host:profiles!portal_meetings_host_id_fkey(id, full_name, email, avatar_path, last_seen_at), members:portal_meeting_members(user_id)")
+      .select("id, title, agenda, starts_at, ends_at, created_at, host:profiles!portal_meetings_host_id_fkey(id, full_name, email, avatar_path, last_seen_at, department_id), members:portal_meeting_members(user_id)")
       .eq("status", "pending")
       .order("starts_at"),
+    me.isOwner
+      ? supabase
+          .from("portal_account_requests")
+          .select(
+            "id, full_name, email, gender, position_name, join_date, birth_place, birth_date, phone, note, created_at, department:portal_departments(name), requester:profiles!portal_account_requests_requested_by_fkey(id, full_name, email, avatar_path, last_seen_at)",
+          )
+          .eq("status", "pending")
+          .order("created_at")
+      : Promise.resolve({ data: null }),
   ]);
+  // A department head reviews only meetings hosted by members of their department (never their own).
+  const meetings = (allMeetings ?? []).filter(
+    (m) => me.isOwner || (m.host && m.host.id !== me.id && m.host.department_id === me.headOf?.id),
+  );
+  const accounts = accountRequests ?? [];
   const now = new Date().getTime(); // server component: rendered once per request
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
-      <LiveRefresh tables={["profile_change_requests", "portal_meetings"]} />
+      <LiveRefresh tables={["profile_change_requests", "portal_meetings", "portal_account_requests"]} />
       <AdminHeading
-        eyebrow="Khusus Founder & Co-Founder"
+        eyebrow={me.isOwner ? "Managing Director" : `Kepala departemen ${me.headOf?.name ?? ""}`}
         title="Persetujuan"
-        description="Pegawai tidak bisa mengganti data sendiri (nama, jenis kelamin, email perusahaan, foto, tempat dan tanggal lahir, nomor HP, bio) dan tidak bisa membuka ruang rapat tanpa izin. Founder atau Co-Founder menyetujui atau menolak pengajuannya di sini."
+        description={
+          me.isOwner
+            ? "Pegawai tidak bisa mengganti data sendiri dan tidak bisa membuka ruang rapat tanpa izin. Kepala departemen ikut menyetujui untuk timnya; Anda bisa memproses semuanya, termasuk pengajuan pegawai baru dari departemen."
+            : `Perubahan profil dan pengajuan rapat dari anggota ${me.headOf?.name ?? "departemen Anda"}. Managing Director juga bisa memprosesnya.`
+        }
       />
 
-      {(meetings ?? []).length > 0 && (
+      {accounts.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-silver-500">Pengajuan rapat ({meetings!.length})</h2>
+          <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-silver-500">Pegawai baru ({accounts.length})</h2>
           <ul className="space-y-4">
-            {meetings!.map((m) => {
+            {accounts.map((r) => {
+              const req = r.requester;
+              const reqName = req ? displayName(req) : "Akun dihapus";
+              const rows: [string, string | null][] = [
+                ["Departemen", r.department?.name ?? "-"],
+                ["Jabatan", r.position_name],
+                ["Email", r.email],
+                ["Jenis kelamin", r.gender ? GENDER_LABELS[r.gender as keyof typeof GENDER_LABELS] ?? r.gender : null],
+                ["Tanggal masuk", r.join_date ? formatDate(r.join_date) : null],
+                ["Tempat, tanggal lahir", [r.birth_place, r.birth_date ? formatDate(r.birth_date) : null].filter(Boolean).join(", ") || null],
+                ["Nomor HP", r.phone],
+              ];
+              return (
+                <li key={r.id} className="card-float overflow-hidden rounded-[24px]">
+                  <div className="flex flex-wrap items-center gap-3 border-b border-silver-100 px-5 py-4">
+                    {req && <Avatar person={{ id: req.id, name: reqName, avatar: avatarUrl(req.avatar_path), lastSeen: req.last_seen_at }} showOnline />}
+                    <span className="min-w-0 flex-1 leading-tight">
+                      <span className="block truncate font-semibold text-ink-900">{r.full_name}</span>
+                      <span className="block truncate text-xs text-silver-500">
+                        Diajukan {reqName} · {timeAgo(r.created_at, now, tz)} lalu
+                      </span>
+                    </span>
+                  </div>
+                  <div className="space-y-4 p-5">
+                    <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+                      {rows
+                        .filter(([, v]) => v)
+                        .map(([k, v]) => (
+                          <div key={k} className="flex gap-2">
+                            <dt className="w-40 shrink-0 text-silver-500">{k}</dt>
+                            <dd className="min-w-0 break-words font-medium text-ink-900">{v}</dd>
+                          </div>
+                        ))}
+                    </dl>
+                    {r.note && (
+                      <p className="rounded-2xl bg-silver-50 px-4 py-3 text-sm text-ink-800">
+                        <span className="font-semibold">Catatan:</span> {r.note}
+                      </p>
+                    )}
+                    <ReviewAccountForm id={r.id} name={r.full_name} />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+
+      {meetings.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-silver-500">Pengajuan rapat ({meetings.length})</h2>
+          <ul className="space-y-4">
+            {meetings.map((m) => {
               const host = m.host;
               const hostName = host ? displayName(host) : "Akun dihapus";
               return (
@@ -95,7 +168,7 @@ export default async function ApprovalsPage() {
         </section>
       )}
 
-      {(pending ?? []).length === 0 && (meetings ?? []).length > 0 ? null : (pending ?? []).length === 0 ? (
+      {(pending ?? []).length === 0 && (meetings.length > 0 || accounts.length > 0) ? null : (pending ?? []).length === 0 ? (
         <div className="card-float flex flex-col items-center rounded-[28px] px-6 py-14 text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
             <ICheck className="h-7 w-7" />
@@ -113,7 +186,6 @@ export default async function ApprovalsPage() {
             const name = displayName(p);
             const changes = (r.changes ?? {}) as Record<string, string | null>;
             const current = p as unknown as Record<string, string | null>;
-            const locked = p.rank === "founder" && !me.isFounder;
             return (
               <li key={r.id} className="card-float overflow-hidden rounded-[24px]">
                 <div className="flex flex-wrap items-center gap-3 border-b border-silver-100 px-5 py-4">
@@ -171,11 +243,7 @@ export default async function ApprovalsPage() {
                       </tbody>
                     </table>
                   </div>
-                  {locked ? (
-                    <p className="text-sm text-silver-600">Pengajuan Founder hanya bisa diproses oleh Founder.</p>
-                  ) : (
-                    <ReviewForm id={r.id} name={name} />
-                  )}
+                  <ReviewForm id={r.id} name={name} />
                 </div>
               </li>
             );
@@ -215,9 +283,12 @@ export default async function ApprovalsPage() {
         </section>
       )}
 
-      <Link href="/admin/users" className="inline-flex items-center gap-1.5 text-sm font-semibold text-silver-600 hover:text-ink-900">
+      <Link
+        href={me.isOwner ? "/admin/users" : "/admin/departments"}
+        className="inline-flex items-center gap-1.5 text-sm font-semibold text-silver-600 hover:text-ink-900"
+      >
         <IArrowLeft className="h-4 w-4" />
-        Akun & akses
+        {me.isOwner ? "Akun & akses" : "Departemen"}
       </Link>
     </div>
   );

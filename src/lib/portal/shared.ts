@@ -28,7 +28,7 @@ export function isGender(value: unknown): value is Gender {
 }
 
 export const RANK_LABELS: Record<PortalRank, string> = {
-  founder: "Founder",
+  founder: "Managing Director",
   cofounder: "Co-Founder",
   staff: "Pegawai",
 };
@@ -144,7 +144,7 @@ export function isOnline(lastSeen: string | null | undefined, now: number = Date
 const ERRORS: Record<string, string> = {
   forbidden: "Anda tidak punya izin untuk itu.",
   not_found: "Data tidak ditemukan.",
-  founder_locked: "Akun Founder tidak bisa diturunkan, dinonaktifkan, atau dihapus.",
+  founder_locked: "Akun Managing Director tidak bisa diturunkan, dinonaktifkan, atau dihapus.",
   invalid_full_name: "Nama lengkap 2–120 karakter.",
   invalid_email: "Format email tidak valid.",
   email_taken: "Email itu sudah dipakai akun lain.",
@@ -174,6 +174,14 @@ const ERRORS: Record<string, string> = {
   invalid_parent: "Komentar yang dibalas tidak ditemukan.",
   invalid_reply: "Pesan yang dibalas tidak ditemukan.",
   locked: "Terlalu banyak percobaan. Coba lagi 15 menit lagi.",
+  invalid_name: "Nama departemen 2–60 karakter.",
+  invalid_description: "Deskripsi maksimal 300 karakter.",
+  department_taken: "Nama departemen itu sudah ada.",
+  invalid_head: "Kepala departemen harus akun aktif selain Managing Director.",
+  head_taken: "Orang ini sudah memimpin departemen lain.",
+  invalid_department: "Departemen tidak ditemukan.",
+  invalid_position: "Nama jabatan 2–60 karakter.",
+  request_pending: "Sudah ada pengajuan yang menunggu untuk email itu.",
 };
 
 /** Indonesian message for a portal RPC / policy error. */

@@ -8,9 +8,12 @@ import type { Profile } from "@/types/database";
 /** Signed-in Company Portal account with its access. */
 export type Staff = Profile &
   Access & {
+    /** The Managing Director (rank "founder"); the same as isOwner since 2026-12-18. */
     isFounder: boolean;
-    /** Role name, or null (pimpinan, custom access, or no business access). */
-    roleName: string | null;
+    /** Name of the member's department, or null. */
+    departmentName: string | null;
+    /** The department this member heads, or null. */
+    headOf: { id: string; name: string } | null;
     positionName: string | null;
   };
 
@@ -39,8 +42,8 @@ export function emailMatchesDomain(email: string | null, domain: string | null):
 
 /**
  * The signed-in portal member, or null: not a portal account, deactivated, or an email outside the company domain
- * (founder / co-founders are exempt from the domain rule). Every active account is a member (feed, chat, directory);
- * business modules need permissions: pimpinan have all, others get their role's or their custom list.
+ * (the Managing Director is exempt from the domain rule). Every active account is a member (feed, chat, directory);
+ * business modules need permissions: the Managing Director has all, others get their department's or a custom list.
  */
 export const getStaff = cache(async (): Promise<Staff | null> => {
   const profile = await getCurrentProfile();
@@ -48,24 +51,27 @@ export const getStaff = cache(async (): Promise<Staff | null> => {
   if (!profile.is_owner && !emailMatchesDomain(profile.email, await getStaffEmailDomain())) return null;
 
   const supabase = await createClient();
-  const [{ data: role }, { data: position }] = await Promise.all([
-    profile.staff_role_id && !profile.is_owner
-      ? supabase.from("staff_roles").select("name, permissions").eq("id", profile.staff_role_id).maybeSingle()
+  const [{ data: department }, { data: headed }, { data: position }] = await Promise.all([
+    profile.department_id
+      ? supabase.from("portal_departments").select("name, permissions").eq("id", profile.department_id).maybeSingle()
       : Promise.resolve({ data: null }),
+    supabase.from("portal_departments").select("id, name").eq("head_id", profile.id).maybeSingle(),
     profile.position_id
       ? supabase.from("positions").select("name").eq("id", profile.position_id).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
   const permissions: Permission[] = profile.is_owner
     ? [...PERMISSION_KEYS]
-    : (profile.permissions_override ?? role?.permissions ?? []).filter(isPermission);
+    : (profile.permissions_override ?? department?.permissions ?? []).filter(isPermission);
 
   return {
     ...profile,
     isOwner: profile.is_owner,
     isFounder: profile.rank === "founder",
+    isLeader: profile.is_owner || Boolean(headed),
     permissions,
-    roleName: profile.permissions_override ? null : (role?.name ?? null),
+    departmentName: department?.name ?? null,
+    headOf: headed ?? null,
     positionName: position?.name ?? null,
   };
 });
@@ -84,9 +90,19 @@ export async function requirePermission(perm: Permission): Promise<Staff> {
   return staff;
 }
 
-/** Founder or co-founder (pimpinan): accounts, positions, roles, approvals, access settings. */
+/** The Managing Director: accounts, positions, departments, access settings. */
 export async function requireOwner(): Promise<Staff> {
   const staff = await requireStaff();
   if (!staff.isOwner) redirect("/admin?error=owner-only");
+  return staff;
+}
+
+/**
+ * The Managing Director or a department head: approvals and the department page. The database functions limit a head
+ * to the members of their own department.
+ */
+export async function requireLeader(): Promise<Staff> {
+  const staff = await requireStaff();
+  if (!staff.isLeader) redirect("/admin?error=leader-only");
   return staff;
 }

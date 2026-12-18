@@ -39,7 +39,7 @@ export async function signIn(_prev: LoginState, formData: FormData): Promise<Log
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error || !data.user) {
     return {
-      error: error?.code === "user_banned" ? "Akun ini dinonaktifkan. Hubungi Founder / Co-Founder." : wrong,
+      error: error?.code === "user_banned" ? "Akun ini dinonaktifkan. Hubungi Managing Director atau kepala departemen." : wrong,
       login: typed,
     };
   }

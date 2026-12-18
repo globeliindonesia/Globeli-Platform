@@ -10,6 +10,7 @@ import {
   ICake,
   ICalendar,
   ICrown,
+  IUsers,
   IGear,
   IId,
   IMail,
@@ -65,7 +66,7 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
   const { data: p } = await supabase
     .from("profiles")
     .select(
-      "id, full_name, email, employee_code, avatar_path, rank, gender, timezone, bio, birth_place, birth_date, join_date, phone, is_active, last_seen_at, created_at, position:positions(name)",
+      "id, full_name, email, employee_code, avatar_path, rank, gender, timezone, bio, birth_place, birth_date, join_date, phone, is_active, last_seen_at, created_at, position:positions(name), department:portal_departments!profiles_department_id_fkey(name, head_id)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -75,7 +76,8 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
   const name = displayName(p);
   const person = { id: p.id, name, avatar: avatarUrl(p.avatar_path), lastSeen: p.last_seen_at };
   const isSelf = p.id === me.id;
-  const canManage = me.isOwner && (me.isFounder || p.rank !== "founder");
+  const canManage = me.isOwner;
+  const department = p.department ? `${p.department.name}${p.department.head_id === p.id ? " (kepala)" : ""}` : null;
   const tenure = yearsSince(p.join_date);
   const age = yearsSince(p.birth_date);
   const ttl = [p.birth_place, p.birth_date ? formatDate(p.birth_date) : null].filter(Boolean).join(", ");
@@ -134,7 +136,10 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
                 <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700">Akun nonaktif</span>
               )}
             </div>
-            <p className="mt-1 text-lg text-silver-600">{p.position?.name ?? "Jabatan belum ditentukan"}</p>
+            <p className="mt-1 text-lg text-silver-600">
+              {p.position?.name ?? (p.rank === "founder" ? RANK_LABELS.founder : "Jabatan belum ditentukan")}
+              {department && <span className="text-silver-500"> · {department}</span>}
+            </p>
             <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-silver-600">
               <LastActive id={p.id} lastSeen={p.last_seen_at} />
               {p.timezone && !isSelf && (
@@ -160,6 +165,9 @@ export default async function PersonPage({ params }: PageProps<"/admin/people/[i
             </Detail>
             <Detail icon={<IBriefcase className="h-4 w-4" />} label="Jabatan">
               {p.position?.name ?? "-"}
+            </Detail>
+            <Detail icon={<IUsers className="h-4 w-4" />} label="Departemen">
+              {department ?? "-"}
             </Detail>
             <Detail icon={<IId className="h-4 w-4" />} label="ID pegawai">
               <span className="font-mono">{p.employee_code ?? "-"}</span>

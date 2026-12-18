@@ -4,6 +4,7 @@ import { AdminHeading } from "@/components/admin/ui";
 import { Avatar } from "@/components/portal/avatar";
 import { ICrown, IKey, ILock, IPlus, ISearch } from "@/components/portal/icons";
 import { emailMatchesDomain, getStaffEmailDomain, requireOwner } from "@/lib/auth";
+import { getDepartments } from "@/lib/portal/departments";
 import { avatarUrl, displayName, RANK_LABELS, timeAgo } from "@/lib/portal/shared";
 import { createClient } from "@/lib/supabase/server";
 import { EmailDomainForm } from "./forms";
@@ -17,7 +18,7 @@ const FILTERS = [
   { key: "", label: "Semua" },
   { key: "aktif", label: "Aktif" },
   { key: "nonaktif", label: "Nonaktif" },
-  { key: "password", label: "Password dari pimpinan" },
+  { key: "password", label: "Password awal" },
 ] as const;
 
 export default async function AccountsPage({ searchParams }: PageProps<"/admin/users">) {
@@ -29,19 +30,19 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
   const deleted = sp.dihapus === "1";
 
   const supabase = await createClient();
-  const [{ data: rows, error }, { data: status }, { data: roles }, domain] = await Promise.all([
+  const [{ data: rows, error }, { data: status }, departments, domain] = await Promise.all([
     supabase
       .from("profiles")
       .select(
-        "id, email, full_name, employee_code, avatar_path, rank, is_active, staff_role_id, permissions_override, password_source, last_seen_at, created_at, position:positions(name, sort_order)",
+        "id, email, full_name, employee_code, avatar_path, rank, is_active, department_id, permissions_override, password_source, last_seen_at, created_at, position:positions(name, sort_order)",
       ),
     supabase.rpc("portal_account_status"),
-    supabase.from("staff_roles").select("id, name"),
+    getDepartments(supabase),
     getStaffEmailDomain(),
   ]);
   const statusById = new Map((status ?? []).map((s) => [s.id, s]));
-  const roleName = new Map((roles ?? []).map((r) => [r.id, r.name]));
-  const rankOrder = { founder: 0, cofounder: 1, staff: 2 } as const;
+  const deptById = new Map(departments.map((d) => [d.id, d]));
+  const rankOrder = { founder: 0, cofounder: 1, staff: 1 } as const;
 
   const all = (rows ?? [])
     .map((r) => ({ ...r, name: displayName(r), st: statusById.get(r.id) }))
@@ -63,7 +64,8 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
     if (filter === "nonaktif" && a.is_active) return false;
     if (filter === "password" && !a.st?.has_assigned_password) return false;
     if (!q) return true;
-    return [a.name, a.email, a.employee_code, a.position?.name].some((v) => v?.toLowerCase().includes(q));
+    const dept = a.department_id ? deptById.get(a.department_id)?.name : null;
+    return [a.name, a.email, a.employee_code, a.position?.name, dept].some((v) => v?.toLowerCase().includes(q));
   });
   const now = new Date().getTime(); // server component: rendered once per request
 
@@ -71,9 +73,9 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
     <div className="mx-auto max-w-6xl space-y-6">
       <LiveRefresh tables={["profiles"]} />
       <AdminHeading
-        eyebrow="Khusus Founder & Co-Founder"
+        eyebrow="Khusus Managing Director"
         title="Akun & akses"
-        description="Buat akun pegawai, atur jabatan, login dan menu yang boleh dibuka. Akun pembeli di website terpisah dan ada di menu Pelanggan."
+        description="Buat akun pegawai, atur jabatan, departemen dan login. Menu kerja mengikuti departemen. Akun pembeli di website terpisah dan ada di menu Pelanggan."
         actions={
           <Link href="/admin/users/new" className="btn-accent">
             <IPlus className="h-4 w-4" />
@@ -118,7 +120,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
               name="q"
               defaultValue={q}
               className="input pl-10"
-              placeholder="Cari nama, ID pegawai, email atau jabatan"
+              placeholder="Cari nama, ID pegawai, email, jabatan atau departemen"
             />
           </div>
           <div className="flex flex-wrap gap-1">
@@ -141,16 +143,19 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
 
         <ul className="divide-y divide-silver-100">
           {list.map((a) => {
+            const dept = a.department_id ? deptById.get(a.department_id) : null;
             const access =
-              a.rank !== "staff"
+              a.rank === "founder"
                 ? { label: "Semua akses", tone: "brand" }
-                : a.permissions_override
-                  ? { label: `Akses manual · ${a.permissions_override.length} izin`, tone: "ink" }
-                  : a.staff_role_id
-                    ? { label: roleName.get(a.staff_role_id) ?? "Role", tone: "ink" }
-                    : { label: "Tanpa akses bisnis", tone: "muted" };
-            const lockedForMe = a.rank === "founder" && !me.isFounder;
-            const outside = a.rank === "staff" && a.is_active && !emailMatchesDomain(a.email, domain);
+                : dept
+                  ? {
+                      label: `${dept.name}${dept.headId === a.id ? " · Kepala" : ""}${a.permissions_override ? " · akses khusus" : ""}`,
+                      tone: "ink",
+                    }
+                  : a.permissions_override
+                    ? { label: `Akses khusus · ${a.permissions_override.length} izin`, tone: "ink" }
+                    : { label: "Tanpa departemen", tone: "muted" };
+            const outside = a.rank !== "founder" && a.is_active && !emailMatchesDomain(a.email, domain);
             const lastSignIn = a.st?.last_sign_in_at;
             return (
               <li key={a.id}>
@@ -165,7 +170,7 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
                     <span className="min-w-0 leading-tight">
                       <span className="flex items-center gap-1.5">
                         <span className="truncate font-semibold text-ink-900">{a.name}</span>
-                        {a.rank !== "staff" && <ICrown className="h-4 w-4 shrink-0 text-brand-600" />}
+                        {a.rank === "founder" && <ICrown className="h-4 w-4 shrink-0 text-brand-600" />}
                         {a.id === me.id && (
                           <span className="rounded-full bg-brand-50 px-1.5 py-0.5 text-[10px] font-bold text-brand-700">Anda</span>
                         )}
@@ -199,10 +204,8 @@ export default async function AccountsPage({ searchParams }: PageProps<"/admin/u
                     )}
                   </span>
                   <span className="flex items-center gap-3 text-xs text-silver-500 md:justify-end">
-                    <span title={a.st?.has_assigned_password ? "Password dari pimpinan" : "Password diganti pegawai"}>
-                      {lockedForMe ? (
-                        <ILock className="h-4 w-4" />
-                      ) : a.st?.has_assigned_password ? (
+                    <span title={a.st?.has_assigned_password ? "Masih password awal" : "Password diganti pegawai"}>
+                      {a.st?.has_assigned_password ? (
                         <IKey className="h-4 w-4 text-brand-600" />
                       ) : (
                         <ILock className="h-4 w-4" />

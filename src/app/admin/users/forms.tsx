@@ -10,28 +10,25 @@ import {
   createAccount,
   deleteAccount,
   deletePosition,
-  deleteRole,
   movePosition,
   resetAccountPassword,
   revealPassword,
   saveAccount,
   saveEmailDomain,
   savePosition,
-  saveRole,
   setAccountAvatar,
   setActive,
-  setRank,
 } from "./actions";
 
 export type PositionOption = { id: string; name: string; description?: string | null };
-export type RoleOption = { id: string; name: string; description: string | null; permissions: string[] };
+export type DepartmentOption = { id: string; name: string; description: string; permissions: string[]; headName: string | null };
 export type AccountData = {
   id: string;
   email: string | null;
   full_name: string | null;
   employee_code: string | null;
   position_id: string | null;
-  staff_role_id: string | null;
+  department_id: string | null;
   permissions_override: string[] | null;
   join_date: string | null;
   birth_place: string | null;
@@ -70,7 +67,7 @@ function suggestEmailName(name: string): string {
   return base.slice(0, 30).replace(/[._]+$/, "");
 }
 
-function PermissionChecklist({ selected, onToggle }: { selected: Set<string>; onToggle: (key: string) => void }) {
+export function PermissionChecklist({ selected, onToggle }: { selected: Set<string>; onToggle: (key: string) => void }) {
   return (
     <div className="grid gap-4 md:grid-cols-3">
       {PERMISSION_GROUPS.map((group) => (
@@ -106,7 +103,7 @@ function PermissionChecklist({ selected, onToggle }: { selected: Set<string>; on
   );
 }
 
-function useToggleSet(initial: string[]) {
+export function useToggleSet(initial: string[]) {
   const [set, setSet] = useState<Set<string>>(new Set(initial));
   const toggle = (key: string) =>
     setSet((prev) => {
@@ -118,86 +115,92 @@ function useToggleSet(initial: string[]) {
   return [set, toggle] as const;
 }
 
-/** Role (shared set of permissions) or a custom list for this one account. */
+/** Department (its access is set on the Departemen page) plus, optionally, a custom list for this one account. */
 function AccessPicker({
-  roles,
-  roleId,
+  departments,
+  departmentId,
   custom,
 }: {
-  roles: RoleOption[];
-  roleId: string | null;
+  departments: DepartmentOption[];
+  departmentId: string | null;
   custom: string[] | null;
 }) {
-  const [mode, setMode] = useState<"role" | "custom">(custom ? "custom" : "role");
-  const [selectedRole, setSelectedRole] = useState(roleId ?? "");
-  const [perms, toggle] = useToggleSet(custom ?? roles.find((r) => r.id === roleId)?.permissions ?? []);
+  const [mode, setMode] = useState<"department" | "custom">(custom ? "custom" : "department");
+  const [selected, setSelected] = useState(departmentId ?? "");
+  const [perms, toggle] = useToggleSet(custom ?? departments.find((d) => d.id === departmentId)?.permissions ?? []);
 
   return (
-    <div className="space-y-4">
-      <input type="hidden" name="access" value={mode} />
-      <div className="inline-flex rounded-full bg-silver-100 p-1">
-        {(
-          [
-            ["role", "Pakai role"],
-            ["custom", "Atur manual"],
-          ] as const
-        ).map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setMode(key)}
-            className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${
-              mode === key ? "bg-white text-ink-900 shadow-sm" : "text-silver-600 hover:text-ink-900"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+    <div className="space-y-5">
+      <div className="grid gap-2 sm:grid-cols-2">
+        {[{ id: "", name: "Tanpa departemen", description: "Langsung di bawah Managing Director.", permissions: [], headName: null }, ...departments].map(
+          (d) => {
+            const on = selected === d.id;
+            return (
+              <label
+                key={d.id || "none"}
+                className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition ${
+                  on ? "border-ink-900 bg-white shadow-sm" : "border-silver-200 bg-silver-50 hover:border-silver-400"
+                }`}
+              >
+                <input
+                  type="radio"
+                  name="department_id"
+                  value={d.id}
+                  checked={on}
+                  onChange={() => setSelected(d.id)}
+                  className="mt-1 size-4 accent-brand-600"
+                />
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-ink-900">{d.name}</span>
+                  <span className="block text-xs text-silver-600">{d.headName ? `Kepala: ${d.headName}` : d.description}</span>
+                  {d.permissions.length > 0 && (
+                    <span className="mt-2 flex flex-wrap gap-1">
+                      {d.permissions.map((p) => (
+                        <span key={p} className="rounded-full bg-silver-100 px-2 py-0.5 text-[11px] font-medium text-ink-800">
+                          {PERMISSION_LABEL.get(p) ?? p}
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                </span>
+              </label>
+            );
+          },
+        )}
       </div>
 
-      {mode === "role" ? (
-        <div className="grid gap-2 sm:grid-cols-2">
-          {[{ id: "", name: "Tanpa akses bisnis", description: "Hanya Beranda, Chat, Notifikasi dan Pegawai.", permissions: [] }, ...roles].map(
-            (r) => {
-              const on = selectedRole === r.id;
-              return (
-                <label
-                  key={r.id || "none"}
-                  className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition ${
-                    on ? "border-ink-900 bg-white shadow-sm" : "border-silver-200 bg-silver-50 hover:border-silver-400"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="role_id"
-                    value={r.id}
-                    checked={on}
-                    onChange={() => setSelectedRole(r.id)}
-                    className="mt-1 size-4 accent-brand-600"
-                  />
-                  <span className="min-w-0">
-                    <span className="block text-sm font-semibold text-ink-900">{r.name}</span>
-                    {r.description && <span className="block text-xs text-silver-600">{r.description}</span>}
-                    {r.permissions.length > 0 && (
-                      <span className="mt-2 flex flex-wrap gap-1">
-                        {r.permissions.map((p) => (
-                          <span key={p} className="rounded-full bg-silver-100 px-2 py-0.5 text-[11px] font-medium text-ink-800">
-                            {PERMISSION_LABEL.get(p) ?? p}
-                          </span>
-                        ))}
-                      </span>
-                    )}
-                  </span>
-                </label>
-              );
-            },
-          )}
+      <div>
+        <input type="hidden" name="access" value={mode} />
+        <p className="mb-2 text-sm font-semibold text-ink-900">Menu kerja</p>
+        <div className="inline-flex rounded-full bg-silver-100 p-1">
+          {(
+            [
+              ["department", "Ikuti departemen"],
+              ["custom", "Atur khusus akun ini"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setMode(key)}
+              className={`rounded-full px-4 py-1.5 text-sm font-semibold transition ${
+                mode === key ? "bg-white text-ink-900 shadow-sm" : "text-silver-600 hover:text-ink-900"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
+      </div>
+      {mode === "department" ? (
+        <p className="text-xs text-silver-500">
+          Akun ini membuka menu kerja departemennya. Ubah akses departemen di halaman Departemen; semua anggotanya ikut berubah.
+        </p>
       ) : (
         <>
           <PermissionChecklist selected={perms} onToggle={toggle} />
           <p className="text-xs text-silver-500">
-            {perms.size} izin dipilih. Akses manual hanya untuk akun ini; perubahan role tidak memengaruhinya.
+            {perms.size} izin dipilih. Akses khusus hanya untuk akun ini; perubahan akses departemen tidak memengaruhinya.
           </p>
         </>
       )}
@@ -252,23 +255,20 @@ function PasswordField() {
 export function AccountForm({
   account,
   positions,
-  roles,
-  canPickCofounder = false,
+  departments,
   domain,
 }: {
   account?: AccountData;
   positions: PositionOption[];
-  roles: RoleOption[];
-  canPickCofounder?: boolean;
+  departments: DepartmentOption[];
   domain: string | null;
 }) {
   const editing = Boolean(account);
   const { state, pending, onSubmit } = useFormAction<FormState>(editing ? saveAccount : createAccount);
-  const [rank, setRankChoice] = useState<PortalRank>(account?.rank ?? "staff");
   const [name, setName] = useState(account?.full_name ?? "");
   const [email, setEmail] = useState(account?.email ?? "");
   const [emailTouched, setEmailTouched] = useState(editing);
-  const pimpinan = rank !== "staff";
+  const isDirector = account?.rank === "founder";
 
   const onName = (value: string) => {
     setName(value);
@@ -364,7 +364,7 @@ export function AccountForm({
           description="Pegawai masuk dengan ID pegawai (mis. BL-0003) atau email perusahaan, lalu password."
         />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Email perusahaan" hint={domain && !pimpinan ? `Wajib @${domain}.` : undefined} className="sm:col-span-2">
+          <Field label="Email perusahaan" hint={domain && !isDirector ? `Wajib @${domain}.` : undefined} className="sm:col-span-2">
             <input
               name="email"
               type="email"
@@ -391,52 +391,22 @@ export function AccountForm({
       <section className="card-float rounded-[24px] p-5 sm:p-6">
         <SectionTitle
           icon={<IShield className="h-5 w-5" />}
-          title="Akses"
-          description="Beranda, Chat, Notifikasi dan daftar Pegawai terbuka untuk semua akun. Di sini Anda memilih menu kerja yang boleh dibuka."
+          title="Departemen & akses"
+          description="Beranda, Chat, Notifikasi, Meet dan daftar Pegawai terbuka untuk semua akun. Menu kerja lain mengikuti departemen."
         />
-        {!editing && canPickCofounder && (
-          <div className="mb-5 grid gap-2 sm:grid-cols-2">
-            {(
-              [
-                ["staff", "Pegawai", "Akses sesuai role atau pilihan manual di bawah."],
-                ["cofounder", "Co-Founder", "Semua akses dan ikut mengelola akun pegawai (kecuali akun Founder)."],
-              ] as const
-            ).map(([key, label, desc]) => (
-              <label
-                key={key}
-                className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3.5 transition ${
-                  rank === key ? "border-ink-900 bg-white shadow-sm" : "border-silver-200 bg-silver-50 hover:border-silver-400"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="rank"
-                  value={key}
-                  checked={rank === key}
-                  onChange={() => setRankChoice(key)}
-                  className="mt-1 size-4 accent-brand-600"
-                />
-                <span>
-                  <span className="flex items-center gap-1.5 text-sm font-semibold text-ink-900">
-                    {key === "cofounder" && <ICrown className="h-4 w-4 text-brand-600" />}
-                    {label}
-                  </span>
-                  <span className="block text-xs text-silver-600">{desc}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        )}
-        {pimpinan ? (
+        {isDirector ? (
           <div className="flex items-start gap-3 rounded-2xl bg-brand-50/60 p-4 text-sm text-ink-800 ring-1 ring-brand-100">
             <ICrown className="mt-0.5 h-5 w-5 shrink-0 text-brand-600" />
             <p>
-              {rank === "founder" ? "Founder" : "Co-Founder"} selalu punya <strong>semua akses</strong>, termasuk Akun &amp; akses dan
-              Persetujuan.
+              Managing Director selalu punya <strong>semua akses</strong>, termasuk Akun &amp; akses, Departemen dan Persetujuan.
             </p>
           </div>
         ) : (
-          <AccessPicker roles={roles} roleId={account?.staff_role_id ?? null} custom={account?.permissions_override ?? null} />
+          <AccessPicker
+            departments={departments}
+            departmentId={account?.department_id ?? null}
+            custom={account?.permissions_override ?? null}
+          />
         )}
       </section>
 
@@ -575,7 +545,7 @@ export function PasswordPanel({
           <CopyButton text={loginText} label={password ? "Salin info login + password" : "Salin info login"} />
           <span className="text-xs text-silver-500">
             {hasAssigned
-              ? "Password dari pimpinan bisa dilihat sampai pegawai menggantinya sendiri."
+              ? "Password awal bisa dilihat sampai pegawai menggantinya sendiri."
               : "Password pribadi pegawai tersimpan terenkripsi. Reset jika pegawai lupa."}
           </span>
         </div>
@@ -620,41 +590,6 @@ export function AccountAvatar({ person }: { person: { id: string; name: string; 
       onSave={(path) => setAccountAvatar(person.id, path)}
       note="Pimpinan bisa langsung mengganti foto. Pegawai harus mengajukan dan menunggu persetujuan."
     />
-  );
-}
-
-/** Founder only: Co-Founder ⇄ Pegawai. */
-export function RankForm({ id, rank }: { id: string; rank: PortalRank }) {
-  const { state, pending, run } = useFormAction<FormState>(setRank);
-  const next = rank === "cofounder" ? "staff" : "cofounder";
-  return (
-    <div className="space-y-3">
-      <p className="text-sm text-silver-600">
-        {rank === "cofounder"
-          ? "Co-Founder punya semua akses dan ikut mengelola akun. Turunkan menjadi pegawai untuk memakai role biasa."
-          : "Jadikan Co-Founder: semua akses, ikut mengelola akun dan menyetujui perubahan profil."}
-      </p>
-      <button
-        type="button"
-        disabled={pending}
-        onClick={() => {
-          const msg =
-            next === "cofounder" ? "Jadikan akun ini Co-Founder dengan semua akses?" : "Turunkan Co-Founder ini menjadi pegawai?";
-          if (!confirm(msg)) return;
-          const fd = new FormData();
-          fd.set("id", id);
-          fd.set("rank", next);
-          run(fd);
-        }}
-        className={next === "cofounder" ? "btn-accent" : "btn-secondary"}
-      >
-        <ICrown className="h-4 w-4" />
-        {pending ? "…" : next === "cofounder" ? "Jadikan Co-Founder" : "Jadikan pegawai"}
-      </button>
-      <div>
-        <Feedback state={state} />
-      </div>
-    </div>
   );
 }
 
@@ -837,89 +772,12 @@ export function NewPositionForm() {
   );
 }
 
-// Roles --------------------------------------------------------------------------------------------------------
-
-export function RoleForm({ role, staffCount = 0, onDone }: { role?: RoleOption; staffCount?: number; onDone?: () => void }) {
-  const save = useFormAction<FormState>(async (prev, fd) => {
-    const r = await saveRole(prev, fd);
-    if (r.ok && !role) onDone?.();
-    return r;
-  });
-  const del = useFormAction<FormState>(deleteRole);
-  const [checked, toggle] = useToggleSet(role?.permissions ?? []);
-
-  return (
-    <div className="space-y-4">
-      <form onSubmit={save.onSubmit} className="space-y-4">
-        {role && <input type="hidden" name="id" value={role.id} />}
-        <div className="grid gap-3 sm:grid-cols-[1fr_2fr]">
-          <Field label="Nama role">
-            <input name="name" defaultValue={role?.name} maxLength={60} className="input" required placeholder="mis. Admin gudang" />
-          </Field>
-          <Field label="Deskripsi" optional>
-            <input name="description" defaultValue={role?.description ?? ""} maxLength={300} className="input" />
-          </Field>
-        </div>
-        <PermissionChecklist selected={checked} onToggle={toggle} />
-        <div className="flex flex-wrap items-center gap-3">
-          <button type="submit" disabled={save.pending} className={role ? "btn-primary" : "btn-accent"}>
-            {save.pending ? "Menyimpan…" : role ? "Simpan role" : "Buat role"}
-          </button>
-          <span className="text-xs text-silver-500">{checked.size} izin dipilih</span>
-          <Feedback state={save.state} />
-        </div>
-      </form>
-      {role && (
-        <div className="flex flex-wrap items-center gap-3 border-t border-silver-200 pt-3">
-          <button
-            type="button"
-            disabled={del.pending || staffCount > 0}
-            onClick={() => {
-              if (!confirm(`Hapus role "${role.name}"?`)) return;
-              const fd = new FormData();
-              fd.set("id", role.id);
-              del.run(fd);
-            }}
-            className="text-sm font-semibold text-red-600 hover:underline disabled:cursor-not-allowed disabled:text-silver-400 disabled:no-underline"
-          >
-            Hapus role
-          </button>
-          {staffCount > 0 && <span className="text-xs text-silver-500">Dipakai {staffCount} pegawai, pindahkan dulu ke role lain.</span>}
-          <Feedback state={del.state} />
-        </div>
-      )}
-    </div>
-  );
-}
-
-export function NewRoleButton() {
-  const [open, setOpen] = useState(false);
-  if (!open) {
-    return (
-      <button type="button" onClick={() => setOpen(true)} className="btn-accent">
-        + Role baru
-      </button>
-    );
-  }
-  return (
-    <div className="card-float rounded-[22px] p-5">
-      <div className="mb-4 flex items-center justify-between">
-        <p className="font-semibold text-ink-900">Role baru</p>
-        <button type="button" onClick={() => setOpen(false)} className="text-sm text-silver-600 hover:text-ink-900">
-          Tutup
-        </button>
-      </div>
-      <RoleForm onDone={() => setOpen(false)} />
-    </div>
-  );
-}
-
 export function EmailDomainForm({ domain }: { domain: string | null }) {
   const { state, pending, onSubmit } = useFormAction<FormState>(saveEmailDomain);
   const needsConfirm = state.error?.includes("Centang konfirmasi");
   return (
     <form onSubmit={onSubmit} className="space-y-3">
-      <Field label="Domain email perusahaan" hint="Kosongkan agar semua email boleh. Founder dan Co-Founder selalu bisa masuk.">
+      <Field label="Domain email perusahaan" hint="Kosongkan agar semua email boleh. Managing Director selalu bisa masuk.">
         <div className="flex items-center gap-2">
           <span className="text-silver-500">@</span>
           <input name="domain" defaultValue={domain ?? ""} maxLength={100} className="input" placeholder="borderlink.id" />

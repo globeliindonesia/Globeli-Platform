@@ -12,7 +12,9 @@ type Table =
   | "portal_meetings"
   | "portal_meeting_members"
   | "portal_meeting_items"
-  | "portal_meeting_recordings";
+  | "portal_meeting_recordings"
+  | "portal_departments"
+  | "portal_account_requests";
 
 /**
  * Re-renders a server page when rows it shows change (Supabase Realtime → router.refresh, debounced). Forms on the

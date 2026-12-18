@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { requireOwner, requireStaff } from "@/lib/auth";
+import { requireLeader, requireStaff } from "@/lib/auth";
 import { isGender, normalizePhone, portalError } from "@/lib/portal/shared";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,7 +15,7 @@ function done(isOwner: boolean, requestId: string | null): FormState {
   revalidatePath("/admin", "layout");
   return isOwner || !requestId
     ? { ok: true, message: "Profil diperbarui." }
-    : { ok: true, message: "Pengajuan terkirim. Perubahan tampil setelah disetujui Founder atau Co-Founder." };
+    : { ok: true, message: "Pengajuan terkirim. Perubahan tampil setelah disetujui Managing Director atau kepala departemen." };
 }
 
 /** Employees file a change request (merged into their pending one); founder / co-founders save directly. */
@@ -94,9 +94,9 @@ export async function changeMyPassword(_prev: FormState, fd: FormData): Promise<
   return { ok: true, message: "Password diganti. Pakai password baru saat masuk berikutnya." };
 }
 
-/** Founder / co-founder: approve or reject an employee's request. */
+/** Managing Director or the head of the employee's department: approve or reject a request. */
 export async function reviewProfileChange(_prev: FormState, fd: FormData): Promise<FormState> {
-  await requireOwner();
+  await requireLeader();
   const id = text(fd, "id");
   const approve = text(fd, "decision") === "approve";
   const note = text(fd, "note");

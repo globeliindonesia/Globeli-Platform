@@ -69,7 +69,7 @@ export default async function MyProfilePage() {
         description={
           me.isOwner
             ? "Perubahan profil Anda langsung tersimpan."
-            : "Setiap perubahan data (nama, jenis kelamin, email, foto, tempat dan tanggal lahir, nomor HP, bio) berlaku setelah disetujui Founder atau Co-Founder."
+            : "Setiap perubahan data (nama, jenis kelamin, email, foto, tempat dan tanggal lahir, nomor HP, bio) berlaku setelah disetujui Managing Director atau kepala departemen Anda."
         }
         actions={
           <Link href={`/admin/people/${me.id}`} className="btn-secondary">
@@ -148,12 +148,12 @@ export default async function MyProfilePage() {
         </div>
 
         <div className="space-y-6">
-          <Panel title="Data kepegawaian" description="Diatur oleh Founder atau Co-Founder.">
+          <Panel title="Data kepegawaian" description="Diatur oleh Managing Director.">
             <dl className="space-y-3 text-sm">
               {(
                 [
-                  ["Jabatan", me.positionName ?? "-"],
-                  ["Pangkat", RANK_LABELS[me.rank]],
+                  ["Jabatan", me.positionName ?? (me.isOwner ? RANK_LABELS[me.rank] : "-")],
+                  ["Departemen", me.headOf ? `${me.headOf.name} (kepala)` : (me.departmentName ?? "-")],
                   ["ID pegawai", me.employee_code ?? "-"],
                   ["Tanggal masuk", me.join_date ? formatDate(me.join_date) : "-"],
                   ["Email perusahaan", me.email ?? "-"],
@@ -172,12 +172,16 @@ export default async function MyProfilePage() {
             {me.isOwner ? (
               <p className="flex items-start gap-2 text-sm text-ink-800">
                 <ICrown className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
-                Semua akses, termasuk Akun &amp; akses dan Persetujuan.
+                Semua akses, termasuk Akun &amp; akses, Departemen dan Persetujuan.
               </p>
             ) : (
               <>
                 <p className="text-sm font-semibold text-ink-900">
-                  {me.roleName ? `Role: ${me.roleName}` : me.permissions_override ? "Akses khusus" : "Tanpa akses bisnis"}
+                  {me.permissions_override
+                    ? "Akses khusus dari Managing Director"
+                    : me.departmentName
+                      ? `Akses departemen ${me.departmentName}`
+                      : "Tanpa akses bisnis"}
                 </p>
                 <ul className="mt-3 flex flex-wrap gap-1.5">
                   {["Beranda", "Chat", "Notifikasi", "Pegawai"].map((x) => (
@@ -191,7 +195,7 @@ export default async function MyProfilePage() {
                     </li>
                   ))}
                 </ul>
-                <p className="mt-3 text-xs text-silver-500">Butuh akses lain? Hubungi Founder atau Co-Founder.</p>
+                <p className="mt-3 text-xs text-silver-500">Akses diatur per departemen oleh Managing Director.</p>
               </>
             )}
           </Panel>
@@ -200,7 +204,7 @@ export default async function MyProfilePage() {
             {me.password_source === "assigned" && (
               <p className="mb-4 flex items-start gap-2 rounded-2xl bg-brand-50/70 p-3 text-xs text-ink-800 ring-1 ring-brand-100">
                 <ILock className="mt-0.5 h-4 w-4 shrink-0 text-brand-600" />
-                Anda masih memakai password dari pimpinan. Sebaiknya ganti dengan password pribadi.
+                Anda masih memakai password awal dari Managing Director atau kepala departemen. Sebaiknya ganti dengan password pribadi.
               </p>
             )}
             <PasswordForm />

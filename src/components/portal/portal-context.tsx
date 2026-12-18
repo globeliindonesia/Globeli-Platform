@@ -8,7 +8,7 @@ import { avatarUrl, channelTopic, displayName, type PortalPerson } from "@/lib/p
 import type { Profile } from "@/types/database";
 
 type PortalContextValue = {
-  me: PortalPerson & { isOwner: boolean };
+  me: PortalPerson & { isOwner: boolean; isLeader: boolean };
   people: PortalPerson[];
   person: (id: string | null | undefined) => PortalPerson | null;
   supabase: ReturnType<typeof createClient>;
@@ -48,7 +48,7 @@ export function PortalProvider({
   people,
   children,
 }: {
-  me: PortalPerson & { isOwner: boolean };
+  me: PortalPerson & { isOwner: boolean; isLeader: boolean };
   people: PortalPerson[];
   children: ReactNode;
 }) {

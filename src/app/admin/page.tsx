@@ -74,13 +74,19 @@ export default async function PortalHome({ searchParams }: PageProps<"/admin">) 
         {error === "forbidden" && (
           <p className="flex items-center gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-100">
             <IShield className="h-4 w-4 shrink-0" />
-            Anda belum punya akses ke halaman itu. Hubungi Founder atau Co-Founder jika perlu.
+            Anda belum punya akses ke halaman itu. Hubungi Managing Director atau kepala departemen jika perlu.
+          </p>
+        )}
+        {error === "leader-only" && (
+          <p className="flex items-center gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-100">
+            <IShield className="h-4 w-4 shrink-0" />
+            Halaman itu khusus Managing Director dan kepala departemen.
           </p>
         )}
         {error === "owner-only" && (
           <p className="flex items-center gap-2 rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-100">
             <IShield className="h-4 w-4 shrink-0" />
-            Halaman itu khusus Founder dan Co-Founder.
+            Halaman itu khusus Managing Director.
           </p>
         )}
 

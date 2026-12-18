@@ -224,6 +224,15 @@ Migration files:
   `meeting_*` (+ `portal_notifications.meeting_id`; pending meetings count in the approvals badge); private bucket
   `meet-recordings` (50 MB a segment, webm / mp4; insert only by the person recording while recording, read only by
   `private.meet_can_view_recordings()` = founder or granted, delete founder); `portal-media` accepts `meet/<meeting>/<uid>/`.
+- `20261218120000_portal_departments.sql` (departments, 2026-12-18): `portal_departments` (name, description, `head_id`,
+  `permissions`), `profiles.department_id`; only rank `founder` (label "Managing Director") is owner; access = override
+  or the department's permissions; head helpers `private.headed_department()` / `is_head()` / `leads()` / `can_lead()` /
+  `reviewers_of()`; heads approve profile changes and meetings of their members and may view / reset passwords and
+  (de)activate them; `portal_account_requests` + `portal_request_account` / `portal_cancel_account_request` /
+  `portal_review_account_request` (notification kinds `account_request`, `account_reviewed`); new
+  `portal_create_account` / `portal_save_account` (department + override, no rank / role), `portal_save_department`,
+  `portal_delete_department`; `portal_set_rank` dropped. Data: positions "Managing Director", "Marketing Director",
+  "IT Director"; departments Marketing (head BL-0002) and IT (no head yet); co-founder rank removed.
 
 | Object | Details |
 |---|---|
@@ -284,6 +293,16 @@ Known advisor warning (not ours): `public.rls_auto_enable()` is a Supabase-creat
 executable by `anon`/`authenticated`. Left untouched; review in Supabase → Advisors if it matters.
 
 ## 4. What is built
+
+### v0.5 (2026-12-18): Departments, Managing Director
+- [x] The top account is the **Managing Director** (was "Founder"); the Co-Founder title is gone, BL-0002 is
+      Marketing Director with Marketing access only
+- [x] Departemen page: the Managing Director creates departments, picks heads and sets each department's business
+      access; heads see only their department (members, password help, deactivate) and request new staff
+- [x] Persetujuan for heads (their members' profile changes and meetings) and new staff requests for the Managing
+      Director (approve = account created in that department, password visible to the MD and the head)
+- [x] SQL rollback tests of every rule (head refused: create account, edit data, departments, the MD's account;
+      allowed: request, approve, reset, deactivate members)
 
 ### v0.4 (2026-12-17): Meet + /companyportal + no usernames
 - [x] Company Portal sign-in moved to `/companyportal` (old `/login` redirects); usernames removed everywhere: the worker
@@ -420,7 +439,8 @@ The CMS became the **Company Portal** for every employee (UI never says "CMS").
   email and a fake verified phone, one Jakarta address, 10 sign-up points). It has a Supabase password and signs in
   without OTP only because of the env var `CUSTOMER_TEST_LOGIN_EMAILS` (Preview). It is not a CMS account. Before
   launch: delete the env var and the user (Supabase → Authentication → Users).
-- **Portal accounts (2026-12-17)**: Founder (ID pegawai BL-0001) and Co-Founder (BL-0002), real names and company emails
+- **Portal accounts (2026-12-17, titles changed 2026-12-18)**: Managing Director (ID pegawai BL-0001) and Marketing
+  Director (BL-0002, head of Marketing), real names and company emails
   set in the portal (not written here). They sign in at `/companyportal` with the ID pegawai or the email. Their first
   password was set at the owner's request and is known to the owner (not written here); both should change it in Profil
   saya → Ganti password. The old test account `test@borderlink.com` was deleted at the owner's request; the next new

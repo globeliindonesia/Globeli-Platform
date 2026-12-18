@@ -28,15 +28,15 @@ export type NavItem = {
   icon: NavIcon;
   group: (typeof NAV_GROUPS)[number];
   /**
-   * Who sees the item: null = every member, "owner" = founder / co-founder, "business" = anyone with at least
-   * one business permission, otherwise that permission.
+   * Who sees the item: null = every member, "owner" = the Managing Director, "leader" = the Managing Director or a
+   * department head, "business" = anyone with at least one business permission, otherwise that permission.
    */
-  permission: Permission | "owner" | "business" | null;
+  permission: Permission | "owner" | "leader" | "business" | null;
   ready: boolean;
   badge?: NavBadge;
 };
 
-export const NAV_GROUPS = ["Kantor", "Operasional", "Website", "Pimpinan"] as const;
+export const NAV_GROUPS = ["Kantor", "Operasional", "Website", "Manajemen"] as const;
 
 /** Single source of truth for the Company Portal menu. */
 export const NAV_ITEMS: readonly NavItem[] = [
@@ -78,12 +78,21 @@ export const NAV_ITEMS: readonly NavItem[] = [
   {
     href: "/admin/approvals",
     label: "Persetujuan",
-    description: "Perubahan profil dan pengajuan rapat",
+    description: "Perubahan profil, rapat dan pegawai baru",
     icon: "shield",
-    group: "Pimpinan",
-    permission: "owner",
+    group: "Manajemen",
+    permission: "leader",
     ready: true,
     badge: "approvals",
   },
-  { href: "/admin/users", label: "Akun & akses", description: "Akun pegawai, posisi, role, izin", icon: "key", group: "Pimpinan", permission: "owner", ready: true },
+  {
+    href: "/admin/departments",
+    label: "Departemen",
+    description: "Departemen, kepala dan anggotanya",
+    icon: "users",
+    group: "Manajemen",
+    permission: "leader",
+    ready: true,
+  },
+  { href: "/admin/users", label: "Akun & akses", description: "Akun pegawai, jabatan, departemen, izin", icon: "key", group: "Manajemen", permission: "owner", ready: true },
 ];
