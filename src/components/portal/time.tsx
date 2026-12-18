@@ -35,6 +35,7 @@ import {
 import { IClock, IMapPin, IMoon, ISun } from "./icons";
 import { Popover } from "./popover";
 import { usePortal } from "./portal-context";
+import { formatHM, formatWeekdayDMY } from "@/lib/date-format";
 
 export type Place = { city: string | null; country: string | null; timeZone: string | null };
 
@@ -105,7 +106,7 @@ export function TimeAgo({ value, className = "", suffix = "" }: { value: string;
   const tz = useTimeZone();
   const now = useNow(30_000);
   const date = new Date(value);
-  const exact = new Intl.DateTimeFormat("id-ID", { timeZone: tz, dateStyle: "full", timeStyle: "short" }).format(date);
+  const exact = `${formatWeekdayDMY(date, tz)} ${formatHM(date, tz)}`;
   return (
     <time dateTime={value} title={`${exact} ${zoneAbbr(tz, date)}`} className={className}>
       {timeAgo(value, Math.max(now, date.getTime()), tz)}
@@ -141,8 +142,8 @@ export function PortalClock() {
   const date = new Date(now);
   const parts = zonedParts(tz, date);
   const myOffset = offsetMinutes(tz, date);
-  const shortDate = new Intl.DateTimeFormat("id-ID", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(date);
-  const longDate = new Intl.DateTimeFormat("id-ID", { timeZone: tz, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date);
+  const shortDate = formatWeekdayDMY(date, tz, "short");
+  const longDate = formatWeekdayDMY(date, tz);
 
   return (
     <>

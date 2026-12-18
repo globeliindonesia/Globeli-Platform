@@ -54,7 +54,7 @@ export function MeetingTime({ m, withDate = true }: { m: Pick<MeetingRow, "start
     .find((p) => p.type === "timeZoneName")?.value;
   return (
     <span>
-      {withDate && `${formatDate(m.starts_at, { weekday: "long", day: "numeric", month: "long" }, tz)} · `}
+      {withDate && `${formatDate(m.starts_at, { weekday: "long" }, tz)} · `}
       {formatTime(m.starts_at, tz)}-{formatTime(m.ends_at, tz)}
       {zone ? ` ${zone}` : ""}
     </span>
@@ -132,12 +132,13 @@ export function MeetingCard({ m }: { m: MeetingRow }) {
 
 function DateBadge({ iso }: { iso: string }) {
   const tz = useTimeZone();
-  const day = formatDate(iso, { day: "numeric" }, tz);
-  const month = formatDate(iso, { month: "short" }, tz);
+  // dd/mm/yyyy split over two lines: "18" above "12/2026".
+  const [day, ...rest] = formatDate(iso, {}, tz).split("/");
+  const month = rest.join("/");
   return (
     <>
       <span className="text-lg leading-none font-bold">{day}</span>
-      <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/70">{month}</span>
+      <span className="mt-0.5 text-[9px] font-semibold tabular-nums text-white/70">{month}</span>
     </>
   );
 }
@@ -171,7 +172,7 @@ export function MeetingList({ meetings, empty }: { meetings: MeetingRow[]; empty
       {groups.map(([key, list]) => (
         <section key={key}>
           <h2 className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-silver-500">
-            {key === today ? "Hari ini" : key === tomorrow ? "Besok" : formatDate(key, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+            {key === today ? "Hari ini" : key === tomorrow ? "Besok" : formatDate(key, { weekday: "long" })}
           </h2>
           <ul className="space-y-3">
             {list.map((m) => (

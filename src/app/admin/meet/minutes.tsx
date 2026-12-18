@@ -207,7 +207,7 @@ export function Minutes({
                                 {who.name}
                               </span>
                             )}
-                            {item.due_date && <span>Tenggat {formatDate(item.due_date, { day: "numeric", month: "short", year: "numeric" })}</span>}
+                            {item.due_date && <span>Tenggat {formatDate(item.due_date)}</span>}
                           </p>
                         )}
                       </div>

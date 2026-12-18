@@ -9,10 +9,11 @@ import { SITE } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import { AccountNav } from "../account-nav";
 import { ApplyCodeForm, ConvertForm, ReferralShare } from "../loyalty-forms";
+import { formatDMY } from "@/lib/date-format";
 
 export const metadata: Metadata = { title: "Poin & referral", robots: { index: false, follow: false } };
 
-const date = (d: string) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+const date = (d: string) => formatDMY(d);
 
 /** True if the account was created less than `days` days ago (referral codes are for new accounts). */
 function joinedWithinDays(createdAt: string, days: number) {

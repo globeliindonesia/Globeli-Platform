@@ -10,10 +10,11 @@ import { getSiteSettings } from "@/lib/settings";
 import { createClient } from "@/lib/supabase/server";
 import { AccountNav } from "../account-nav";
 import { CancelTopupButton, TopupForm, WithdrawForm } from "../loyalty-forms";
+import { formatDMY } from "@/lib/date-format";
 
 export const metadata: Metadata = { title: "Saldo", robots: { index: false, follow: false } };
 
-const date = (d: string) => new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+const date = (d: string) => formatDMY(d);
 
 export default async function WalletPage() {
   const profile = await getCustomerProfile();

@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
+import { formatDMYTime } from "@/lib/date-format";
 
 /** Display names of staff who edited content (staff can read profiles). */
 export async function staffNames(supabase: SupabaseClient<Database>, ids: (string | null)[]): Promise<Map<string, string>> {
@@ -10,12 +11,5 @@ export async function staffNames(supabase: SupabaseClient<Database>, ids: (strin
 }
 
 export function formatEditedAt(iso: string, timeZone: string): string {
-  return new Date(iso).toLocaleString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone,
-  });
+  return formatDMYTime(iso, timeZone);
 }

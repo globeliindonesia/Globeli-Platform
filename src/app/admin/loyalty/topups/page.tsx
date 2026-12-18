@@ -8,10 +8,11 @@ import { createClient } from "@/lib/supabase/server";
 import { TopupReviewForm } from "../forms";
 import { LoyaltyTabs, pendingCounts } from "../tabs";
 import { getViewerTimeZone } from "@/lib/portal/viewer-time";
+import { formatDMYTime } from "@/lib/date-format";
 
 export const metadata: Metadata = { title: "Top up saldo" };
 
-const fmt = (d: string, tz: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: tz });
+const fmt = (d: string, tz: string) => formatDMYTime(d, tz);
 
 /** Queue of saldo top-ups by manual transfer: match the code in the bank statement, then confirm. */
 export default async function TopupsPage({ searchParams }: PageProps<"/admin/loyalty/topups">) {

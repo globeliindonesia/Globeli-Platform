@@ -9,6 +9,7 @@ import { IAward, IMegaphone, IPen, IPoll } from "./icons";
 import { usePortal } from "./portal-context";
 import { useIsOnline } from "./presence";
 import { useNow, useTimeZone } from "./time";
+import { formatWeekdayDMY } from "@/lib/date-format";
 
 const ACTIONS: { mode: ComposeMode; label: string; icon: typeof IPen; owner?: boolean }[] = [
   { mode: "post", label: "Tulis postingan", icon: IPen },
@@ -25,7 +26,7 @@ export function HomeHero({ birthdaysToday }: { birthdaysToday: string[] }) {
   const isOnline = useIsOnline();
   const parts = zonedParts(tz, now);
   const firstName = me.name.split(" ")[0];
-  const date = new Intl.DateTimeFormat("id-ID", { timeZone: tz, weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(now);
+  const date = formatWeekdayDMY(now, tz);
   const time = new Intl.DateTimeFormat("id-ID", { timeZone: tz, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
   const online = people.filter((p) => p.id !== me.id && isOnline(p.id, p.lastSeen));
   const birthday = birthdaysToday.includes(me.id);

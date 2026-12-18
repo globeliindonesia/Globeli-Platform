@@ -11,13 +11,14 @@ import { REQUEST_STATUS_LABELS, STATUS_STYLES } from "@/lib/requests";
 import { createClient } from "@/lib/supabase/server";
 import { AdjustForm } from "../../loyalty/forms";
 import { getViewerTimeZone } from "@/lib/portal/viewer-time";
+import { formatDMY, formatDMYTime } from "@/lib/date-format";
 
 export const metadata: Metadata = { title: "Detail pelanggan" };
 
 const PROVIDERS: Record<string, string> = { google: "Google", facebook: "Facebook", email: "email / nomor HP + password" };
 const fmtDate = (d: string, tz: string) =>
-  new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: /^\d{4}-\d{2}-\d{2}$/.test(d) ? "UTC" : tz });
-const fmtTime = (d: string, tz: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: tz });
+  formatDMY(d, tz);
+const fmtTime = (d: string, tz: string) => formatDMYTime(d, tz);
 
 function Card({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   return (

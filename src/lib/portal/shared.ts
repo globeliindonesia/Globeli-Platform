@@ -2,6 +2,7 @@
  * Company Portal helpers shared by server and client code (no secrets, no server imports).
  */
 import type { Gender, PortalRank } from "@/types/database";
+import { formatDMY, formatDMYTime, formatHM, formatWeekdayDMY } from "@/lib/date-format";
 import { DEFAULT_TIME_ZONE } from "./time";
 
 /** A portal member as the client sees them (names, photo, job title). */
@@ -53,7 +54,7 @@ export function displayName(p: { full_name?: string | null; email?: string | nul
   return p.full_name?.trim() || p.email || "Tanpa nama";
 }
 
-/** "baru saja", "5 mnt", "3 jam", "kemarin", "12 Des" (calendar dates in `timeZone`, default Jakarta). */
+/** "baru saja", "5 mnt", "3 jam", "kemarin", "3 hari", then dd/mm/yyyy (calendar dates in `timeZone`, default Jakarta). */
 export function timeAgo(value: string | Date, now: number = Date.now(), timeZone: string = DEFAULT_TIME_ZONE): string {
   const date = typeof value === "string" ? new Date(value) : value;
   const diff = Math.max(0, now - date.getTime());
@@ -65,38 +66,30 @@ export function timeAgo(value: string | Date, now: number = Date.now(), timeZone
   const days = Math.floor(hours / 24);
   if (days === 1) return "kemarin";
   if (days < 7) return `${days} hari`;
-  const year = (d: Date | number) => new Intl.DateTimeFormat("en-US", { timeZone, year: "numeric" }).format(d);
-  const sameYear = year(date) === year(now);
-  return date.toLocaleDateString("id-ID", { timeZone, day: "numeric", month: "short", ...(sameYear ? {} : { year: "numeric" }) });
+  return formatDMY(date, timeZone);
 }
 
 /**
- * A date in the viewer's time zone (`timeZone`, default Jakarta). Plain dates (YYYY-MM-DD) are calendar days and are
- * never shifted.
+ * A date as dd/mm/yyyy in the viewer's time zone (`timeZone`, default Jakarta), optionally with the weekday in front
+ * ("Kamis, 18/12/2026"). Plain dates (YYYY-MM-DD) are calendar days and are never shifted.
  */
 export function formatDate(
   value: string | null | undefined,
-  opts: Intl.DateTimeFormatOptions = { dateStyle: "long" },
+  opts: { weekday?: "long" | "short" } = {},
   timeZone: string = DEFAULT_TIME_ZONE,
 ): string {
   if (!value) return "-";
-  const plain = /^\d{4}-\d{2}-\d{2}$/.test(value);
-  const date = plain ? new Date(`${value}T00:00:00Z`) : new Date(value);
-  return date.toLocaleDateString("id-ID", { ...opts, timeZone: plain ? "UTC" : timeZone });
+  return opts.weekday ? formatWeekdayDMY(value, timeZone, opts.weekday) : formatDMY(value, timeZone);
 }
 
-/** Date + time in the viewer's time zone ("17 Desember 2026 pukul 14.05"). */
-export function formatDateTime(
-  value: string | null | undefined,
-  timeZone: string = DEFAULT_TIME_ZONE,
-  opts: Intl.DateTimeFormatOptions = { dateStyle: "long", timeStyle: "short" },
-): string {
-  if (!value) return "-";
-  return new Date(value).toLocaleString("id-ID", { ...opts, timeZone });
+/** Date + time in the viewer's time zone ("18/12/2026 14.05"). */
+export function formatDateTime(value: string | null | undefined, timeZone: string = DEFAULT_TIME_ZONE): string {
+  return formatDMYTime(value, timeZone);
 }
 
+/** "14.05" in the viewer's time zone. */
 export function formatTime(value: string, timeZone: string = DEFAULT_TIME_ZONE): string {
-  return new Date(value).toLocaleTimeString("id-ID", { timeZone, hour: "2-digit", minute: "2-digit" });
+  return formatHM(value, timeZone);
 }
 
 /** YYYY-MM-DD of `date` in `timeZone` (for "today", "yesterday" and birthday checks). */

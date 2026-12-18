@@ -8,10 +8,11 @@ import { createClient } from "@/lib/supabase/server";
 import { WithdrawalReviewForm } from "../forms";
 import { LoyaltyTabs, pendingCounts } from "../tabs";
 import { getViewerTimeZone } from "@/lib/portal/viewer-time";
+import { formatDMYTime } from "@/lib/date-format";
 
 export const metadata: Metadata = { title: "Pencairan saldo" };
 
-const fmt = (d: string, tz: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: tz });
+const fmt = (d: string, tz: string) => formatDMYTime(d, tz);
 
 export default async function WithdrawalsPage({ searchParams }: PageProps<"/admin/loyalty/withdrawals">) {
   await requirePermission("loyalty");

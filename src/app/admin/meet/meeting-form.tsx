@@ -8,6 +8,7 @@ import { useMounted } from "@/components/portal/use-mounted";
 import { usePortal } from "@/components/portal/portal-context";
 import { MEET_MAX_PEOPLE } from "@/lib/portal/meet";
 import { createMeeting, updateMeeting } from "./actions";
+import { formatHM, formatWeekdayDMY } from "@/lib/date-format";
 
 type Existing = {
   id: string;
@@ -125,8 +126,7 @@ export function MeetingForm({ meeting }: { meeting?: Existing }) {
         </div>
         {startsAt && endsAt && (
           <p className="text-xs text-silver-600">
-            {startsAt.toLocaleString("id-ID", { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })} -{" "}
-            {endsAt.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" })} · zona waktu perangkat Anda ({zone}). Peserta di negara
+            {formatWeekdayDMY(startsAt, zone)} {formatHM(startsAt, zone)} - {formatHM(endsAt, zone)} · zona waktu perangkat Anda ({zone}). Peserta di negara
             lain melihat jam sesuai lokasi mereka.
           </p>
         )}

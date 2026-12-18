@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { RequestMessage } from "@/types/database";
+import { formatDMYTime } from "@/lib/date-format";
 
 type Send = (requestId: string, body: string) => Promise<{ error?: string; message?: RequestMessage }>;
 
@@ -84,7 +85,7 @@ export function RequestChat({
                 )}
                 <p className="whitespace-pre-wrap break-words">{m.body}</p>
                 <p className={`mt-1 text-[10px] ${mine ? "text-white/50" : "text-silver-500"}`}>
-                  {new Date(m.created_at).toLocaleString("id-ID", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                  {formatDMYTime(m.created_at)}
                 </p>
               </div>
             </div>

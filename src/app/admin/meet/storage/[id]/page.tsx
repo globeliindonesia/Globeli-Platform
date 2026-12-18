@@ -91,7 +91,7 @@ export default async function RecordingPage({ params }: PageProps<"/admin/meet/s
         <aside className="space-y-4">
           <Panel title="Detail">
             <dl className="space-y-2.5 text-sm">
-              <Item label="Tanggal">{formatDate(rec.started_at, { weekday: "long", day: "numeric", month: "long", year: "numeric" }, tz)}</Item>
+              <Item label="Tanggal">{formatDate(rec.started_at, { weekday: "long" }, tz)}</Item>
               <Item label="Waktu">
                 {rec.started_at ? formatTime(rec.started_at, tz) : "-"}
                 {rec.ended_at ? ` - ${formatTime(rec.ended_at, tz)}` : ""}

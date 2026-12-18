@@ -16,6 +16,7 @@ import { formatIDR, formatNumber } from "@/lib/money";
 import { getSiteSettings } from "@/lib/settings";
 import { sendCustomerMessage } from "./actions";
 import { QuoteDecision } from "./quote-card";
+import { formatDMY } from "@/lib/date-format";
 
 export const metadata: Metadata = { title: "Detail permintaan", robots: { index: false, follow: false } };
 
@@ -57,7 +58,7 @@ export default async function RequestDetailPage({ params }: PageProps<"/akun/per
             <p className="mt-2 text-sm text-silver-600">
               {countryName(r.origin_country)} → {countryName(r.destination_country)} ·{" "}
               {r.shipping_method === "handcarry" ? "Handcarry" : "Ekspedisi"} ·{" "}
-              {new Date(r.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}
+              {formatDMY(r.created_at)}
             </p>
           </div>
           <span className={`rounded-full px-3 py-1.5 text-sm font-semibold ${STATUS_STYLES[r.status]}`}>{REQUEST_STATUS_LABELS[r.status]}</span>
@@ -81,7 +82,7 @@ export default async function RequestDetailPage({ params }: PageProps<"/akun/per
                     <div className="mt-5">
                       {r.quote_valid_until && (
                         <p className="mb-4 text-sm text-silver-600">
-                          Berlaku sampai {new Date(r.quote_valid_until).toLocaleDateString("id-ID", { day: "numeric", month: "long", year: "numeric" })}.
+                          Berlaku sampai {formatDMY(r.quote_valid_until)}.
                         </p>
                       )}
                       <QuoteDecision

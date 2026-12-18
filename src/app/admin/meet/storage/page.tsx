@@ -105,7 +105,7 @@ export default async function MeetingStoragePage({ searchParams }: PageProps<"/a
                     <span className="min-w-0 flex-1">
                       <span className="block truncate font-semibold text-ink-900">{r.title || "Rapat"}</span>
                       <span className="mt-0.5 block text-xs text-silver-600">
-                        {r.started_at ? `${formatDate(r.started_at, { weekday: "short", day: "numeric", month: "short", year: "numeric" }, tz)} · ${formatTime(r.started_at, tz)}` : "-"}
+                        {r.started_at ? `${formatDate(r.started_at, { weekday: "short" }, tz)} · ${formatTime(r.started_at, tz)}` : "-"}
                         {" · "}
                         {formatDuration(r.duration_seconds)} · <HostName id={r.host_id} />
                       </span>

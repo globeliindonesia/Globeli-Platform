@@ -7,12 +7,13 @@ import { formatPhone } from "@/lib/intl-formats";
 import { createClient } from "@/lib/supabase/server";
 import { ReviewForm } from "./review-form";
 import { getViewerTimeZone } from "@/lib/portal/viewer-time";
+import { formatDMY } from "@/lib/date-format";
 
 export const metadata: Metadata = { title: "Pelanggan" };
 
 const PROVIDERS: Record<string, string> = { google: "Google", facebook: "Facebook", email: "Email / HP" };
 const fmtDate = (d: string, tz: string) =>
-  new Date(d).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric", timeZone: /^\d{4}-\d{2}-\d{2}$/.test(d) ? "UTC" : tz });
+  formatDMY(d, tz);
 
 export default async function CustomersPage({ searchParams }: PageProps<"/admin/customers">) {
   const profile = await requirePermission("customers.view");

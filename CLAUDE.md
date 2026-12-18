@@ -294,7 +294,7 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 - **Time**: every portal date uses the member's device time zone: `getViewerTimeZone()` (server, cookie `bl_tz`, then
   Vercel's `x-vercel-ip-timezone`, then Jakarta) and `useTimeZone()` / `useNow()` / `<TimeAgo>` (client,
   `src/components/portal/time.tsx`). Pass the zone to `formatDate` / `formatDateTime` / `formatTime` / `timeAgo` /
-  `dayKey`; never format a timestamp without it. Plain dates (YYYY-MM-DD) are never shifted.
+  `dayKey` (output dd/mm/yyyy, see UI conventions → Dates); never format a timestamp without it. Plain dates (YYYY-MM-DD) are never shifted.
 - **Social** (feed, comments, reactions, stories, chat, notifications) is written from the browser with the user's session
   and **RLS** (`portal_*` tables), not Server Actions; group chat changes go through RPCs (`portal_create_group`,
   `portal_add_group_members`, `portal_remove_group_member`, `portal_set_group_admin`, `portal_rename_group`,
@@ -448,7 +448,11 @@ Table conventions: `id uuid primary key default gen_random_uuid()`, `created_at`
   respects `prefers-reduced-motion`. Orange = logo gradient (`.bg-brand-gradient`, `.btn-accent`,
   `.text-gradient-brand`): CTAs, step badges, accent words; never orange blur glows on dark.
 - Indonesian copy, friendly and short ("Simpan", "Keluar", "Segera hadir").
-- Dates: `toLocaleDateString("id-ID", …)` with the viewer's `timeZone` in the portal (see Company Portal → Time).
+- **Dates are always dd/mm/yyyy** (owner's rule, site + portal): `src/lib/date-format.ts` (`formatDMY` "18/12/2026",
+  `formatWeekdayDMY` "Jumat, 18/12/2026", `formatDMYTime` "18/12/2026 14.05", `formatHM`); the portal's `formatDate` /
+  `formatDateTime` / `timeAgo` (7+ days) use it. Never build a date with `toLocaleDateString` or a month name; only
+  month headings ("Ulang tahun Desember", calendar "Desember 2026") name a month. Pass the viewer's `timeZone` in the
+  portal (see Company Portal → Time).
   Money: format per currency (IDR / TWD) with `Intl.NumberFormat`.
 
 ## Commands

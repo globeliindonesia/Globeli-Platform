@@ -5,6 +5,7 @@ import { requirePermission } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { INQUIRY_STATUSES, INQUIRY_STATUS_LABELS, INQUIRY_STATUS_STYLES, contactText } from "./labels";
 import { getViewerTimeZone } from "@/lib/portal/viewer-time";
+import { formatDMYTime } from "@/lib/date-format";
 
 export const metadata: Metadata = { title: "Pesan masuk" };
 
@@ -55,7 +56,7 @@ export default async function InboxPage({ searchParams }: PageProps<"/admin/inbo
               <span className="text-sm font-semibold text-ink-900">{q.full_name}</span>
               <span className="text-sm text-silver-600">{contactText(q)}</span>
               <span className="ml-auto text-xs text-silver-500">
-                {new Date(q.created_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: tz })}
+                {formatDMYTime(q.created_at, tz)}
               </span>
             </div>
             <p className="mt-2 line-clamp-2 text-sm text-ink-700">{q.message}</p>

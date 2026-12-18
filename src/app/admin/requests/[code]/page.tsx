@@ -15,6 +15,7 @@ import { StatusForm } from "../status-form";
 import { sendStaffMessage } from "./actions";
 import { PaymentForm, QuoteForm } from "./money-forms";
 import { getViewerTimeZone } from "@/lib/portal/viewer-time";
+import { formatDMYTime } from "@/lib/date-format";
 
 export const metadata: Metadata = { title: "Detail permintaan" };
 
@@ -43,7 +44,7 @@ export default async function AdminRequestDetail({ params }: PageProps<"/admin/r
   const canRecordPayment = ["quoted", "accepted"].includes(r.status) && r.quoted_total_idr !== null;
   const due = Math.max(0, (r.quoted_total_idr ?? 0) - r.points_discount_idr - r.wallet_used_idr);
   const expired = r.status === "quoted" && r.quote_valid_until !== null && new Date(r.quote_valid_until) < new Date();
-  const fmtDate = (d: string | null) => (d ? new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: tz }) : null);
+  const fmtDate = (d: string | null) => (d ? formatDMYTime(d, tz) : null);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
@@ -53,7 +54,7 @@ export default async function AdminRequestDetail({ params }: PageProps<"/admin/r
       <AdminHeading
         eyebrow={isGuest ? "Permintaan tamu" : "Permintaan akun"}
         title={<span className="font-mono">{r.code}</span>}
-        description={`${r.origin_country} → ${r.destination_country} · ${SHIPPING_LABEL[r.shipping_method]} · ${new Date(r.created_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: tz })}`}
+        description={`${r.origin_country} → ${r.destination_country} · ${SHIPPING_LABEL[r.shipping_method]} · ${formatDMYTime(r.created_at, tz)}`}
         actions={<span className={`rounded-full px-3 py-1.5 text-sm font-semibold ${STATUS_STYLES[r.status]}`}>{REQUEST_STATUS_LABELS[r.status]}</span>}
       />
 

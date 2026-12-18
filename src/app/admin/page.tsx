@@ -101,7 +101,7 @@ export default async function PortalHome({ searchParams }: PageProps<"/admin">) 
               <ul className="space-y-3">
                 {birthdays.map(({ person, day }) => (
                   <li key={person.id} className="flex items-center gap-3">
-                    <PersonName person={person} size="sm" subtitle={day === d ? "Hari ini! 🎂" : `${day} ${monthName}`} />
+                    <PersonName person={person} size="sm" subtitle={day === d ? "Hari ini! 🎂" : formatDate(`${y}-${String(m).padStart(2, "0")}-${String(day).padStart(2, "0")}`)} />
                     {day === d && <span className="ml-auto text-xl">🎉</span>}
                   </li>
                 ))}
@@ -135,7 +135,7 @@ export default async function PortalHome({ searchParams }: PageProps<"/admin">) 
               <ul className="space-y-3">
                 {newcomers.map(({ person, joined }) => (
                   <li key={person.id}>
-                    <PersonName person={person} size="sm" subtitle={`Bergabung ${formatDate(joined, { day: "numeric", month: "short" }, tz)}`} />
+                    <PersonName person={person} size="sm" subtitle={`Bergabung ${formatDate(joined, {}, tz)}`} />
                   </li>
                 ))}
               </ul>

@@ -40,6 +40,7 @@ import { STORY_BACKGROUNDS, STORY_SELECT, type Story } from "@/lib/portal/storie
 import type { PortalConversation, PortalConversationMember, PortalMessage, PortalUnsentMessage } from "@/types/database";
 import { GroupAvatar } from "./group-avatar";
 import { ChatInfo } from "./info";
+import { formatWeekdayDMY } from "@/lib/date-format";
 
 /** `unsent_at` is set only on the founder's copies of messages someone else unsent (portal_unsent_messages). */
 type Msg = PortalMessage & { status?: "sending" | "failed"; unsent_at?: string };
@@ -54,13 +55,7 @@ function dayLabel(iso: string, tz: string, now: number) {
   const key = dayKey(iso, tz);
   if (key === dayKey(now, tz)) return "Hari ini";
   if (key === dayKey(now - 86_400_000, tz)) return "Kemarin";
-  return new Date(iso).toLocaleDateString("id-ID", {
-    timeZone: tz,
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    ...(key.slice(0, 4) === dayKey(now, tz).slice(0, 4) ? {} : { year: "numeric" }),
-  });
+  return formatWeekdayDMY(iso, tz);
 }
 
 /** One-line summary of a message (reply quotes, copy). */

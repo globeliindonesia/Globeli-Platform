@@ -7,6 +7,7 @@ import { REQUEST_STATUS_LABELS, REQUEST_STATUSES, STATUS_STYLES } from "@/lib/re
 import type { RequestItem, RequestStatus } from "@/types/database";
 import { AdminHeading } from "@/components/admin/ui";
 import { getViewerTimeZone } from "@/lib/portal/viewer-time";
+import { formatDMYTime } from "@/lib/date-format";
 
 export const metadata: Metadata = { title: "Permintaan" };
 
@@ -96,7 +97,7 @@ export default async function RequestsPage({ searchParams }: PageProps<"/admin/r
               </span>
               {r.quoted_total_idr !== null && <span className="text-sm font-semibold text-ink-900">{formatIDR(r.quoted_total_idr)}</span>}
               <span className="ml-auto text-xs text-silver-500">
-                {new Date(r.created_at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: tz })}
+                {formatDMYTime(r.created_at, tz)}
               </span>
             </Link>
           );

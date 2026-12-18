@@ -8,11 +8,12 @@ import { createClient } from "@/lib/supabase/server";
 import { INQUIRY_STATUS_LABELS, INQUIRY_STATUS_STYLES } from "../labels";
 import { InquiryStatusForm, ReplyForm } from "./forms";
 import { getViewerTimeZone } from "@/lib/portal/viewer-time";
+import { formatDMYTime } from "@/lib/date-format";
 
 export const metadata: Metadata = { title: "Pesan masuk" };
 
 const CHANNEL_LABEL = { email: "Email terkirim", whatsapp: "Dibalas di WhatsApp", note: "Catatan internal" } as const;
-const when = (d: string, tz: string) => new Date(d).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: tz });
+const when = (d: string, tz: string) => formatDMYTime(d, tz);
 
 export default async function InquiryPage({ params }: PageProps<"/admin/inbox/[id]">) {
   await requirePermission("inbox");

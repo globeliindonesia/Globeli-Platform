@@ -278,7 +278,7 @@ export function ChatInfo({
               </p>
             )}
             <p className="mt-1 text-sm text-silver-600">
-              Grup · {members.length} anggota · dibuat {formatDate(conversation.created_at, { dateStyle: "medium" }, tz)}
+              Grup · {members.length} anggota · dibuat {formatDate(conversation.created_at, {}, tz)}
             </p>
           </div>
         ) : (

@@ -16,6 +16,7 @@ import { formatIDR } from "@/lib/money";
 import { AccountNav } from "./account-nav";
 import { ContactSettings } from "./contact-settings";
 import { ProfileEditor, VerifiedBadge } from "./profile-editor";
+import { formatDMY } from "@/lib/date-format";
 
 export const metadata: Metadata = { title: "Akun saya", robots: { index: false, follow: false } };
 
@@ -150,7 +151,7 @@ export default async function AccountPage() {
                       <p className="mt-1 text-xs text-silver-600">
                         {countryName(r.origin_country)} → {countryName(r.destination_country)} ·{" "}
                         {r.shipping_method === "handcarry" ? "Handcarry" : "Ekspedisi"} ·{" "}
-                        {new Date(r.created_at).toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" })}
+                        {formatDMY(r.created_at)}
                       </p>
                       {r.status === "quoted" ? (
                         <p className="mt-3 text-xs font-semibold text-amber-700">
