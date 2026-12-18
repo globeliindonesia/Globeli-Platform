@@ -146,7 +146,8 @@ src/
     coming-soon.tsx           Placeholder for unbuilt modules
   components/portal/          Portal UI kit (client): portal-context (usePortal: me, people, person(id), browser supabase),
                               badges (live unread counts + last-active ping), header, avatar (Avatar, PersonName), icons,
-                              form-ui (useFormAction, Field, Panel, Feedback), avatar-picker, modal, popover, emoji (picker,
+                              form-ui (useFormAction, Field, Panel, Feedback), avatar-picker (+ avatar-cropper: drag / zoom
+                              the photo in a circle, saved as a ≤ 512 px square WebP), modal, popover, emoji (picker,
                               quick reactions), reactions (ReactButton, chips, who-reacted dialog), mention-input (@mentions,
                               RichBody), media (signed URLs, uploads, gallery, lightbox, file chips), use-uploads, gif-picker,
                               people-picker, message-button, stories (bar, viewer, creator), feed/ (composer with modes,
