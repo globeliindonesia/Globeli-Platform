@@ -192,7 +192,7 @@ Migration files:
 - `20261217100000_company_portal_social.sql` (part 2): `portal_posts`, `portal_post_comments` (one reply level),
   `portal_post_reactions`, `portal_comment_reactions`, `portal_stories` (24 h) + `portal_story_views` (views + reaction),
   `portal_conversations` (direct / group), `portal_conversation_members` (`last_read_at` = read receipts, role admin /
-  member), `portal_messages` (reply, mentions, attachments, story reply, edit, delete), `portal_message_reactions`; guard
+  member), `portal_messages` (reply, mentions, attachments, story reply, edit, unsend via `portal_unsend_message()`), `portal_unsent_messages` (founder-only copies of messages others unsent), `portal_message_reactions`; guard
   triggers; chat RPCs (`portal_open_direct`, `portal_create_group`, `portal_rename_group`, `portal_add_group_members`,
   `portal_remove_group_member`, `portal_set_group_admin`, `portal_mark_read`, `portal_conversation_list`), `portal_pin_post`.
 - `20261217101000_company_portal_notifications_media.sql` (part 3): `portal_notifications` (written by triggers:

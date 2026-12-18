@@ -358,14 +358,35 @@ function StoryViewer({
       .eq("story_id", story.id)
       .order("viewed_at", { ascending: false })
       .then(({ data }) => alive && setViewers(data ?? []));
+    // New viewers and reactions show up while the list is open.
+    const channel = supabase
+      .channel(channelTopic(`story-views-${story.id}`))
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "portal_story_views", filter: `story_id=eq.${story.id}` },
+        ({ new: row }) => {
+          const v = row as { viewer_id?: string; reaction: string | null; viewed_at: string };
+          if (!alive || !v.viewer_id) return;
+          setViewers((list) => [
+            { viewer_id: v.viewer_id!, reaction: v.reaction, viewed_at: v.viewed_at },
+            ...(list ?? []).filter((x) => x.viewer_id !== v.viewer_id),
+          ]);
+        },
+      )
+      .subscribe();
     return () => {
       alive = false;
+      void supabase.removeChannel(channel);
     };
   }, [story, isMine, supabase]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (typing) return;
+      if (showViewers) {
+        if (e.key === "Escape") setShowViewers(false);
+        return;
+      }
       if (e.key === "Escape") onClose();
       if (e.key === "ArrowRight") next();
       if (e.key === "ArrowLeft") prev();
@@ -378,7 +399,13 @@ function StoryViewer({
     };
     // prev is recreated every render; the handler only needs the latest closure.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [typing, next, onClose]);
+  }, [typing, showViewers, next, onClose]);
+
+  const openProfile = (id: string | null | undefined) => {
+    if (!id) return;
+    onClose();
+    router.push(`/admin/people/${id}`);
+  };
 
   const flash = (msg: string) => {
     setToast(msg);
@@ -434,13 +461,21 @@ function StoryViewer({
         </div>
         {/* header */}
         <div className="absolute inset-x-3 top-6 z-20 flex items-center gap-3 rounded-2xl bg-gradient-to-b from-black/40 to-transparent px-1 pt-2 pb-6">
-          <Avatar person={author} size="sm" />
-          <div className="min-w-0 flex-1 leading-tight text-white">
-            <p className="truncate text-sm font-semibold">{author?.name ?? "Akun dihapus"}</p>
-            <p className="truncate text-[11px] text-white/70">
-              {author?.position ?? "Pegawai"} · <TimeAgo value={story.created_at} />
-            </p>
-          </div>
+          <button
+            type="button"
+            onClick={() => openProfile(author?.id)}
+            disabled={!author}
+            className="group/author flex min-w-0 flex-1 items-center gap-3 rounded-2xl text-left"
+            aria-label={author ? `Buka profil ${author.name}` : undefined}
+          >
+            <Avatar person={author} size="sm" />
+            <span className="min-w-0 flex-1 leading-tight text-white">
+              <span className="block truncate text-sm font-semibold group-hover/author:underline">{author?.name ?? "Akun dihapus"}</span>
+              <span className="block truncate text-[11px] text-white/70">
+                {author?.position ?? "Pegawai"} · <TimeAgo value={story.created_at} />
+              </span>
+            </span>
+          </button>
           {story.media_kind === "video" && (
             <button type="button" onClick={() => setMuted((m) => !m)} className="rounded-full p-2 text-white hover:bg-white/15" aria-label={muted ? "Bunyikan" : "Bisukan"}>
               {muted ? <IMute className="h-5 w-5" /> : <IVolume className="h-5 w-5" />}
@@ -547,30 +582,61 @@ function StoryViewer({
             </div>
           )}
         </div>
-      </div>
 
-      <Modal open={showViewers} onClose={() => setShowViewers(false)} title={`Dilihat ${viewers?.length ?? 0} orang`} size="sm">
-        {viewers && viewers.length > 0 ? (
-          <ul className="divide-y divide-silver-100 px-4">
-            {viewers.map((v) => (
-              <li key={v.viewer_id} className="flex items-center justify-between gap-3 py-3">
-                <span
-                  onClick={() => {
-                    onClose();
-                    router.push(`/admin/people/${v.viewer_id}`);
-                  }}
-                  className="cursor-pointer"
+        {/* Viewers of my story: a sheet inside the viewer so it is never hidden behind it. */}
+        {showViewers && (
+          <div className="absolute inset-0 z-30 flex flex-col justify-end bg-black/50" onClick={() => setShowViewers(false)}>
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-label="Yang melihat story"
+              onClick={(e) => e.stopPropagation()}
+              className="flex max-h-[72%] flex-col rounded-t-[28px] bg-white text-ink-900 shadow-2xl"
+            >
+              <div className="flex items-center justify-between gap-3 border-b border-silver-100 px-5 pt-4 pb-3">
+                <div>
+                  <p className="text-base font-bold">Dilihat {viewers?.length ?? 0} orang</p>
+                  <p className="text-xs text-silver-500">Ketuk nama untuk membuka profilnya.</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowViewers(false)}
+                  className="rounded-full p-2 text-silver-500 hover:bg-silver-100 hover:text-ink-900"
+                  aria-label="Tutup daftar"
                 >
-                  <PersonName person={person(v.viewer_id)} size="sm" link={false} subtitle={<TimeAgo value={v.viewed_at} />} />
-                </span>
-                {v.reaction && <span className="text-xl">{v.reaction}</span>}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="p-8 text-center text-sm text-silver-500">Belum ada yang melihat.</p>
+                  <IX className="h-5 w-5" />
+                </button>
+              </div>
+              {viewers === null ? (
+                <p className="p-8 text-center text-sm text-silver-500">Memuat…</p>
+              ) : viewers.length > 0 ? (
+                <ul className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+                  {viewers.map((v) => {
+                    const p = person(v.viewer_id);
+                    return (
+                      <li key={v.viewer_id}>
+                        <button
+                          type="button"
+                          onClick={() => openProfile(v.viewer_id)}
+                          disabled={!p}
+                          className="flex w-full items-center gap-3 rounded-2xl px-3 py-2.5 text-left hover:bg-silver-50 disabled:cursor-default"
+                        >
+                          <span className="min-w-0 flex-1">
+                            <PersonName person={p} size="sm" link={false} subtitle={<TimeAgo value={v.viewed_at} />} />
+                          </span>
+                          {v.reaction && <span className="text-xl">{v.reaction}</span>}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p className="p-8 text-center text-sm text-silver-500">Belum ada yang melihat.</p>
+              )}
+            </div>
+          </div>
         )}
-      </Modal>
+      </div>
     </div>,
     document.body,
   );

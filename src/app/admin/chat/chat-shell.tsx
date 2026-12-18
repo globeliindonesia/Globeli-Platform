@@ -194,6 +194,7 @@ export function ChatShell() {
       .channel(channelTopic("chat-list"))
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "portal_messages" }, reload)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "portal_messages" }, reload)
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "portal_messages" }, reload)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "portal_conversation_members", filter: `user_id=eq.${me.id}` },

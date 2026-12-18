@@ -35,6 +35,7 @@ export function BadgeProvider({ initial, children }: { initial: BadgeCounts; chi
       .channel(channelTopic(`badges-${me.id}`))
       .on("postgres_changes", { event: "*", schema: "public", table: "portal_notifications", filter: `user_id=eq.${me.id}` }, refresh)
       .on("postgres_changes", { event: "INSERT", schema: "public", table: "portal_messages" }, refresh)
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "portal_messages" }, refresh)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "portal_conversation_members", filter: `user_id=eq.${me.id}` }, refresh);
     // Pimpinan: the "Persetujuan" badge follows new and reviewed requests live.
     if (me.isOwner) {

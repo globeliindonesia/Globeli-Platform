@@ -21,6 +21,7 @@ import {
   ISend,
   ISmile,
   ITrash,
+  IUndo,
   IUsers,
   IX,
 } from "@/components/portal/icons";
@@ -36,11 +37,12 @@ import { ColleagueTime, useNow, useTimeZone } from "@/components/portal/time";
 import { useUploads } from "@/components/portal/use-uploads";
 import { channelTopic, dayKey, formatTime, portalError, timeAgo, type PortalPerson } from "@/lib/portal/shared";
 import { STORY_BACKGROUNDS, STORY_SELECT, type Story } from "@/lib/portal/stories-shared";
-import type { PortalConversation, PortalConversationMember, PortalMessage } from "@/types/database";
+import type { PortalConversation, PortalConversationMember, PortalMessage, PortalUnsentMessage } from "@/types/database";
 import { GroupAvatar } from "./group-avatar";
 import { ChatInfo } from "./info";
 
-type Msg = PortalMessage & { status?: "sending" | "failed" };
+/** `unsent_at` is set only on the founder's copies of messages someone else unsent (portal_unsent_messages). */
+type Msg = PortalMessage & { status?: "sending" | "failed"; unsent_at?: string };
 export type ChatMember = Pick<PortalConversationMember, "user_id" | "role" | "last_read_at" | "joined_at">;
 export type ChatConversation = Pick<PortalConversation, "id" | "kind" | "title" | "created_by" | "created_at">;
 
@@ -69,6 +71,11 @@ function excerpt(m: Pick<Msg, "body" | "attachments" | "deleted_at">): string {
   if (!a.length) return "";
   const label = { image: "📷 Foto", video: "🎬 Video", gif: "GIF", file: `📎 ${a[0].name ?? "Dokumen"}` }[a[0].kind];
   return a.length > 1 ? `${label} +${a.length - 1}` : label;
+}
+
+/** Shapes the founder's copy of an unsent message like a normal message row. */
+function unsentToMsg(u: PortalUnsentMessage): Msg {
+  return { ...u, kind: "text", mentions: [], deleted_at: null };
 }
 
 function firstName(p: PortalPerson | null) {
@@ -153,10 +160,12 @@ function MessageRow(props: RowProps) {
   const press = useRef<ReturnType<typeof setTimeout> | null>(null);
   const attachments = parseAttachments(m.attachments);
   const deleted = Boolean(m.deleted_at);
+  const unsent = Boolean(m.unsent_at);
   const bigEmoji = !deleted && attachments.length === 0 && !m.reply_to_id && !m.story_id && isEmojiOnly(m.body);
   const myReaction = reactions.find((r) => r.user_id === me.id)?.emoji ?? null;
   const canEdit = mine && !deleted && !m.status && Boolean(m.body);
   const pending = Boolean(m.status);
+  const locked = pending || deleted || unsent;
 
   const copy = async () => {
     try {
@@ -169,7 +178,7 @@ function MessageRow(props: RowProps) {
   };
 
   const startPress = () => {
-    if (pending || deleted) return;
+    if (locked) return;
     press.current = setTimeout(() => setSheet(true), 450);
   };
   const endPress = () => {
@@ -222,14 +231,20 @@ function MessageRow(props: RowProps) {
             onTouchEnd={endPress}
             onTouchMove={endPress}
             onContextMenu={(e) => {
-              if (pending || deleted) return;
+              if (locked) return;
               e.preventDefault();
               setSheet(true);
             }}
             className={
               bigEmoji
                 ? "px-1 select-none"
-                : `min-w-0 overflow-hidden rounded-[20px] ${corner} ${deleted ? "bg-transparent text-silver-500 ring-1 ring-silver-200 ring-dashed" : bubbleTone} ${
+                : `min-w-0 overflow-hidden rounded-[20px] ${corner} ${
+                    deleted
+                      ? "bg-transparent text-silver-500 ring-1 ring-silver-200 ring-dashed"
+                      : unsent
+                        ? "bg-amber-50/80 text-ink-800 opacity-80 ring-1 ring-amber-300 ring-dashed"
+                        : bubbleTone
+                  } ${
                     pending ? "opacity-70" : ""
                   } shadow-[0_1px_1px_rgba(15,17,20,0.04)]`
             }
@@ -287,7 +302,7 @@ function MessageRow(props: RowProps) {
           </div>
 
           {/* Hover actions (desktop) */}
-          {!pending && !deleted && (
+          {!locked && (
             <div
               className={`hidden shrink-0 items-center gap-0.5 rounded-full bg-white p-0.5 opacity-0 shadow-md ring-1 ring-silver-200 transition group-hover/msg:opacity-100 focus-within:opacity-100 sm:flex ${
                 picker || menu ? "opacity-100" : ""
@@ -325,6 +340,13 @@ function MessageRow(props: RowProps) {
             </div>
           )}
         </div>
+
+        {unsent && (
+          <p className="mt-1 ml-2 flex items-center gap-1 text-[10.5px] font-medium text-amber-700" title={`Dibatalkan pukul ${formatTime(m.unsent_at!, tz)}`}>
+            <IUndo className="h-3 w-3" />
+            Dibatalkan pengirim · hanya terlihat oleh Anda
+          </p>
+        )}
 
         {m.status === "failed" && (
           <p className="mt-1 flex items-center gap-2 text-[11px] text-red-600">
@@ -456,7 +478,7 @@ function MenuItems({
       )}
       {mine && (
         <button type="button" className={`${item} text-red-600 hover:bg-red-50`} onClick={() => (close(), onDelete())}>
-          <ITrash className="h-4 w-4" /> Hapus
+          <IUndo className="h-4 w-4" /> Batal kirim
         </button>
       )}
     </div>
@@ -473,6 +495,8 @@ export function ChatThread({ conversationId, onActivity }: { conversationId: str
   const [conv, setConv] = useState<ChatConversation | null | undefined>(undefined);
   const [members, setMembers] = useState<ChatMember[]>([]);
   const [messages, setMessages] = useState<Msg[]>([]);
+  /** Founder only: copies of messages that others unsent in this chat. */
+  const [unsent, setUnsent] = useState<Msg[]>([]);
   const [reactions, setReactions] = useState<Record<string, Reaction[]>>({});
   const [refs, setRefs] = useState<Record<string, Msg | null>>({});
   const [stories, setStories] = useState<Record<string, Story | null>>({});
@@ -521,6 +545,15 @@ export function ChatThread({ conversationId, onActivity }: { conversationId: str
     [members, person],
   );
   const myRole = members.find((m) => m.user_id === me.id)?.role;
+  const isFounder = me.rank === "founder";
+  // The founder also sees, in place, the messages others unsent (only those inside the loaded range).
+  const textMessages = useMemo(() => {
+    if (!unsent.length) return messages;
+    const from = hasMore ? (messages[0]?.created_at ?? "") : "";
+    const extra = unsent.filter((u) => u.created_at >= from && !messages.some((x) => x.id === u.id));
+    if (!extra.length) return messages;
+    return [...messages, ...extra].sort((a, b) => a.created_at.localeCompare(b.created_at));
+  }, [messages, unsent, hasMore]);
 
   // Loading ------------------------------------------------------------------------------------------------------
 
@@ -592,6 +625,17 @@ export function ChatThread({ conversationId, onActivity }: { conversationId: str
       if (cancelled) return;
       const list = (data ?? []).reverse();
       setMessages(list);
+      if (isFounder) {
+        const { data: kept } = await supabase
+          .from("portal_unsent_messages")
+          .select("*")
+          .eq("conversation_id", conversationId)
+          .order("created_at", { ascending: true })
+          .limit(500);
+        if (!cancelled) setUnsent((kept ?? []).map(unsentToMsg));
+      } else {
+        setUnsent([]);
+      }
       setHasMore((data ?? []).length === PAGE);
       atBottom.current = true;
       void loadExtras(list, new Set(list.map((m) => m.id)));
@@ -600,7 +644,7 @@ export function ChatThread({ conversationId, onActivity }: { conversationId: str
     return () => {
       cancelled = true;
     };
-  }, [supabase, conversationId, loadMeta, loadExtras, markRead]);
+  }, [supabase, conversationId, loadMeta, loadExtras, markRead, isFounder]);
 
   const loadOlder = useCallback(async () => {
     const oldest = messages[0];
@@ -669,6 +713,27 @@ export function ChatThread({ conversationId, onActivity }: { conversationId: str
     setNewCount(0);
   };
 
+  /** Removes a message without a trace: the row, its reactions, reply quotes and a pending reply / edit. */
+  const dropMessage = useCallback((id: string) => {
+    known.current.delete(id);
+    setMessages((list) => list.filter((x) => x.id !== id).map((x) => (x.reply_to_id === id ? { ...x, reply_to_id: null } : x)));
+    setReactions((r) => {
+      if (!(id in r)) return r;
+      const next = { ...r };
+      delete next[id];
+      return next;
+    });
+    setRefs((r) => {
+      if (!(id in r)) return r;
+      const next = { ...r };
+      delete next[id];
+      return next;
+    });
+    setReplyTo((x) => (x?.id === id ? null : x));
+    setEditing((x) => (x?.id === id ? null : x));
+    setReadInfo((x) => (x?.id === id ? null : x));
+  }, []);
+
   // Realtime -----------------------------------------------------------------------------------------------------
 
   useEffect(() => {
@@ -699,6 +764,12 @@ export function ChatThread({ conversationId, onActivity }: { conversationId: str
         setMessages((list) => list.map((x) => (x.id === m.id ? m : x)));
         setRefs((r) => (m.id in r ? { ...r, [m.id]: m } : r));
       })
+      // Unsent messages are deleted rows; DELETE payloads carry only the id and cannot be filtered by chat.
+      .on("postgres_changes", { event: "DELETE", schema: "public", table: "portal_messages" }, ({ old }) => {
+        const id = (old as { id?: string }).id;
+        if (!id || !known.current.has(id)) return;
+        dropMessage(id);
+      })
       .on("postgres_changes", { event: "*", schema: "public", table: "portal_message_reactions" }, (payload) => {
         const row = (payload.eventType === "DELETE" ? payload.old : payload.new) as Partial<Reaction & { message_id: string }>;
         if (!row.message_id || !known.current.has(row.message_id)) return;
@@ -722,6 +793,16 @@ export function ChatThread({ conversationId, onActivity }: { conversationId: str
         );
       })
       .subscribe();
+
+    const keptChannel = isFounder
+      ? supabase
+          .channel(channelTopic(`chat-unsent-${conversationId}`))
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "portal_unsent_messages", filter }, ({ new: row }) => {
+            const m = unsentToMsg(row as PortalUnsentMessage);
+            setUnsent((list) => (list.some((x) => x.id === m.id) ? list : [...list, m]));
+          })
+          .subscribe()
+      : null;
 
     const timers = typingTimers.current;
     const typingCh = supabase
@@ -749,12 +830,13 @@ export function ChatThread({ conversationId, onActivity }: { conversationId: str
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
       void supabase.removeChannel(channel);
+      if (keptChannel) void supabase.removeChannel(keptChannel);
       void supabase.removeChannel(typingCh);
       typingChannel.current = null;
       for (const t of timers.values()) clearTimeout(t);
       timers.clear();
     };
-  }, [supabase, conversationId, me.id, markRead, loadExtras, loadMeta]);
+  }, [supabase, conversationId, me.id, markRead, loadExtras, loadMeta, dropMessage, isFounder]);
 
   useEffect(
     () => () => {
@@ -869,15 +951,19 @@ export function ChatThread({ conversationId, onActivity }: { conversationId: str
       void removeMedia(supabase, parseAttachments(m.attachments));
       return;
     }
-    const now = new Date().toISOString();
-    setMessages((list) => list.map((x) => (x.id === m.id ? { ...x, deleted_at: now, body: "", attachments: [] } : x)));
-    const { error: err } = await supabase.from("portal_messages").update({ deleted_at: now }).eq("id", m.id);
+    const before = messages;
+    if (editing?.id === m.id) setBody("");
+    dropMessage(m.id);
+    const { data: kept, error: err } = await supabase.rpc("portal_unsend_message", { p_message: m.id });
     if (err) {
-      setError(portalError(err, "Pesan gagal dihapus."));
-      setMessages((list) => list.map((x) => (x.id === m.id ? m : x)));
+      setError(portalError(err, "Pesan gagal dibatalkan."));
+      known.current.add(m.id);
+      setMessages(before);
+      void loadExtras([m], known.current);
       return;
     }
-    void removeMedia(supabase, parseAttachments(m.attachments));
+    // A copy kept for the founder keeps its files; otherwise nothing of the message is left.
+    if (!kept) void removeMedia(supabase, parseAttachments(m.attachments));
   };
 
   const jump = async (id: string) => {
@@ -989,7 +1075,6 @@ export function ChatThread({ conversationId, onActivity }: { conversationId: str
     ""
   );
 
-  const textMessages = messages;
   const canSend = (body.trim() || uploads.attachments.length > 0) && !uploads.uploading && !removed;
 
   return (
@@ -1295,7 +1380,7 @@ export function ChatThread({ conversationId, onActivity }: { conversationId: str
       <Modal
         open={Boolean(confirmDelete)}
         onClose={() => setConfirmDelete(null)}
-        title="Hapus pesan?"
+        title="Batal kirim pesan?"
         size="sm"
         footer={
           <div className="flex justify-end gap-2">
@@ -1303,12 +1388,12 @@ export function ChatThread({ conversationId, onActivity }: { conversationId: str
               Batal
             </button>
             <button type="button" onClick={() => confirmDelete && void remove(confirmDelete)} className="btn-primary bg-red-600 hover:bg-red-700">
-              Hapus
+              Batal kirim
             </button>
           </div>
         }
       >
-        <p className="p-5 text-sm text-silver-600">Pesan dan lampirannya akan dihapus untuk semua anggota chat. Ini tidak bisa dibatalkan.</p>
+        <p className="p-5 text-sm text-silver-600">Pesan dan lampirannya hilang dari chat ini tanpa jejak. Ini tidak bisa diurungkan.</p>
       </Modal>
 
       <Modal open={Boolean(readInfo)} onClose={() => setReadInfo(null)} title="Info dibaca" size="sm">

@@ -1698,6 +1698,61 @@ export type Database = {
           },
         ]
       }
+      portal_unsent_messages: {
+        Row: {
+          attachments: NonNullable<Json>
+          body: string
+          conversation_id: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          reply_to_id: string | null
+          sender_id: string | null
+          story_id: string | null
+          unsent_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          attachments?: Json
+          body?: string
+          conversation_id: string
+          created_at: string
+          edited_at?: string | null
+          id: string
+          reply_to_id?: string | null
+          sender_id?: string | null
+          story_id?: string | null
+          unsent_at?: string
+        }
+        Update: {
+          attachments?: Json
+          body?: string
+          conversation_id?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          reply_to_id?: string | null
+          sender_id?: string | null
+          story_id?: string | null
+          unsent_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_unsent_messages_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "portal_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_unsent_messages_sender_id_fkey"
+            columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       positions: {
         Row: {
           created_at: string
@@ -2838,6 +2893,7 @@ export type Database = {
       }
       portal_set_timezone: { Args: { p_timezone: string }; Returns: undefined }
       portal_touch: { Args: Record<PropertyKey, never>; Returns: undefined }
+      portal_unsend_message: { Args: { p_message: string }; Returns: boolean }
       portal_unread_counts: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -2952,6 +3008,7 @@ export type PortalStoryView = PublicSchema["Tables"]["portal_story_views"]["Row"
 export type PortalConversation = PublicSchema["Tables"]["portal_conversations"]["Row"];
 export type PortalConversationMember = PublicSchema["Tables"]["portal_conversation_members"]["Row"];
 export type PortalMessage = PublicSchema["Tables"]["portal_messages"]["Row"];
+export type PortalUnsentMessage = PublicSchema["Tables"]["portal_unsent_messages"]["Row"];
 export type PortalMessageReaction = PublicSchema["Tables"]["portal_message_reactions"]["Row"];
 export type PortalNotification = PublicSchema["Tables"]["portal_notifications"]["Row"];
 export type PortalMeeting = PublicSchema["Tables"]["portal_meetings"]["Row"];

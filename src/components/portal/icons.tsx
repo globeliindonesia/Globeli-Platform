@@ -510,3 +510,9 @@ export const ISignal = (p: P) => (
     <path d="M5 19v-3M9.67 19v-6M14.33 19v-9M19 19V7" strokeWidth={2.2} />
   </svg>
 );
+export const IUndo = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
+  </svg>
+);

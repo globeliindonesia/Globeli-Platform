@@ -106,7 +106,8 @@ src/
       approvals/              "Persetujuan" (pimpinan): meeting requests + pending profile change requests (approve / reject
                               with a note) + history
       chat/                   Chat: layout.tsx renders ChatShell (list + open chat, stays mounted); chat-shell (list, new chat /
-                              group), thread (messages, replies, mentions, reactions, files, read receipts, typing, edit / delete),
+                              group), thread (messages, replies, mentions, reactions, files, read receipts, typing, edit /
+                              "Batal kirim" = unsend, see Company Portal → Chat unsend),
                               info (contact / group info: rename, members, admins, leave, shared media); pages only validate
       notifications/          Notifikasi: list with filters, mark read, live inserts
       meet/                   Meet (video meetings, see "Meet" below): page (tabs Mendatang / Menunggu / Riwayat / Kalender),
@@ -305,6 +306,16 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   stories 1920 px, WebP or JPEG); stories refuse a photo the browser can't read (e.g. HEIC outside Safari).
   `useMediaState()` gives the signed URL plus `failed` / `retry`: show an error with "Coba lagi", never an endless spinner.
   The story viewer starts its countdown only once the photo / video has loaded.
+- **Chat unsend** ("Batal kirim", `portal_unsend_message()`): the message row is deleted for everyone, no placeholder,
+  preview, reactions or mention notifications are left and replies lose their quote; the client removes the files. The
+  owner's exception: when the **founder** (rank `founder`, not co-founders) is in the chat and someone else unsends, a
+  copy goes to `portal_unsent_messages` (RLS: founder only), shown in place to the founder with "Dibatalkan pengirim ·
+  hanya terlihat oleh Anda", and its files stay. The founder's own unsend is a normal one. Chat views listen to the
+  unfiltered DELETE events of `portal_messages` (payload = id only). The old soft delete (`deleted_at`) is no longer used
+  by the UI.
+- **Stories**: the author name in the viewer opens their profile; the author's "Dilihat N" opens a sheet inside the
+  viewer (live via `portal_story_views` realtime) and each viewer opens their profile. The generic `Modal` sits at
+  z-95, below the story viewer and lightbox (z-100): render overlays for those inside them.
 - **Realtime**: every portal table the UI shows is in `supabase_realtime` (posts, comments, reactions, poll votes, views,
   stories, messages, members, notifications, profiles, change requests). Name `postgres_changes` channels with
   `channelTopic()` (supabase-js reuses a channel with the same topic and a closing one rejects new listeners). Shared
