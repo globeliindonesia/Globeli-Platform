@@ -501,7 +501,7 @@ export function AccountForm({
         <SectionTitle
           icon={<IShield className="h-5 w-5" />}
           title="Departemen & akses"
-          description="Beranda, Chat, Notifikasi, Meet dan daftar Pegawai terbuka untuk semua akun. Menu kerja lain mengikuti departemen."
+          description="Beranda, Chat, Departemen (ruang kerja tim sendiri), Public Meeting, Notifikasi dan daftar Pegawai terbuka untuk semua akun. Menu kerja lain mengikuti departemen."
         />
         {isDirector ? (
           <div className="flex items-start gap-3 rounded-2xl bg-brand-50/60 p-4 text-sm text-ink-800 ring-1 ring-brand-100">

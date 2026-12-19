@@ -1,6 +1,7 @@
 import "server-only";
 import { AccessToken, RoomServiceClient, TrackSource, type ParticipantPermission } from "livekit-server-sdk";
 import { roomName, type MeetingRole } from "./meet";
+import { workRoomName } from "./work";
 
 /**
  * LiveKit (audio / video SFU) for Company Portal Meet. Server-only env: LIVEKIT_URL (wss://…), LIVEKIT_API_KEY,
@@ -132,4 +133,47 @@ export async function lkSetRights(meetingId: string, identity: string, rights: R
 /** Closes the room for everyone (meeting ended). */
 export async function lkEnd(meetingId: string): Promise<void> {
   await attempt((s) => s.deleteRoom(roomName(meetingId)));
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Department work rooms (room `work-<session id>`): everyone in the room may publish camera, microphone and screen.
+
+export type WorkRole = "executive" | "lead" | "member" | "guest";
+
+/** A 12-hour token for a department work session (checked by portal_work_join before it is minted). */
+export async function workToken(input: {
+  sessionId: string;
+  identity: string;
+  name: string;
+  code: string | null;
+  role: WorkRole;
+}): Promise<{ url: string; token: string } | null> {
+  const c = config();
+  if (!c) return null;
+  const at = new AccessToken(c.key, c.secret, {
+    identity: input.identity,
+    name: input.name,
+    metadata: JSON.stringify({ role: input.role, code: input.code }),
+    ttl: "12h",
+  });
+  at.addGrant({
+    room: workRoomName(input.sessionId),
+    roomJoin: true,
+    canSubscribe: true,
+    canPublish: true,
+    canPublishSources: [TrackSource.MICROPHONE, TrackSource.CAMERA, TrackSource.SCREEN_SHARE, TrackSource.SCREEN_SHARE_AUDIO],
+    canPublishData: true,
+    canUpdateOwnMetadata: false,
+  });
+  return { url: c.url, token: await at.toJwt() };
+}
+
+/** Takes a guest out of a work room (their invitation was withdrawn). */
+export async function lkWorkRemove(sessionId: string, identity: string): Promise<void> {
+  await attempt((s) => s.removeParticipant(workRoomName(sessionId), identity));
+}
+
+/** Closes a work room for everyone (session ended). */
+export async function lkWorkEnd(sessionId: string): Promise<void> {
+  await attempt((s) => s.deleteRoom(workRoomName(sessionId)));
 }

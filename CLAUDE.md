@@ -101,22 +101,34 @@ src/
                               [id]/ (edit data, department + access = department's or custom checklist, view / reset password,
                               photo, active, delete), positions/ (jabatan, ordered), roles/ (redirects to /admin/departments),
                               company email domain; forms (client, exports PasswordPanel / StatusForm / PermissionChecklist), actions
-      departments/            "Departemen" (requireLeader): Executive Lead = every department (name, tasks, head, business
+      departments/            "Struktur organisasi" (requireLeader; menu label since 2026-12-19): Executive Lead = every department (name, tasks, head, business
                               access) with its functions (manager, access), members, new department / function, request
                               history; a head (or function manager) = own department (function) only: members (view / reset
                               password, deactivate), "Ajukan pegawai baru" form, own requests (cancel). forms, actions
       people/                 "Pegawai": directory by position (search name / email / ID pegawai); [id]/ = profile
                               (employee details + their posts), MessageButton
       profile/                "Profil saya": request profile / photo changes (approved by the Executive Lead or the department head), own access, change password
-      approvals/              "Persetujuan" (requireLeader): new staff requests (Executive Lead only: approve = account created),
-                              meeting requests + pending profile change requests (a head sees only their department's, never
-                              their own; approve / reject with a note) + history
+      approvals/              "Persetujuan" (requireLeader): leave requests (izin / sakit / cuti, LeaveReviewCard, filtered with
+                              supervises()), new staff requests (Executive Lead only: approve = account created), Public Meeting
+                              requests (Executive Lead only) + pending profile change requests (a head sees only their
+                              department's, never their own; approve / reject with a note) + history
       chat/                   Chat: layout.tsx renders ChatShell (list + open chat, stays mounted); chat-shell (list, new chat /
                               group), thread (messages, replies, mentions, reactions, files, read receipts, typing, edit /
                               "Batal kirim" = unsend, see Company Portal → Chat unsend),
                               info (contact / group info: rename, members, admins, leave, shared media); pages only validate
       notifications/          Notifikasi: list with filters, mark read, live inserts
-      meet/                   Meet (video meetings, see "Meet" below): page (tabs Mendatang / Menunggu / Riwayat / Kalender),
+      workspace/              "Departemen" (see "Department workspace" below): page = hub (department cards, invitations;
+                              a plain member goes straight to their department), actions.ts (start / join / end session,
+                              invite guest + LiveKit), workspace-ui (tabs, LiveClock, StartSessionButton, AvatarStack, Chip,
+                              EmptyState), dept-chat (department discussion), leave-review (LeaveReviewCard, also in Persetujuan),
+                              task/[taskId]/ (notification link → the task on its board);
+                              [id]/ layout (header, tabs by access) + page (Ringkasan), room/ (page, work-room = lobby, devices,
+                              clock, heartbeat, recorder; work-stage = grid, controls, people / chat panels; work-recorder.ts),
+                              tasks/ (projects, project-form) + tasks/[projectId]/ (board: kanban + list, drag & drop,
+                              filters; new-task; task-dialog), schedule/ (weekly grid, schedule-forms: weekly hours, one-day
+                              change, leave request / cancel), attendance/ (day table + approval, 24-hour timeline, 7-day
+                              recap), recordings/ (per session → person, player, download, delete, purge, access grants)
+      meet/                   "Public Meeting" (video meetings with outsiders, see "Meet" below): page (tabs Mendatang / Menunggu / Riwayat / Kalender),
                               new/ (request or create), [id]/ (detail: actions, notulen, chat & files, members, recordings),
                               [id]/room/ (lobby → LiveKit room: meet-room state machine, stage, tiles, people-panel, room-state
                               hooks, recorder), storage/ (Meeting Storage list + access) and storage/[id]/ (player, downloads),
@@ -170,7 +182,10 @@ src/
                               hashtags), social.ts (kudos badges, backgrounds, polls), time.ts (zones, world clocks,
                               shared ticker; client-safe), viewer-time.ts (server: getViewerTimeZone, getViewerPlace),
                               meet.ts (Meet labels, errors, limits, .ics / Google Calendar, formatters; client-safe),
-                              livekit.ts (server-only: LiveKit tokens + room service for host controls)
+                              livekit.ts (server-only: LiveKit tokens + room service for host controls; workToken / lkWorkRemove /
+                              lkWorkEnd for work rooms), work.ts (workspace labels, styles, date helpers, workError; client-safe),
+                              work-server.ts (server: getWorkspace, getDepartmentMembers, getLeaderIds, supervises, canViewWorkRecordings),
+                              board-data.ts (fetchBoard for a project board)
     supabase/server.ts        createClient() for server code (cookies)
     supabase/client.ts        createClient() for client components
     supabase/env.ts           Env var guard with a helpful error
@@ -373,13 +388,14 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 - GIF search needs the optional server env `GIPHY_API_KEY`; without it the picker shows "belum diaktifkan" and uploads
   still work.
 
-## Meet (video meetings, 2026-12-17)
+## Meet = "Public Meeting" (video meetings, 2026-12-17; renamed 2026-12-19)
 
+- Called **"Public Meeting"** in the UI (route `/admin/meet` unchanged): meetings outside daily department work, e.g.
+  interviewing a job candidate. Daily work happens in the department workspace (below).
 - **Rooms need approval**: any employee requests a meeting (`portal_meet_create`: title, agenda, time ≤ 12 h, 1-19 other
-  people, so 2-20 in total; settings waiting room, mute on join, screen share everyone / hosts, chat). The Managing
-  Director or the host's department head approves or rejects it (`portal_meet_review`, in Persetujuan or on the meeting
-  page); the Executive Lead's meetings, and a head's meetings whose invitees are all their own members, are approved
-  at once. No call exists outside an approved meeting: the room opens only after the host or a co-host starts it
+  people, so 2-20 in total; settings waiting room, mute on join, screen share everyone / hosts, chat). **Only the
+  Executive Lead** approves or rejects it (`portal_meet_review`, in Persetujuan or on the meeting page; since
+  2026-12-19 heads and function managers no longer review); the Executive Lead's own meetings are approved at once. No call exists outside an approved meeting: the room opens only after the host or a co-host starts it
   (`portal_meet_start`), and only invited members can enter.
 - **Tables** (all RLS, all in `supabase_realtime`): `portal_meetings` (status pending / approved / rejected / cancelled /
   live / ended, summary), `portal_meeting_members` (role host / cohost / participant, rsvp, admission invited / waiting /
@@ -406,6 +422,54 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 - Notifications: `meeting_request` (to the Executive Lead + the host's head), `meeting_reviewed`, `meeting_invite`, `meeting_updated`,
   `meeting_started`, `meeting_cancelled`, `meeting_action` (`portal_notifications.meeting_id`). Calendar: `.ics`
   download and a Google Calendar link per meeting.
+
+## Department workspace ("Departemen", 2026-12-18/19)
+
+The owner's design: every department works in its own space, `/admin/workspace/<department id>`. Rooms exist per
+department only (today 3 departments); people from another department enter only when the department's leader invites
+them into the live session; the **Executive Lead enters any department at any time** and can take over the host role.
+Migrations: `20261218200000_portal_workspace_tasks.sql`, `20261218210000_portal_work_sessions.sql`, `20261219090000_*`.
+
+- **Access helpers (SQL)**: `private.in_department(d)` (Executive Lead or member), `private.runs_department(d)` (Executive
+  Lead, head or a function manager of d), `private.work_can_enter(session)` (in_department or invited guest),
+  `private.is_leader(u)`, `private.colleague(u)`, `private.supervises(u)` (sets u's schedule and approves u's leave and
+  attendance: the Executive Lead for anyone, a head / function manager for their own non-leader members; **leaders are
+  the Executive Lead's**), `private.sees_attendance(u)` (self, supervisors, Executive Lead, permission `attendance`),
+  `private.approvers_of(u)`, `private.work_can_view_recordings()`. App mirrors: `getWorkspace()` (member / runs / hr /
+  recordings / guest / live) and `supervises()` in `src/lib/portal/work-server.ts`.
+- **Tabs**: Ringkasan (session, my tasks, projects, today's attendance, discussion), Ruang kerja, Tugas & proyek, Jadwal &
+  izin, Absensi, Rekaman (only with recording access). HR (`attendance`) sees schedules and attendance of every department.
+- **Tasks** (Trello-like, more advanced): projects (key e.g. WEB → task codes WEB-12, colour, lead, labels, due date,
+  archive), columns with a category todo / doing / review / done, tasks (priority, assignees, labels, start / due, estimate,
+  description, files, checklist, comments, activity log). Assignees submit results (note, links, files) and a manager
+  (`task_can_manage`: Executive Lead, department leaders, project lead, creator) approves (→ done) or asks for revision;
+  only managers move a card to a done column (`review_needed`). Every write is a `portal_task_*` / `portal_project_*` RPC;
+  tables are read-only under RLS. Files: `portal-media` under `work/<department>/<uid>/`.
+- **Work session = the department's room**: a leader starts it (`portal_work_start`, one live session per department,
+  notifies the members), anyone of the department joins (`portal_work_join`), leaders invite guests from other departments
+  (`portal_work_invite`), leaders or the host end it. Media through LiveKit (`workToken`, room `work-<session>`).
+- **Clock = camera**: camera on inside a live session = working (`portal_work_clock(session, true)` opens a segment in
+  `portal_work_segments`); camera off, leaving or no heartbeat (`portal_work_ping` every 30 s) for 2 minutes = clocked off
+  (`private.work_sweep`, pg_cron every minute). Leaders clock in the same way, also alone in the room. **The Executive
+  Lead is never clocked or recorded** (`tracked = false`).
+- **Schedules**: weekly hours per person and time zone (`portal_schedule_save`), one-day changes (`portal_schedule_exception_save`:
+  off or other hours), set by the supervisor. **Leave** (izin / sakit / cuti, optional files): `portal_leave_request` →
+  approvers (`portal_leave_review`, schedule page and Persetujuan).
+- **Attendance** (`portal_attendance_days`): computed by `private.attendance_compute` from schedule, approved leave and clock
+  segments (status scheduled / missing / working / present / late (> 5 min) / absent / leave, worked seconds, late / early
+  minutes); pg_cron `portal-attendance-tick` every 10 minutes for today and yesterday, `portal_attendance_refresh` for older
+  days (≤ 62). Finished days are approved or rejected (note required) by the supervisor (`portal_attendance_review`).
+- **Recordings** (no consent needed, owner's rule: proof of remote work): each tracked person's browser records their own
+  camera + microphone while clocked in (`work-recorder.ts`: about 5-minute files, ~250 kbps video + 32 kbps audio ≈ 125 MB
+  per hour) to the private bucket `work-recordings` (`<department>/<session>/<uid>/<epoch ms>-<n>.webm|mp4`), registered with
+  `portal_work_record_segment`. Kept **30 days** (`expires_at`); when the Executive Lead opens a Rekaman page the browser
+  removes expired files (`portal_work_recordings_expired` → storage remove → `portal_work_recordings_forget`). Only the
+  Executive Lead watches, downloads and deletes; they can allow other accounts to watch (`portal_work_recording_grant`).
+- **pg_cron**: `portal-work-sweep` (every minute), `portal-attendance-tick` (`*/10`), `portal-task-due` (hourly, `task_due`
+  reminders 24 h before the due time).
+- **Notifications** (`portal_notifications.task_id` / `department_id`): task_assigned, task_comment, task_submitted,
+  task_reviewed, task_due, work_started, work_invite, schedule_updated, leave_request, leave_reviewed, attendance_reviewed.
+  Task links go through `/admin/workspace/task/<id>`.
 
 ### Non-negotiable security rules
 

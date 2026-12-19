@@ -12,6 +12,8 @@ import { LiveRefresh } from "@/components/portal/live-refresh";
 import { ReviewMeetingForm } from "../meet/detail-parts";
 import { AvatarStack, MeetingTime } from "../meet/meet-ui";
 import { ReviewAccountForm } from "../departments/forms";
+import { getLeaderIds, supervises } from "@/lib/portal/work-server";
+import { LeaveReviewCard } from "../workspace/leave-review";
 import { avatarUrl, displayName, formatDate, GENDER_LABELS, PROFILE_FIELD_LABELS, profileFieldValue, timeAgo } from "@/lib/portal/shared";
 
 export const metadata: Metadata = { title: "Persetujuan" };
@@ -29,7 +31,7 @@ export default async function ApprovalsPage() {
   const me = await requireLeader();
   const tz = await getViewerTimeZone();
   const supabase = await createClient();
-  const [{ data: pending }, { data: history }, { data: allMeetings }, { data: accountRequests }] = await Promise.all([
+  const [{ data: pending }, { data: history }, { data: allMeetings }, { data: accountRequests }, { data: allLeave }, leaders] = await Promise.all([
     supabase
       .from("profile_change_requests")
       .select(`id, changes, note, created_at, profile:profiles!profile_change_requests_profile_id_fkey(${PROFILE_SELECT})`)
@@ -59,31 +61,46 @@ export default async function ApprovalsPage() {
           .eq("status", "pending")
           .order("created_at")
       : Promise.resolve({ data: null }),
+    supabase
+      .from("portal_leave_requests")
+      .select("id, user_id, kind, start_date, end_date, reason, attachments, created_at, profile:profiles!portal_leave_requests_user_id_fkey(department_id, function_id, department:portal_departments!profiles_department_id_fkey(name))")
+      .eq("status", "pending")
+      .order("start_date"),
+    getLeaderIds(),
   ]);
-  // A head (manager) reviews only meetings hosted by members of their department (function), never their own.
-  const meetings = (allMeetings ?? []).filter(
-    (m) =>
-      me.isOwner ||
-      (m.host &&
-        m.host.id !== me.id &&
-        ((me.headOf && m.host.department_id === me.headOf.id) || (me.manages && m.host.function_id === me.manages.id))),
+  // Leave: members by their head / function manager, leaders (and members without one) by the Executive Lead.
+  const leave = (allLeave ?? []).filter(
+    (l) => l.profile && supervises(me, { id: l.user_id, departmentId: l.profile.department_id, functionId: l.profile.function_id }, leaders),
   );
+  // Public Meeting rooms are approved by the Executive Lead only (since 2026-12-19).
+  const meetings = me.isOwner ? (allMeetings ?? []) : [];
   const team = me.headOf ? me.headOf.name : me.manages ? `${me.manages.name} (${me.manages.departmentName})` : "";
   const accounts = accountRequests ?? [];
   const now = new Date().getTime(); // server component: rendered once per request
 
   return (
     <div className="mx-auto max-w-5xl space-y-8">
-      <LiveRefresh tables={["profile_change_requests", "portal_meetings", "portal_account_requests"]} />
+      <LiveRefresh tables={["profile_change_requests", "portal_meetings", "portal_account_requests", "portal_leave_requests"]} />
       <AdminHeading
         eyebrow={me.isOwner ? "Executive Lead" : me.headOf ? `Kepala departemen ${me.headOf.name}` : `Manager ${team}`}
         title="Persetujuan"
         description={
           me.isOwner
-            ? "Pegawai tidak bisa mengganti data sendiri dan tidak bisa membuka ruang rapat tanpa izin. Kepala departemen ikut menyetujui untuk timnya; Anda bisa memproses semuanya, termasuk pengajuan pegawai baru dari departemen."
-            : `Perubahan profil dan pengajuan rapat dari anggota ${team || "tim Anda"}. Executive Lead juga bisa memprosesnya.`
+            ? "Izin, sakit & cuti, perubahan data profil, ruang Public Meeting dan pegawai baru. Pimpinan departemen ikut menyetujui izin dan perubahan profil anggotanya; izin pimpinan, Public Meeting dan pegawai baru hanya oleh Anda."
+            : `Izin, sakit & cuti serta perubahan profil dari anggota ${team || "tim Anda"}. Executive Lead juga bisa memprosesnya.`
         }
       />
+
+      {leave.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.2em] text-silver-500">Izin, sakit & cuti ({leave.length})</h2>
+          <div className="grid gap-3 md:grid-cols-2">
+            {leave.map((l) => (
+              <LeaveReviewCard key={l.id} leave={l} department={l.profile?.department?.name ?? null} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {accounts.length > 0 && (
         <section className="space-y-3">
@@ -174,7 +191,7 @@ export default async function ApprovalsPage() {
         </section>
       )}
 
-      {(pending ?? []).length === 0 && (meetings.length > 0 || accounts.length > 0) ? null : (pending ?? []).length === 0 ? (
+      {(pending ?? []).length === 0 && (meetings.length > 0 || accounts.length > 0 || leave.length > 0) ? null : (pending ?? []).length === 0 ? (
         <div className="card-float flex flex-col items-center rounded-[28px] px-6 py-14 text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
             <ICheck className="h-7 w-7" />

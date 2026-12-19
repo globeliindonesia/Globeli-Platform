@@ -9,7 +9,7 @@ import { getViewerTimeZone } from "@/lib/portal/viewer-time";
 import { createClient } from "@/lib/supabase/server";
 import { MeetCalendar, MeetingList, type MeetingRow } from "./meet-ui";
 
-export const metadata: Metadata = { title: "Meet" };
+export const metadata: Metadata = { title: "Public Meeting" };
 
 const TABS = [
   { key: "mendatang", label: "Mendatang" },
@@ -66,11 +66,11 @@ export default async function MeetPage({ searchParams }: PageProps<"/admin/meet"
       <LiveRefresh tables={["portal_meetings", "portal_meeting_members"]} />
       <AdminHeading
         eyebrow="Kantor"
-        title="Meet"
+        title="Public Meeting"
         description={
           staff.isOwner
-            ? "Rapat video internal (2-20 orang). Rapat yang Anda buat langsung terjadwal; pengajuan pegawai lain menunggu persetujuan Executive Lead atau kepala departemen."
-            : "Rapat video internal (2-20 orang). Ajukan ruang rapat, lalu Executive Lead atau kepala departemen menyetujuinya sebelum undangan terkirim."
+            ? "Ruang rapat video di luar kerja harian departemen, mis. interview calon pegawai (2-20 orang). Rapat yang Anda buat langsung terjadwal; pengajuan pegawai lain menunggu persetujuan Anda."
+            : "Ruang rapat video di luar kerja harian departemen, mis. interview calon pegawai (2-20 orang). Ajukan ruang rapat; Executive Lead menyetujuinya sebelum undangan terkirim. Kerja harian ada di menu Departemen."
         }
         actions={
           <div className="flex flex-wrap gap-2">

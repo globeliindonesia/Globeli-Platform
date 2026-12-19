@@ -15,7 +15,16 @@ type Table =
   | "portal_meeting_recordings"
   | "portal_departments"
   | "portal_department_functions"
-  | "portal_account_requests";
+  | "portal_account_requests"
+  | "portal_work_sessions"
+  | "portal_work_session_guests"
+  | "portal_attendance_days"
+  | "portal_leave_requests"
+  | "portal_work_schedules"
+  | "portal_schedule_exceptions"
+  | "portal_projects"
+  | "portal_tasks"
+  | "portal_task_assignees";
 
 /**
  * Re-renders a server page when rows it shows change (Supabase Realtime → router.refresh, debounced). Forms on the

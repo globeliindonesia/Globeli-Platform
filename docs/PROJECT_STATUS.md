@@ -238,6 +238,19 @@ Migration files:
   `leads()` / `is_head()` / `reviewers_of()` include function managers, `portal_save_function` / `portal_delete_function`
   / `portal_set_function`; data: position "IT Director" removed, "Platform Manager" and "Software Manager" added, IT
   department access = settings, functions Platform and Software.
+- `20261218200000_portal_workspace_tasks.sql` (department workspace, part 1): helpers `in_department()` /
+  `runs_department()` / `is_leader()` / `colleague()`, `portal_work_messages` (department discussion), `portal_projects`,
+  `portal_task_columns`, `portal_tasks`, `portal_task_assignees`, `portal_task_checklist`, `portal_task_comments`,
+  `portal_task_submissions`, `portal_task_activity` (all read-only under RLS, writes via `portal_task_*` /
+  `portal_project_*` / `portal_column_*` RPCs), notification columns `task_id`, `department_id` and the task kinds.
+- `20261218210000_portal_work_sessions.sql` (part 2): `portal_work_schedules`, `portal_schedule_exceptions`,
+  `portal_leave_requests`, `portal_work_sessions`, `portal_work_session_guests`, `portal_work_presence`,
+  `portal_work_segments` (clock), `portal_attendance_days`, `portal_work_recordings`, `portal_work_recording_access`,
+  bucket `work-recordings`, helpers `supervises()` / `sees_attendance()` / `approvers_of()` /
+  `work_can_view_recordings()` / `attendance_compute()`, every `portal_work_*` / `portal_schedule_*` / `portal_leave_*` /
+  `portal_attendance_*` RPC, pg_cron jobs, `portal_unread_counts()` counts pending leave.
+- `20261219090000_portal_work_sessions_recording_viewers.sql`: recording viewers read the sessions of their recordings.
+- `20261219091000_portal_public_meeting_owner_approval.sql`: only the Executive Lead approves Public Meeting rooms.
 
 | Object | Details |
 |---|---|
@@ -298,6 +311,29 @@ Known advisor warning (not ours): `public.rls_auto_enable()` is a Supabase-creat
 executable by `anon`/`authenticated`. Left untouched; review in Supabase → Advisors if it matters.
 
 ## 4. What is built
+
+### v0.6 (2026-12-19): Department workspace, attendance, Public Meeting
+- [x] Menu **Departemen** (`/admin/workspace`): each department's own space with tabs Ringkasan, Ruang kerja, Tugas &
+      proyek, Jadwal & izin, Absensi, Rekaman. Members see only their department; leaders invite people from other
+      departments into a live session; the Executive Lead enters every department (see CLAUDE.md → Department workspace)
+- [x] **Tasks & projects** (Trello-like): projects with key / colour / lead / labels, kanban + list views, drag & drop,
+      filters, task dialog (assignees, priority, dates, estimate, checklist, files, comments, activity), result
+      submission → review (approve = done, or revision) (migration `20261218200000_portal_workspace_tasks.sql`)
+- [x] **Ruang kerja** per department (LiveKit): a leader starts the session; camera on = working (clock in), camera off /
+      leaving / no heartbeat for 2 minutes = clocked off; automatic per-person recordings (≈ 5-minute files, private
+      bucket `work-recordings`, kept 30 days, only the Executive Lead or accounts they allow can watch; the Executive Lead
+      alone downloads / deletes). The Executive Lead is never clocked or recorded and can take over the host role
+- [x] **Schedules** (weekly hours + one-day changes), **leave** (izin / sakit / cuti with files, approved by the head /
+      function manager; leaders by the Executive Lead, also in Persetujuan) and **attendance** (computed every 10 minutes:
+      present / late > 5 min / absent / leave, worked time, 24-hour timeline, 7-day recap, approval by the supervisor)
+      (migration `20261218210000_portal_work_sessions.sql`; pg_cron jobs `portal-work-sweep`, `portal-attendance-tick`,
+      `portal-task-due`)
+- [x] Meet renamed **Public Meeting** (meetings with outsiders, e.g. interviews); only the Executive Lead approves rooms
+      (migration `20261219091000_portal_public_meeting_owner_approval.sql`). Manajemen menu "Departemen" renamed
+      **Struktur organisasi**
+- [x] SQL rollback tests of tasks, sessions, attendance, guests, Executive Lead behaviour and the new meeting approval
+- [ ] Next (needs the owner's go-ahead): a guest link so outsiders (job candidates) can join a Public Meeting without an
+      account (name + waiting room, admitted by the host)
 
 ### v0.5 (2026-12-18): Departments, Executive Lead
 - [x] **Business** department headed by the Executive Lead, functions **HR** (HR Manager, default access
@@ -464,9 +500,11 @@ The CMS became the **Company Portal** for every employee (UI never says "CMS").
 - **Vercel env `SUPABASE_SECRET_KEY`** (Sensitive, server-only) is not set yet: needed for OTP codes and for customer
   email / phone + password accounts (sign-up, sign-in, reset). Portal accounts work without it.
 - **Optional `GIPHY_API_KEY`** for GIF search in the portal.
-- **LiveKit for Meet**: create a project at cloud.livekit.io (free tier to start), then add `LIVEKIT_URL`,
-  `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` in Vercel (Production + Preview) and redeploy. Until then the Meet video room
-  shows "Video meeting belum diaktifkan".
+- **LiveKit for Public Meeting and the department work rooms**: create a project at cloud.livekit.io (free tier to
+  start), then add `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` in Vercel (Production + Preview) and redeploy.
+  Until then rooms show only your own camera; clocking in and recordings still work.
+- **Storage for work recordings**: ≈ 125 MB per person per working hour, kept 30 days. The Supabase Free plan has 1 GB
+  of storage in total: before the team works daily in the rooms, move to Supabase Pro (100 GB included).
 - **Company email domain**: once the company domain has mailboxes, set it in Akun & akses → Email perusahaan.
 
 1. **Create the first admin account**: Supabase → Authentication → Users → **Add user** →

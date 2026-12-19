@@ -556,6 +556,104 @@ export type Database = {
           },
         ]
       }
+      portal_attendance_days: {
+        Row: {
+          approval: string
+          computed_at: string
+          created_at: string
+          department_id: string | null
+          early_minutes: number
+          first_in: string | null
+          id: string
+          last_out: string | null
+          late_minutes: number
+          leave_id: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          scheduled_end: string | null
+          scheduled_start: string | null
+          status: string
+          time_zone: string
+          user_id: string
+          work_date: string
+          worked_seconds: number
+        }
+        Insert: {
+          approval?: string
+          computed_at?: string
+          created_at?: string
+          department_id?: string | null
+          early_minutes?: number
+          first_in?: string | null
+          id?: string
+          last_out?: string | null
+          late_minutes?: number
+          leave_id?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          scheduled_end?: string | null
+          scheduled_start?: string | null
+          status: string
+          time_zone: string
+          user_id: string
+          work_date: string
+          worked_seconds?: number
+        }
+        Update: {
+          approval?: string
+          computed_at?: string
+          created_at?: string
+          department_id?: string | null
+          early_minutes?: number
+          first_in?: string | null
+          id?: string
+          last_out?: string | null
+          late_minutes?: number
+          leave_id?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          scheduled_end?: string | null
+          scheduled_start?: string | null
+          status?: string
+          time_zone?: string
+          user_id?: string
+          work_date?: string
+          worked_seconds?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_attendance_days_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "portal_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_attendance_days_leave_id_fkey"
+            columns: ["leave_id"]
+            isOneToOne: false
+            referencedRelation: "portal_leave_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_attendance_days_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_attendance_days_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       portal_comment_reactions: {
         Row: {
           comment_id: string
@@ -863,6 +961,69 @@ export type Database = {
           {
             foreignKeyName: "portal_conversations_created_by_fkey"
             columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_leave_requests: {
+        Row: {
+          attachments: Json
+          created_at: string
+          end_date: string
+          id: string
+          kind: string
+          reason: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          start_date: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attachments?: Json
+          created_at?: string
+          end_date: string
+          id?: string
+          kind: string
+          reason: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          start_date: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attachments?: Json
+          created_at?: string
+          end_date?: string
+          id?: string
+          kind?: string
+          reason?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          start_date?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_leave_requests_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_leave_requests_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -1423,6 +1584,7 @@ export type Database = {
           conversation_id: string | null
           created_at: string
           data: NonNullable<Json>
+          department_id: string | null
           id: string
           kind: string
           meeting_id: string | null
@@ -1430,6 +1592,7 @@ export type Database = {
           post_id: string | null
           read_at: string | null
           story_id: string | null
+          task_id: string | null
           user_id: string
         }
         Insert: {
@@ -1439,6 +1602,7 @@ export type Database = {
           conversation_id?: string | null
           created_at?: string
           data?: NonNullable<Json>
+          department_id?: string | null
           id?: string
           kind: string
           meeting_id?: string | null
@@ -1446,6 +1610,7 @@ export type Database = {
           post_id?: string | null
           read_at?: string | null
           story_id?: string | null
+          task_id?: string | null
           user_id: string
         }
         Update: {
@@ -1455,6 +1620,7 @@ export type Database = {
           conversation_id?: string | null
           created_at?: string
           data?: NonNullable<Json>
+          department_id?: string | null
           id?: string
           kind?: string
           meeting_id?: string | null
@@ -1462,9 +1628,24 @@ export type Database = {
           post_id?: string | null
           read_at?: string | null
           story_id?: string | null
+          task_id?: string | null
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "portal_notifications_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "portal_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_notifications_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "portal_departments"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "portal_notifications_actor_id_fkey"
             columns: ["actor_id"]
@@ -1785,6 +1966,133 @@ export type Database = {
           },
         ]
       }
+      portal_projects: {
+        Row: {
+          color: string
+          created_at: string
+          created_by: string | null
+          department_id: string
+          description: string
+          due_date: string | null
+          id: string
+          key: string
+          labels: Json
+          lead_id: string | null
+          name: string
+          sort_order: number
+          status: string
+          task_seq: number
+          updated_at: string
+        }
+        Insert: {
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          department_id: string
+          description?: string
+          due_date?: string | null
+          id?: string
+          key: string
+          labels?: Json
+          lead_id?: string | null
+          name: string
+          sort_order?: number
+          status?: string
+          task_seq?: number
+          updated_at?: string
+        }
+        Update: {
+          color?: string
+          created_at?: string
+          created_by?: string | null
+          department_id?: string
+          description?: string
+          due_date?: string | null
+          id?: string
+          key?: string
+          labels?: Json
+          lead_id?: string | null
+          name?: string
+          sort_order?: number
+          status?: string
+          task_seq?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_projects_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_projects_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "portal_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_projects_lead_id_fkey"
+            columns: ["lead_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_schedule_exceptions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          end_time: string | null
+          id: string
+          kind: string
+          note: string
+          start_time: string | null
+          user_id: string
+          work_date: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          end_time?: string | null
+          id?: string
+          kind: string
+          note?: string
+          start_time?: string | null
+          user_id: string
+          work_date: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          end_time?: string | null
+          id?: string
+          kind?: string
+          note?: string
+          start_time?: string | null
+          user_id?: string
+          work_date?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_schedule_exceptions_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_schedule_exceptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       portal_stories: {
         Row: {
           author_id: string
@@ -1862,6 +2170,381 @@ export type Database = {
           },
         ]
       }
+      portal_task_activity: {
+        Row: {
+          actor_id: string | null
+          created_at: string
+          data: Json
+          id: string
+          kind: string
+          task_id: string
+        }
+        Insert: {
+          actor_id?: string | null
+          created_at?: string
+          data?: Json
+          id?: string
+          kind: string
+          task_id: string
+        }
+        Update: {
+          actor_id?: string | null
+          created_at?: string
+          data?: Json
+          id?: string
+          kind?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_task_activity_actor_id_fkey"
+            columns: ["actor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_task_activity_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "portal_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_task_assignees: {
+        Row: {
+          assigned_by: string | null
+          created_at: string
+          task_id: string
+          user_id: string
+        }
+        Insert: {
+          assigned_by?: string | null
+          created_at?: string
+          task_id: string
+          user_id: string
+        }
+        Update: {
+          assigned_by?: string | null
+          created_at?: string
+          task_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_task_assignees_assigned_by_fkey"
+            columns: ["assigned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_task_assignees_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "portal_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_task_assignees_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_task_checklist: {
+        Row: {
+          body: string
+          created_at: string
+          done: boolean
+          done_at: string | null
+          done_by: string | null
+          id: string
+          sort_order: number
+          task_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          done?: boolean
+          done_at?: string | null
+          done_by?: string | null
+          id?: string
+          sort_order?: number
+          task_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          done?: boolean
+          done_at?: string | null
+          done_by?: string | null
+          id?: string
+          sort_order?: number
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_task_checklist_done_by_fkey"
+            columns: ["done_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_task_checklist_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "portal_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_task_columns: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          name: string
+          project_id: string
+          sort_order: number
+          wip_limit: number | null
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          name: string
+          project_id: string
+          sort_order?: number
+          wip_limit?: number | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          name?: string
+          project_id?: string
+          sort_order?: number
+          wip_limit?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_task_columns_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "portal_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_task_comments: {
+        Row: {
+          attachments: Json
+          author_id: string
+          body: string
+          created_at: string
+          edited_at: string | null
+          id: string
+          task_id: string
+        }
+        Insert: {
+          attachments?: Json
+          author_id: string
+          body?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          task_id: string
+        }
+        Update: {
+          attachments?: Json
+          author_id?: string
+          body?: string
+          created_at?: string
+          edited_at?: string | null
+          id?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_task_comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_task_comments_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "portal_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_task_submissions: {
+        Row: {
+          attachments: Json
+          created_at: string
+          id: string
+          links: string[]
+          note: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          submitted_by: string
+          task_id: string
+        }
+        Insert: {
+          attachments?: Json
+          created_at?: string
+          id?: string
+          links?: string[]
+          note?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_by: string
+          task_id: string
+        }
+        Update: {
+          attachments?: Json
+          created_at?: string
+          id?: string
+          links?: string[]
+          note?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          submitted_by?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_task_submissions_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_task_submissions_submitted_by_fkey"
+            columns: ["submitted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_task_submissions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "portal_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_tasks: {
+        Row: {
+          attachments: Json
+          column_id: string
+          completed_at: string | null
+          created_at: string
+          created_by: string | null
+          department_id: string
+          description: string
+          due_at: string | null
+          due_notified_at: string | null
+          estimate_minutes: number | null
+          id: string
+          labels: string[]
+          number: number
+          priority: string
+          project_id: string
+          sort_order: number
+          start_date: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          attachments?: Json
+          column_id: string
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          department_id: string
+          description?: string
+          due_at?: string | null
+          due_notified_at?: string | null
+          estimate_minutes?: number | null
+          id?: string
+          labels?: string[]
+          number: number
+          priority?: string
+          project_id: string
+          sort_order?: number
+          start_date?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          attachments?: Json
+          column_id?: string
+          completed_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          department_id?: string
+          description?: string
+          due_at?: string | null
+          due_notified_at?: string | null
+          estimate_minutes?: number | null
+          id?: string
+          labels?: string[]
+          number?: number
+          priority?: string
+          project_id?: string
+          sort_order?: number
+          start_date?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_tasks_column_id_fkey"
+            columns: ["column_id"]
+            isOneToOne: false
+            referencedRelation: "portal_task_columns"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_tasks_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_tasks_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "portal_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_tasks_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "portal_projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       portal_unsent_messages: {
         Row: {
           attachments: NonNullable<Json>
@@ -1910,6 +2593,407 @@ export type Database = {
           {
             foreignKeyName: "portal_unsent_messages_sender_id_fkey"
             columns: ["sender_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_work_messages: {
+        Row: {
+          attachments: Json
+          author_id: string
+          body: string
+          created_at: string
+          department_id: string
+          id: string
+        }
+        Insert: {
+          attachments?: Json
+          author_id: string
+          body?: string
+          created_at?: string
+          department_id: string
+          id?: string
+        }
+        Update: {
+          attachments?: Json
+          author_id?: string
+          body?: string
+          created_at?: string
+          department_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_work_messages_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_work_messages_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "portal_departments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_work_presence: {
+        Row: {
+          camera_on: boolean
+          in_room: boolean
+          joined_at: string
+          last_ping_at: string
+          left_at: string | null
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          camera_on?: boolean
+          in_room?: boolean
+          joined_at?: string
+          last_ping_at?: string
+          left_at?: string | null
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          camera_on?: boolean
+          in_room?: boolean
+          joined_at?: string
+          last_ping_at?: string
+          left_at?: string | null
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_work_presence_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "portal_work_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_work_presence_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_work_recording_access: {
+        Row: {
+          created_at: string
+          granted_by: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          granted_by?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          granted_by?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_work_recording_access_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_work_recording_access_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_work_recordings: {
+        Row: {
+          created_at: string
+          department_id: string
+          expires_at: string
+          id: string
+          mime: string
+          path: string
+          seconds: number
+          session_id: string
+          size_bytes: number
+          started_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          department_id: string
+          expires_at?: string
+          id?: string
+          mime: string
+          path: string
+          seconds: number
+          session_id: string
+          size_bytes: number
+          started_at: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          department_id?: string
+          expires_at?: string
+          id?: string
+          mime?: string
+          path?: string
+          seconds?: number
+          session_id?: string
+          size_bytes?: number
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_work_recordings_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "portal_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_work_recordings_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "portal_work_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_work_recordings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_work_schedules: {
+        Row: {
+          created_at: string
+          end_time: string
+          id: string
+          start_time: string
+          time_zone: string
+          updated_at: string
+          updated_by: string | null
+          user_id: string
+          weekday: number
+        }
+        Insert: {
+          created_at?: string
+          end_time: string
+          id?: string
+          start_time: string
+          time_zone?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id: string
+          weekday: number
+        }
+        Update: {
+          created_at?: string
+          end_time?: string
+          id?: string
+          start_time?: string
+          time_zone?: string
+          updated_at?: string
+          updated_by?: string | null
+          user_id?: string
+          weekday?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_work_schedules_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_work_schedules_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_work_segments: {
+        Row: {
+          department_id: string
+          end_reason: string | null
+          ended_at: string | null
+          id: string
+          last_ping_at: string
+          session_id: string
+          started_at: string
+          user_id: string
+        }
+        Insert: {
+          department_id: string
+          end_reason?: string | null
+          ended_at?: string | null
+          id?: string
+          last_ping_at?: string
+          session_id: string
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          department_id?: string
+          end_reason?: string | null
+          ended_at?: string | null
+          id?: string
+          last_ping_at?: string
+          session_id?: string
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_work_segments_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "portal_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_work_segments_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "portal_work_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_work_segments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_work_session_guests: {
+        Row: {
+          created_at: string
+          invited_by: string | null
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          invited_by?: string | null
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          invited_by?: string | null
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_work_session_guests_invited_by_fkey"
+            columns: ["invited_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_work_session_guests_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "portal_work_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_work_session_guests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_work_sessions: {
+        Row: {
+          created_at: string
+          department_id: string
+          ended_at: string | null
+          ended_by: string | null
+          host_id: string | null
+          id: string
+          started_at: string
+          started_by: string | null
+          status: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          department_id: string
+          ended_at?: string | null
+          ended_by?: string | null
+          host_id?: string | null
+          id?: string
+          started_at?: string
+          started_by?: string | null
+          status?: string
+          title?: string
+        }
+        Update: {
+          created_at?: string
+          department_id?: string
+          ended_at?: string | null
+          ended_by?: string | null
+          host_id?: string | null
+          id?: string
+          started_at?: string
+          started_by?: string | null
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_work_sessions_department_id_fkey"
+            columns: ["department_id"]
+            isOneToOne: false
+            referencedRelation: "portal_departments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_work_sessions_ended_by_fkey"
+            columns: ["ended_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_work_sessions_host_id_fkey"
+            columns: ["host_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_work_sessions_started_by_fkey"
+            columns: ["started_by"]
             isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
@@ -2813,6 +3897,14 @@ export type Database = {
         Returns: undefined
       }
       portal_assigned_password: { Args: { p_id: string }; Returns: string }
+      portal_attendance_refresh: {
+        Args: { p_date: string; p_department: string }
+        Returns: undefined
+      }
+      portal_attendance_review: {
+        Args: { p_approve: boolean; p_ids: string[]; p_note: string }
+        Returns: number
+      }
       portal_cancel_profile_change: {
         Args: { p_request: string }
         Returns: undefined
@@ -2820,6 +3912,18 @@ export type Database = {
       portal_change_my_password: {
         Args: { p_current: string; p_new: string }
         Returns: undefined
+      }
+      portal_column_delete: {
+        Args: { p_id: string; p_move_to: string | null }
+        Returns: undefined
+      }
+      portal_column_move: {
+        Args: { p_id: string; p_step: number }
+        Returns: undefined
+      }
+      portal_column_save: {
+        Args: { p_category: string; p_id: string | null; p_name: string; p_project: string | null; p_wip: number | null }
+        Returns: string
       }
       portal_conversation_list: {
         Args: Record<PropertyKey, never>
@@ -2860,6 +3964,18 @@ export type Database = {
         Returns: string
       }
       portal_delete_account: { Args: { p_id: string }; Returns: undefined }
+      portal_leave_cancel: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      portal_leave_request: {
+        Args: { p_attachments: Json; p_end: string; p_kind: string; p_reason: string; p_start: string }
+        Returns: string
+      }
+      portal_leave_review: {
+        Args: { p_approve: boolean; p_id: string; p_note: string }
+        Returns: undefined
+      }
       portal_login_email: {
         Args: { p_login: string; p_password: string }
         Returns: string
@@ -2999,6 +4115,18 @@ export type Database = {
         Args: { p_pinned: boolean; p_post: string }
         Returns: undefined
       }
+      portal_project_archive: {
+        Args: { p_archived: boolean; p_id: string }
+        Returns: undefined
+      }
+      portal_project_delete: {
+        Args: { p_id: string }
+        Returns: string[]
+      }
+      portal_project_save: {
+        Args: { p_color: string; p_department: string; p_description: string; p_due_date: string | null; p_id: string | null; p_key: string; p_labels: Json; p_lead: string | null; p_name: string }
+        Returns: string
+      }
       portal_read_notifications: {
         Args: { p_ids: string[] }
         Returns: undefined
@@ -3077,6 +4205,18 @@ export type Database = {
         }
         Returns: string
       }
+      portal_schedule_exception_delete: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      portal_schedule_exception_save: {
+        Args: { p_date: string; p_end: string | null; p_kind: string; p_note: string; p_start: string | null; p_user: string }
+        Returns: undefined
+      }
+      portal_schedule_save: {
+        Args: { p_days: Json; p_user: string; p_zone: string }
+        Returns: undefined
+      }
       portal_set_active: {
         Args: { p_active: boolean; p_id: string }
         Returns: undefined
@@ -3113,6 +4253,50 @@ export type Database = {
         Returns: undefined
       }
       portal_set_timezone: { Args: { p_timezone: string }; Returns: undefined }
+      portal_task_assign: {
+        Args: { p_id: string; p_users: string[] }
+        Returns: undefined
+      }
+      portal_task_check_delete: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
+      portal_task_check_save: {
+        Args: { p_body: string | null; p_done: boolean | null; p_id: string | null; p_task: string | null }
+        Returns: string
+      }
+      portal_task_comment: {
+        Args: { p_attachments: Json; p_body: string; p_task: string }
+        Returns: string
+      }
+      portal_task_comment_delete: {
+        Args: { p_id: string }
+        Returns: Json
+      }
+      portal_task_create: {
+        Args: { p_assignees: string[]; p_attachments: Json; p_checklist: string[]; p_column: string | null; p_description: string; p_due_at: string | null; p_estimate_minutes: number | null; p_labels: string[]; p_priority: string; p_project: string; p_start_date: string | null; p_title: string }
+        Returns: string
+      }
+      portal_task_delete: {
+        Args: { p_id: string }
+        Returns: string[]
+      }
+      portal_task_move: {
+        Args: { p_column: string; p_id: string; p_sort: number }
+        Returns: undefined
+      }
+      portal_task_review: {
+        Args: { p_approve: boolean; p_note: string; p_submission: string }
+        Returns: undefined
+      }
+      portal_task_submit: {
+        Args: { p_attachments: Json; p_links: string[]; p_note: string; p_task: string }
+        Returns: string
+      }
+      portal_task_update: {
+        Args: { p_id: string; p_patch: Json }
+        Returns: undefined
+      }
       portal_touch: { Args: Record<PropertyKey, never>; Returns: undefined }
       portal_unsend_message: { Args: { p_message: string }; Returns: boolean }
       portal_unread_counts: {
@@ -3125,6 +4309,58 @@ export type Database = {
       }
       portal_vote: {
         Args: { p_choices: number[]; p_post: string }
+        Returns: undefined
+      }
+      portal_work_clock: {
+        Args: { p_on: boolean; p_session: string }
+        Returns: string | null
+      }
+      portal_work_end: {
+        Args: { p_session: string }
+        Returns: undefined
+      }
+      portal_work_invite: {
+        Args: { p_invite: boolean; p_session: string; p_user: string }
+        Returns: undefined
+      }
+      portal_work_join: {
+        Args: { p_session: string }
+        Returns: Json
+      }
+      portal_work_leave: {
+        Args: { p_session: string }
+        Returns: undefined
+      }
+      portal_work_ping: {
+        Args: { p_camera: boolean; p_session: string }
+        Returns: string
+      }
+      portal_work_record_segment: {
+        Args: { p_mime: string; p_path: string; p_seconds: number; p_session: string; p_size: number; p_started_at: string }
+        Returns: string | null
+      }
+      portal_work_recording_grant: {
+        Args: { p_grant: boolean; p_user: string }
+        Returns: undefined
+      }
+      portal_work_recordings_expired: {
+        Args: { p_limit: number }
+        Returns: { id: string; path: string }[]
+      }
+      portal_work_recordings_forget: {
+        Args: { p_ids: string[] }
+        Returns: number
+      }
+      portal_work_set_title: {
+        Args: { p_session: string; p_title: string }
+        Returns: undefined
+      }
+      portal_work_start: {
+        Args: { p_department: string; p_title: string | null }
+        Returns: string
+      }
+      portal_work_take_host: {
+        Args: { p_session: string }
         Returns: undefined
       }
       remove_my_phone: { Args: { p_phone_id: string }; Returns: undefined }
@@ -3241,6 +4477,19 @@ export type PortalMeetingMessage = PublicSchema["Tables"]["portal_meeting_messag
 export type PortalMeetingItem = PublicSchema["Tables"]["portal_meeting_items"]["Row"];
 export type PortalMeetingRecording = PublicSchema["Tables"]["portal_meeting_recordings"]["Row"];
 export type PortalMeetingConsent = PublicSchema["Tables"]["portal_meeting_consents"]["Row"];
+export type PortalProject = PublicSchema["Tables"]["portal_projects"]["Row"];
+export type PortalTaskColumn = PublicSchema["Tables"]["portal_task_columns"]["Row"];
+export type PortalTask = PublicSchema["Tables"]["portal_tasks"]["Row"];
+export type PortalTaskChecklistItem = PublicSchema["Tables"]["portal_task_checklist"]["Row"];
+export type PortalTaskComment = PublicSchema["Tables"]["portal_task_comments"]["Row"];
+export type PortalTaskSubmission = PublicSchema["Tables"]["portal_task_submissions"]["Row"];
+export type PortalTaskActivity = PublicSchema["Tables"]["portal_task_activity"]["Row"];
+export type PortalWorkMessage = PublicSchema["Tables"]["portal_work_messages"]["Row"];
+export type PortalWorkSchedule = PublicSchema["Tables"]["portal_work_schedules"]["Row"];
+export type PortalScheduleException = PublicSchema["Tables"]["portal_schedule_exceptions"]["Row"];
+export type PortalLeaveRequest = PublicSchema["Tables"]["portal_leave_requests"]["Row"];
+export type PortalAttendanceDay = PublicSchema["Tables"]["portal_attendance_days"]["Row"];
+export type PortalWorkRecording = PublicSchema["Tables"]["portal_work_recordings"]["Row"];
 export type RequestStatus = PublicSchema["Enums"]["request_status"];
 export type ShippingMethod = PublicSchema["Enums"]["shipping_method"];
 export type HandoverMethod = PublicSchema["Enums"]["handover_method"];

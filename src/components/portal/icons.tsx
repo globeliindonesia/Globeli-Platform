@@ -516,3 +516,35 @@ export const IUndo = (p: P) => (
     <path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
   </svg>
 );
+export const IFlag = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M5 21V4" />
+    <path d="M5 4.5c2.5-1.5 5-1.5 7.5 0s5 1.5 6.5 0v9c-1.5 1.5-4 1.5-6.5 0s-5-1.5-7.5 0" />
+  </svg>
+);
+export const ICheckSquare = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+    <path d="m8 12 2.8 2.8L16.5 9" />
+  </svg>
+);
+export const ILink = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M10 14a4 4 0 0 0 5.7 0l3.1-3.1a4 4 0 0 0-5.7-5.7L11.6 6.7" />
+    <path d="M14 10a4 4 0 0 0-5.7 0l-3.1 3.1a4 4 0 0 0 5.7 5.7l1.5-1.5" />
+  </svg>
+);
+export const IArchive = (p: P) => (
+  <svg {...base(p)}>
+    <rect x="3" y="4" width="18" height="4.5" rx="1.5" />
+    <path d="M5 8.5V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8.5" />
+    <path d="M10 12.5h4" />
+  </svg>
+);
+export const IHistory = (p: P) => (
+  <svg {...base(p)}>
+    <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6" />
+    <path d="M3.5 4v4h4" />
+    <path d="M12 8v4.5l3 2" />
+  </svg>
+);

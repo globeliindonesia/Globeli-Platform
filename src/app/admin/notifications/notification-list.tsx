@@ -4,10 +4,11 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Avatar } from "@/components/portal/avatar";
 import { useBadges } from "@/components/portal/badges";
-import { IAt, IAward, IBell, ICalendar, ICheck, IChat, IKey, IList, IMegaphone, IPen, IShield, ITag, IUserPlus, IVideo, IX } from "@/components/portal/icons";
+import { IAt, IAward, IBell, IBriefcase, ICalendar, ICheck, ICheckSquare, IChat, IClock, IFlag, IKey, IList, IMegaphone, IPen, IShield, ITag, IUserPlus, IVideo, IX } from "@/components/portal/icons";
 import { usePortal } from "@/components/portal/portal-context";
 import { NOTIFICATION_PAGE, channelTopic, dayKey } from "@/lib/portal/shared";
 import { isKudosBadge, KUDOS_BADGES } from "@/lib/portal/social";
+import { LEAVE_KIND, dateRange, type LeaveKind } from "@/lib/portal/work";
 import { TimeAgo, useNow, useTimeZone } from "@/components/portal/time";
 import type { PortalNotification } from "@/types/database";
 
@@ -21,6 +22,10 @@ type Data = {
   name?: string;
   department?: string;
   permissions?: string[] | null;
+  kind?: string;
+  start?: string;
+  end?: string;
+  date?: string;
 };
 type Filter = "all" | "unread" | "mentions";
 
@@ -94,6 +99,36 @@ function describe(n: PortalNotification): { text: string; icon: ReactNode; tone:
         icon: <IKey className="h-3 w-3" />,
         tone: "bg-ink-800",
       };
+    case "task_assigned":
+      return { text: `memberi Anda tugas “${d.title ?? "Tugas"}”`, icon: <ICheckSquare className="h-3 w-3" />, tone: "bg-brand-600" };
+    case "task_comment":
+      return { text: `berkomentar di tugas “${d.title ?? "Tugas"}”`, icon: <IChat className="h-3 w-3" />, tone: "bg-emerald-500" };
+    case "task_submitted":
+      return { text: `mengirim hasil tugas “${d.title ?? "Tugas"}” untuk direview`, icon: <IFlag className="h-3 w-3" />, tone: "bg-violet-500" };
+    case "task_reviewed":
+      return d.approved
+        ? { text: `menerima hasil tugas “${d.title ?? "Tugas"}”. Tugas selesai`, icon: <ICheck className="h-3 w-3" />, tone: "bg-emerald-500" }
+        : { text: `meminta revisi tugas “${d.title ?? "Tugas"}”${d.note ? `: ${d.note}` : ""}`, icon: <IPen className="h-3 w-3" />, tone: "bg-orange-500" };
+    case "task_due":
+      return { text: `Tugas “${d.title ?? "Tugas"}” jatuh tempo dalam 24 jam`, icon: <IClock className="h-3 w-3" />, tone: "bg-red-500" };
+    case "work_started":
+      return { text: "memulai sesi kerja departemen. Masuk dan nyalakan kamera untuk mulai bekerja", icon: <IBriefcase className="h-3 w-3" />, tone: "bg-red-500" };
+    case "work_invite":
+      return { text: "mengundang Anda ke sesi kerja departemennya", icon: <IVideo className="h-3 w-3" />, tone: "bg-sky-500" };
+    case "schedule_updated":
+      return { text: d.date ? "mengubah jadwal kerja Anda untuk satu hari" : "mengatur jadwal kerja mingguan Anda", icon: <ICalendar className="h-3 w-3" />, tone: "bg-violet-500" };
+    case "leave_request":
+      return {
+        text: `mengajukan ${LEAVE_KIND[d.kind as LeaveKind]?.toLowerCase() ?? "izin"}${d.start && d.end ? ` ${dateRange(d.start, d.end)}` : ""}`,
+        icon: <ICalendar className="h-3 w-3" />,
+        tone: "bg-amber-500",
+      };
+    case "leave_reviewed":
+      return d.approved
+        ? { text: `menyetujui ${LEAVE_KIND[d.kind as LeaveKind]?.toLowerCase() ?? "izin"} Anda${d.start && d.end ? ` ${dateRange(d.start, d.end)}` : ""}`, icon: <ICheck className="h-3 w-3" />, tone: "bg-emerald-500" }
+        : { text: `menolak pengajuan ${LEAVE_KIND[d.kind as LeaveKind]?.toLowerCase() ?? "izin"} Anda${d.note ? `: ${d.note}` : ""}`, icon: <IShield className="h-3 w-3" />, tone: "bg-red-500" };
+    case "attendance_reviewed":
+      return { text: `menolak absensi Anda${d.date ? ` ${dateRange(d.date, d.date)}` : ""}${d.note ? `: ${d.note}` : ""}`, icon: <IClock className="h-3 w-3" />, tone: "bg-red-500" };
     default:
       return { text: "mengirim notifikasi", icon: <IBell className="h-3 w-3" />, tone: "bg-ink-800" };
   }
@@ -107,6 +142,15 @@ function linkOf(n: PortalNotification): string {
   if (n.kind === "account_reviewed") return "/admin/departments";
   if (n.kind === "profile_reviewed" || n.kind === "access_changed") return "/admin/profile";
   if (n.meeting_id) return n.kind === "meeting_started" ? `/admin/meet/${n.meeting_id}/room` : `/admin/meet/${n.meeting_id}`;
+  if (n.task_id) return `/admin/workspace/task/${n.task_id}`;
+  if (n.kind === "leave_request") return "/admin/approvals";
+  const dept = n.department_id ? `/admin/workspace/${n.department_id}` : "/admin/workspace";
+  if (n.kind === "work_started" || n.kind === "work_invite") return n.department_id ? `${dept}/room` : dept;
+  if (n.kind === "schedule_updated" || n.kind === "leave_reviewed") return n.department_id ? `${dept}/schedule` : dept;
+  if (n.kind === "attendance_reviewed") {
+    const date = ((n.data ?? {}) as Data).date;
+    return n.department_id ? `${dept}/attendance${date ? `?tanggal=${date}` : ""}` : dept;
+  }
   return "/admin";
 }
 
@@ -258,7 +302,8 @@ export function NotificationList({ initial }: { initial: PortalNotification[] })
                         </span>
                         <span className="min-w-0 flex-1 pt-0.5">
                           <span className="block text-[14px] leading-snug text-ink-800">
-                            <strong className="font-semibold text-ink-900">{actor?.name ?? "Seseorang"}</strong> {info.text}
+                            {n.kind === "task_due" ? null : <strong className="font-semibold text-ink-900">{actor?.name ?? "Seseorang"} </strong>}
+                            {info.text}
                             {d.emoji && (n.kind.endsWith("_reaction") ? <span className="ml-1">{d.emoji}</span> : null)}
                           </span>
                           {d.excerpt && <span className="mt-1 line-clamp-2 block text-[13px] text-silver-600">“{d.excerpt}”</span>}

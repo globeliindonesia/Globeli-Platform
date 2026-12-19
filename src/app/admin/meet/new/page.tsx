@@ -13,15 +13,15 @@ export default async function NewMeetingPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <Link href="/admin/meet" className="inline-flex items-center gap-1.5 text-sm font-semibold text-silver-600 hover:text-ink-900">
         <IArrowLeft className="h-4 w-4" />
-        Meet
+        Public Meeting
       </Link>
       <AdminHeading
-        eyebrow="Meet"
+        eyebrow="Public Meeting"
         title={staff.isOwner ? "Buat rapat" : "Ajukan ruang rapat"}
         description={
           staff.isOwner
             ? "Rapat langsung terjadwal dan undangan terkirim ke peserta."
-            : "Pengajuan dikirim ke Executive Lead dan kepala departemen. Setelah disetujui, undangan terkirim ke peserta lewat notifikasi."
+            : "Pengajuan dikirim ke Executive Lead. Setelah disetujui, undangan terkirim ke peserta lewat notifikasi."
         }
       />
       <MeetingForm />

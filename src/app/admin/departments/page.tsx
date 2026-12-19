@@ -25,7 +25,7 @@ import {
   type HeadCandidate,
 } from "./forms";
 
-export const metadata: Metadata = { title: "Departemen" };
+export const metadata: Metadata = { title: "Struktur organisasi" };
 
 const PERMISSION_LABEL = new Map<string, string>(PERMISSIONS.map((p) => [p.key, p.label]));
 
@@ -80,7 +80,7 @@ export default async function DepartmentsPage() {
     if (!dept || (!me.headOf && !fn)) {
       return (
         <div className="mx-auto max-w-3xl">
-          <AdminHeading eyebrow="Departemen" title="Departemen" description="Anda tidak lagi memimpin departemen atau fungsi." />
+          <AdminHeading eyebrow="Struktur organisasi" title="Struktur organisasi" description="Anda tidak lagi memimpin departemen atau fungsi." />
         </div>
       );
     }

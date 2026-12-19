@@ -381,7 +381,7 @@ function Lobby({
       </div>
 
       <div className="text-center lg:text-left">
-        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-brand-400">b&apos;OrderLink Meet</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.3em] text-brand-400">b&apos;OrderLink Public Meeting</p>
         <h1 className="mt-3 text-3xl font-bold tracking-tight">{meeting.title}</h1>
         <p className="mt-2 text-sm text-white/70">
           <MeetingTime m={meeting} />
@@ -419,7 +419,7 @@ function Lobby({
                 {busy ? "Menghubungkan…" : "Gabung sekarang"}
               </button>
             )}
-            {meeting.status === "pending" && <p className="text-sm text-amber-300">Rapat belum disetujui Executive Lead atau kepala departemen.</p>}
+            {meeting.status === "pending" && <p className="text-sm text-amber-300">Rapat belum disetujui Executive Lead.</p>}
             {meeting.waiting_room && !canLead && <p className="text-xs text-white/50">Ruang tunggu aktif: host akan mengizinkan Anda masuk.</p>}
             {canLead && (
               <p className="flex items-center gap-1.5 text-xs text-white/50">
