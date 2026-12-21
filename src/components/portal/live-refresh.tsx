@@ -13,6 +13,7 @@ type Table =
   | "portal_meeting_members"
   | "portal_meeting_items"
   | "portal_meeting_recordings"
+  | "portal_meeting_guests"
   | "portal_departments"
   | "portal_department_functions"
   | "portal_account_requests"

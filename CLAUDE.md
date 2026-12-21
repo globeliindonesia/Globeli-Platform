@@ -90,6 +90,8 @@ src/
                               contact-settings (client) + account-actions: sign-in method, add (OTP) / remove / primary phones,
                               single-number phone change and email change (OTP to the new value → admin request), change
                               password; permintaan/[code]/ = request detail + chat (sendCustomerMessage)
+    meet/[token]/             Public Meeting guest entrance (no account, noindex): page (portal_meet_guest_info), guest-room (form →
+                              waiting → LiveKit room, camera + mic only), actions (public: requestToJoin, guestStatus, joinAsGuest, leaveAsGuest)
     auth/callback/route.ts    OAuth code exchange, safe `next` redirect
     actions/auth.ts           signOut Server Action
     no-access/                Page for signed-in users with role "viewer"
@@ -132,7 +134,8 @@ src/
                               new/ (request or create), [id]/ (detail: actions, notulen, chat & files, members, recordings),
                               [id]/room/ (lobby → LiveKit room: meet-room state machine, stage, tiles, people-panel, room-state
                               hooks, recorder), storage/ (Meeting Storage list + access) and storage/[id]/ (player, downloads),
-                              actions.ts (every room / host / storage action), meeting-form, meeting-chat, minutes, meet-ui
+                              actions.ts (every room / host / guest / storage action), guest-link (link panel + guest list),
+                              meeting-form, meeting-chat, minutes, meet-ui
       posts/[id]/             Single post (link target of notifications and "Salin link")
       gif-actions.ts          searchGifs(): GIPHY search (optional GIPHY_API_KEY), requireStaff()
       account/                Redirects to /admin/profile
@@ -392,8 +395,8 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 
 - Called **"Public Meeting"** in the UI (route `/admin/meet` unchanged): meetings outside daily department work, e.g.
   interviewing a job candidate. Daily work happens in the department workspace (below).
-- **Rooms need approval**: any employee requests a meeting (`portal_meet_create`: title, agenda, time ≤ 12 h, 1-19 other
-  people, so 2-20 in total; settings waiting room, mute on join, screen share everyone / hosts, chat). **Only the
+- **Rooms need approval**: any employee requests a meeting (`portal_meet_create`: title, agenda, time ≤ 12 h, 0-19 other
+  employees, so 1-20 in total (0 = e.g. an interview with outside guests only); settings waiting room, mute on join, screen share everyone / hosts, chat). **Only the
   Executive Lead** approves or rejects it (`portal_meet_review`, in Persetujuan or on the meeting page; since
   2026-12-19 heads and function managers no longer review); the Executive Lead's own meetings are approved at once. No call exists outside an approved meeting: the room opens only after the host or a co-host starts it
   (`portal_meet_start`), and only invited members can enter.
@@ -412,6 +415,17 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
   `meet-<id>`, publish sources limited to the member's rights. Host controls (mute, stop screen, rights, co-host,
   remove, mute all, end for everyone) are Server Actions that update the DB and call LiveKit's RoomService.
   Raise hand / reactions use the LiveKit data channel (topic `meet`).
+- **Outside guests** (guest link, 2026-12-21, e.g. job candidates): a host, co-host or the Executive Lead turns on the
+  meeting's link (`portal_meet_guest_link(meeting, enable | rotate | disable)`, token in `portal_meeting_guest_links`, RLS:
+  managers only) on the meeting page and shares `/meet/<token>`. The guest fills in name (+ optional email), must tick the
+  recording consent, and gets a guest id + secret (`portal_meet_guest_request`, SHA-256 of the secret stored in
+  `portal_meeting_guests`; kept in the guest's localStorage). They always wait for admission (`portal_meet_guest_admit`,
+  host panel "Tamu luar", notification `meeting_guest` to host + co-hosts) and poll `portal_meet_guest_status` (heartbeat;
+  closed tabs drop out of the waiting list after 1 min). Once admitted and the meeting is live, `joinAsGuest` checks
+  `portal_meet_guest_connect` and mints a 4-hour LiveKit token (`guestMeetToken`, identity `guest-<guest id>`, camera +
+  microphone only, metadata role `guest`). Hosts remove a guest with `portal_meet_guest_remove` + `lkRemove`. **The five
+  guest-side functions are executable by `anon` on purpose** (gated by the 24-byte link token or the guest secret, 20 new
+  guests an hour / 60 per meeting); the advisor's `anon_security_definer_function_executable` warnings for them are expected.
 - **Recording** (`room/recorder.ts`): a host or co-host asks (`portal_meet_record_request`); everyone in the room must
   agree (`portal_meet_record_consent`, also asked of anyone joining later); then the requester's browser draws the room
   (1280×720, 24 fps) and mixes every voice into MediaRecorder, cut into 3-minute segments uploaded to the private
@@ -419,7 +433,7 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 - **Meeting Storage** (`/admin/meet/storage`): only the **Executive Lead** (rank `founder`) can open recordings (rows of meetings one attended
   stay visible, the files do not); the founder grants or revokes access per account (`portal_meet_storage_grant`) and
   alone deletes recordings. Checked in SQL by `private.meet_can_view_recordings()` (bucket policy + RLS).
-- Notifications: `meeting_request` (to the Executive Lead + the host's head), `meeting_reviewed`, `meeting_invite`, `meeting_updated`,
+- Notifications: `meeting_request` (to the Executive Lead), `meeting_guest`, `meeting_reviewed`, `meeting_invite`, `meeting_updated`,
   `meeting_started`, `meeting_cancelled`, `meeting_action` (`portal_notifications.meeting_id`). Calendar: `.ics`
   download and a Google Calendar link per meeting.
 
@@ -428,7 +442,8 @@ docs/PROJECT_STATUS.md        Infra IDs, current status, open tasks, roadmap
 The owner's design: every department works in its own space, `/admin/workspace/<department id>`. Rooms exist per
 department only (today 3 departments); people from another department enter only when the department's leader invites
 them into the live session; the **Executive Lead enters any department at any time** and can take over the host role.
-Migrations: `20261218200000_portal_workspace_tasks.sql`, `20261218210000_portal_work_sessions.sql`, `20261219090000_*`.
+Migrations: `20261218200000_portal_workspace_tasks.sql`, `20261218210000_portal_work_sessions.sql`, `20261219090000_*`,
+`20261221091000_portal_attendance_refine.sql`.
 
 - **Access helpers (SQL)**: `private.in_department(d)` (Executive Lead or member), `private.runs_department(d)` (Executive
   Lead, head or a function manager of d), `private.work_can_enter(session)` (in_department or invited guest),
@@ -455,9 +470,15 @@ Migrations: `20261218200000_portal_workspace_tasks.sql`, `20261218210000_portal_
 - **Schedules**: weekly hours per person and time zone (`portal_schedule_save`), one-day changes (`portal_schedule_exception_save`:
   off or other hours), set by the supervisor. **Leave** (izin / sakit / cuti, optional files): `portal_leave_request` →
   approvers (`portal_leave_review`, schedule page and Persetujuan).
+- **Scheduling is manual, attendance is automatic** (owner's rule, 2026-12-21). The schedule editor can apply the same
+  weekly hours to several supervised members at once.
 - **Attendance** (`portal_attendance_days`): computed by `private.attendance_compute` from schedule, approved leave and clock
-  segments (status scheduled / missing / working / present / late (> 5 min) / absent / leave, worked seconds, late / early
-  minutes); pg_cron `portal-attendance-tick` every 10 minutes for today and yesterday, `portal_attendance_refresh` for older
+  segments (status scheduled / missing / working / present / late (> 5 min) / absent / leave / no_session, worked seconds,
+  late / early minutes). Lateness of a leader counts from the scheduled start (they start the session); of a member from the
+  later of the scheduled start and the first session start. `no_session` = a member's scheduled day passed with no session of
+  their department (leaders get `absent`). `private.attendance_remind` (inside the tick) sends one `attendance_missing`
+  notification to the person and `approvers_of()` 10+ minutes after a scheduled start with nobody clocked in
+  (`missing_notified_at`); pg_cron `portal-attendance-tick` every 10 minutes for today and yesterday, `portal_attendance_refresh` for older
   days (≤ 62). Finished days are approved or rejected (note required) by the supervisor (`portal_attendance_review`).
 - **Recordings** (no consent needed, owner's rule: proof of remote work): each tracked person's browser records their own
   camera + microphone while clocked in (`work-recorder.ts`: about 5-minute files, ~250 kbps video + 32 kbps audio ≈ 125 MB
@@ -468,7 +489,8 @@ Migrations: `20261218200000_portal_workspace_tasks.sql`, `20261218210000_portal_
 - **pg_cron**: `portal-work-sweep` (every minute), `portal-attendance-tick` (`*/10`), `portal-task-due` (hourly, `task_due`
   reminders 24 h before the due time).
 - **Notifications** (`portal_notifications.task_id` / `department_id`): task_assigned, task_comment, task_submitted,
-  task_reviewed, task_due, work_started, work_invite, schedule_updated, leave_request, leave_reviewed, attendance_reviewed.
+  task_reviewed, task_due, work_started, work_invite, schedule_updated, leave_request, leave_reviewed, attendance_reviewed,
+  attendance_missing.
   Task links go through `/admin/workspace/task/<id>`.
 
 ### Non-negotiable security rules

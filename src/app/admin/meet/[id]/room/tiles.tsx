@@ -77,6 +77,7 @@ export function Tile({
           <span className="truncate">
             {screen ? `${name} berbagi layar` : participant.isLocal ? `${name} (Anda)` : name}
           </span>
+          {!screen && meta.guest && !compact && <span className="shrink-0 rounded bg-sky-400/25 px-1 text-[10px] text-sky-100">Tamu</span>}
           {!screen && meta.role !== "participant" && !compact && (
             <span className="shrink-0 rounded bg-brand-500/25 px-1 text-[10px] text-brand-200">{MEETING_ROLE_LABELS[meta.role]}</span>
           )}

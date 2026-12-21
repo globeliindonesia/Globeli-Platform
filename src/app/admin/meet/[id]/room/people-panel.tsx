@@ -6,9 +6,22 @@ import { useState, useTransition, type ReactNode } from "react";
 import { Avatar } from "@/components/portal/avatar";
 import { ICrown, IHand, ILock, IMic, IMicOff, IMore, IScreenShare, IVideo, IVideoOff } from "@/components/portal/icons";
 import { usePortal } from "@/components/portal/portal-context";
-import { MEETING_ROLE_LABELS, type MeetingRole } from "@/lib/portal/meet";
-import { admit, muteEveryone, muteParticipant, readmit, removeFromMeeting, setRights, setRole, setRoomOptions, type ActionResult } from "../../actions";
-import type { RoomMember } from "./room-state";
+import { useNow } from "@/components/portal/time";
+import { GUEST_IDENTITY_PREFIX, MEETING_ROLE_LABELS, isGuestIdentity, type MeetingRole } from "@/lib/portal/meet";
+import {
+  admit,
+  admitGuests,
+  muteEveryone,
+  muteParticipant,
+  readmit,
+  removeFromMeeting,
+  removeGuest,
+  setRights,
+  setRole,
+  setRoomOptions,
+  type ActionResult,
+} from "../../actions";
+import { guestIsWaiting, type RoomGuest, type RoomMember } from "./room-state";
 import { participantName } from "./tiles";
 
 type Run = (fn: () => Promise<ActionResult>, done?: string) => void;
@@ -16,6 +29,7 @@ type Run = (fn: () => Promise<ActionResult>, done?: string) => void;
 export function PeoplePanel({
   meetingId,
   members,
+  guests,
   participants,
   hands,
   canManage,
@@ -26,6 +40,7 @@ export function PeoplePanel({
 }: {
   meetingId: string;
   members: RoomMember[];
+  guests: RoomGuest[];
   participants: Participant[];
   hands: Set<string>;
   canManage: boolean;
@@ -35,6 +50,7 @@ export function PeoplePanel({
   onToast: (text: string) => void;
 }) {
   const { person } = usePortal();
+  const now = useNow(15_000);
   const [pending, startTransition] = useTransition();
   const run: Run = (fn, done) =>
     startTransition(async () => {
@@ -48,6 +64,9 @@ export function PeoplePanel({
   const waiting = members.filter((m) => m.admission === "waiting");
   const removed = members.filter((m) => m.admission === "removed" || m.admission === "denied");
   const absent = members.filter((m) => !here.has(m.user_id) && m.admission !== "waiting" && m.admission !== "removed" && m.admission !== "denied");
+  const waitingGuests = guests.filter((g) => guestIsWaiting(g, now));
+  const admittedAway = guests.filter((g) => g.status === "admitted" && !here.has(GUEST_IDENTITY_PREFIX + g.id));
+  const closedGuests = guests.filter((g) => g.status === "denied" || g.status === "removed");
   const sorted = [...participants].sort((a, b) => {
     const rank = (p: Participant) => (hands.has(p.identity) ? 0 : 1) * 10 + (byId.get(p.identity)?.role === "host" ? 0 : byId.get(p.identity)?.role === "cohost" ? 1 : 2);
     return rank(a) - rank(b) || participantName(a).localeCompare(participantName(b), "id");
@@ -104,6 +123,42 @@ export function PeoplePanel({
         </Section>
       )}
 
+      {canManage && waitingGuests.length > 0 && (
+        <Section
+          title={`Tamu luar menunggu (${waitingGuests.length})`}
+          action={
+            waitingGuests.length > 1 && (
+              <button
+                type="button"
+                onClick={() => run(() => admitGuests(meetingId, waitingGuests.map((g) => g.id), true))}
+                className="text-xs font-bold text-brand-300 hover:text-brand-200"
+              >
+                Izinkan semua
+              </button>
+            )
+          }
+        >
+          {waitingGuests.map((g) => (
+            <Row key={g.id} id={g.id} name={g.name} avatar={null} sub={<GuestSub email={g.email} text="Tamu luar · menunggu izin" />}>
+              <button
+                type="button"
+                onClick={() => run(() => admitGuests(meetingId, [g.id], true), `${g.name} diizinkan masuk.`)}
+                className="rounded-full bg-brand-500 px-3 py-1.5 text-xs font-bold text-white hover:bg-brand-600"
+              >
+                Izinkan
+              </button>
+              <button
+                type="button"
+                onClick={() => run(() => admitGuests(meetingId, [g.id], false), `${g.name} ditolak.`)}
+                className="rounded-full px-3 py-1.5 text-xs font-semibold text-white/70 ring-1 ring-white/20 hover:bg-white/10"
+              >
+                Tolak
+              </button>
+            </Row>
+          ))}
+        </Section>
+      )}
+
       <Section title={`Di ruangan (${participants.length})`}>
         {sorted.map((p) => (
           <InRoom
@@ -125,6 +180,34 @@ export function PeoplePanel({
             const p = person(m.user_id);
             return <Row key={m.user_id} id={m.user_id} name={p?.name ?? "Peserta"} avatar={p?.avatar ?? null} sub={MEETING_ROLE_LABELS[m.role]} dim />;
           })}
+        </Section>
+      )}
+
+      {canManage && admittedAway.length > 0 && (
+        <Section title={`Tamu diizinkan, belum di ruangan (${admittedAway.length})`}>
+          {admittedAway.map((g) => (
+            <Row key={g.id} id={g.id} name={g.name} avatar={null} sub={<GuestSub email={g.email} text="Tamu luar" />} dim>
+              <PanelButton danger onClick={() => run(() => removeGuest(meetingId, g.id), `Izin ${g.name} dicabut.`)}>
+                Cabut izin
+              </PanelButton>
+            </Row>
+          ))}
+        </Section>
+      )}
+
+      {canManage && closedGuests.length > 0 && (
+        <Section title={`Tamu ditolak / dikeluarkan (${closedGuests.length})`}>
+          {closedGuests.map((g) => (
+            <Row key={g.id} id={g.id} name={g.name} avatar={null} sub={<GuestSub email={g.email} text={g.status === "denied" ? "Ditolak masuk" : "Dikeluarkan"} />} dim>
+              <button
+                type="button"
+                onClick={() => run(() => admitGuests(meetingId, [g.id], true), `${g.name} bisa masuk lagi.`)}
+                className="rounded-full px-3 py-1.5 text-xs font-semibold text-white/80 ring-1 ring-white/20 hover:bg-white/10"
+              >
+                Izinkan kembali
+              </button>
+            </Row>
+          ))}
         </Section>
       )}
 
@@ -171,6 +254,7 @@ function InRoom({
   const p = person(participant.identity);
   const role: MeetingRole = member?.role ?? "participant";
   const id = participant.identity;
+  const guest = isGuestIdentity(id);
   const manageable = canManage && !participant.isLocal && role !== "host";
   const name = participantName(participant, p?.name);
 
@@ -183,7 +267,7 @@ function InRoom({
         sub={
           <span className="flex items-center gap-1">
             {role !== "participant" && <ICrown className="h-3 w-3 text-brand-300" />}
-            {MEETING_ROLE_LABELS[role]}
+            {guest ? "Tamu luar" : MEETING_ROLE_LABELS[role]}
             {p?.code ? ` · ${p.code}` : ""}
           </span>
         }
@@ -222,7 +306,7 @@ function InRoom({
               </PanelButton>
             </>
           )}
-          {canSetRoles && (
+          {canSetRoles && !guest && (
             <PanelButton
               onClick={() =>
                 run(
@@ -238,7 +322,7 @@ function InRoom({
             danger
             onClick={() => {
               if (confirm(`Keluarkan ${name} dari rapat? Ia tidak bisa masuk lagi kecuali diizinkan kembali.`)) {
-                run(() => removeFromMeeting(meetingId, id), `${name} dikeluarkan.`);
+                run(() => (guest ? removeGuest(meetingId, id.slice(GUEST_IDENTITY_PREFIX.length)) : removeFromMeeting(meetingId, id)), `${name} dikeluarkan.`);
               }
             }}
           >
@@ -247,6 +331,16 @@ function InRoom({
         </div>
       )}
     </div>
+  );
+}
+
+function GuestSub({ email, text }: { email: string | null; text: string }) {
+  return (
+    <span className="flex items-center gap-1">
+      <span className="rounded bg-sky-400/20 px-1 text-[10px] font-bold text-sky-200">TAMU</span>
+      {text}
+      {email ? ` · ${email}` : ""}
+    </span>
   );
 }
 

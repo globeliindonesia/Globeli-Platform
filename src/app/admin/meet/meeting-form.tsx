@@ -81,7 +81,6 @@ export function MeetingForm({ meeting }: { meeting?: Existing }) {
     e.preventDefault();
     setError(null);
     if (!startsAt || !endsAt) return setError("Isi tanggal dan jam rapat.");
-    if (!editing && members.length < 1) return setError("Undang minimal satu orang.");
     const fd = new FormData(e.currentTarget);
     fd.set("starts_at", startsAt.toISOString());
     fd.set("ends_at", endsAt.toISOString());
@@ -141,7 +140,8 @@ export function MeetingForm({ meeting }: { meeting?: Existing }) {
                 Undang peserta
               </h2>
               <p className="mt-1 text-sm text-silver-600">
-                Anda host. Pilih 1-{MEET_MAX_PEOPLE - 1} orang lagi ({members.length + 1}/{MEET_MAX_PEOPLE}).
+                Anda host. Pilih sampai {MEET_MAX_PEOPLE - 1} rekan kerja ({members.length + 1}/{MEET_MAX_PEOPLE}). Boleh kosong untuk
+                interview: setelah rapat dibuat, bagikan <b>link tamu</b> kepada kandidat atau orang luar.
               </p>
             </div>
           </div>

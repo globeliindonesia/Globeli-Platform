@@ -28,7 +28,7 @@ export type AttendanceRow = {
   shift: { left: number; width: number } | null;
 };
 
-const FINAL: AttendanceStatus[] = ["present", "late", "absent", "leave"];
+const FINAL: AttendanceStatus[] = ["present", "late", "absent", "leave", "no_session"];
 
 export function AttendanceTable({ rows, departmentId, date, canRefresh }: { rows: AttendanceRow[]; departmentId: string; date: string; canRefresh: boolean }) {
   const { supabase, person } = usePortal();

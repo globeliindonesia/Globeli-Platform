@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { ICalendar, IClip, IPen, ITrash } from "@/components/portal/icons";
+import { ICalendar, ICheck, IClip, IPen, ITrash } from "@/components/portal/icons";
 import { PendingTile } from "@/components/portal/media";
 import { Modal } from "@/components/portal/modal";
 import { usePortal } from "@/components/portal/portal-context";
@@ -12,7 +12,20 @@ import { LEAVE_KIND, LEAVE_KINDS, SCHEDULE_ZONES, WEEKDAYS, daysInclusive, workE
 type Day = { weekday: number; start: string; end: string };
 
 /** Supervisor: the member's weekly hours (one block per weekday) and their time zone. */
-export function ScheduleEditor({ userId, name, zone, days }: { userId: string; name: string; zone: string; days: Day[] }) {
+export function ScheduleEditor({
+  userId,
+  name,
+  zone,
+  days,
+  others = [],
+}: {
+  userId: string;
+  name: string;
+  zone: string;
+  days: Day[];
+  /** Other members this supervisor schedules: the same hours can be applied to them in one go. */
+  others?: { id: string; name: string }[];
+}) {
   const { supabase } = usePortal();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -23,6 +36,7 @@ export function ScheduleEditor({ userId, name, zone, days }: { userId: string; n
       return { weekday: w.day, on: Boolean(d), start: d?.start ?? "09:00", end: d?.end ?? "17:00" };
     }),
   );
+  const [also, setAlso] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const set = (day: number, patch: Partial<(typeof rows)[number]>) => setRows((r) => r.map((x) => (x.weekday === day ? { ...x, ...patch } : x)));
@@ -33,15 +47,21 @@ export function ScheduleEditor({ userId, name, zone, days }: { userId: string; n
     if (active.some((r) => r.end <= r.start)) return setError("Jam selesai harus setelah jam mulai.");
     setBusy(true);
     setError(null);
-    const { error: err } = await supabase.rpc("portal_schedule_save", {
-      p_user: userId,
-      p_zone: tz,
-      p_days: active.map((r) => ({ weekday: r.weekday, start: r.start, end: r.end })),
-    });
+    const payload = active.map((r) => ({ weekday: r.weekday, start: r.start, end: r.end }));
+    const failed: string[] = [];
+    let firstError: string | null = null;
+    for (const id of [userId, ...also]) {
+      const { error: err } = await supabase.rpc("portal_schedule_save", { p_user: id, p_zone: tz, p_days: payload });
+      if (err) {
+        failed.push(id === userId ? name : (others.find((o) => o.id === id)?.name ?? "Pegawai"));
+        firstError ??= workError(err);
+      }
+    }
     setBusy(false);
-    if (err) return setError(workError(err));
-    setOpen(false);
     router.refresh();
+    if (failed.length) return setError(`Gagal untuk ${failed.join(", ")}: ${firstError}`);
+    setAlso([]);
+    setOpen(false);
   };
 
   return (
@@ -112,8 +132,41 @@ export function ScheduleEditor({ userId, name, zone, days }: { userId: string; n
           >
             Samakan jam Senin untuk Senin-Jumat
           </button>
+          {others.length > 0 && (
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="label">Terapkan juga ke</span>
+                <button
+                  type="button"
+                  onClick={() => setAlso((a) => (a.length === others.length ? [] : others.map((o) => o.id)))}
+                  className="text-xs font-semibold text-brand-700 hover:underline"
+                >
+                  {also.length === others.length ? "Batal pilih semua" : "Pilih semua"}
+                </button>
+              </div>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {others.map((o) => {
+                  const on = also.includes(o.id);
+                  return (
+                    <button
+                      key={o.id}
+                      type="button"
+                      onClick={() => setAlso((a) => (on ? a.filter((x) => x !== o.id) : [...a, o.id]))}
+                      className={`rounded-full px-3 py-1 text-xs font-semibold ring-1 transition ${
+                        on ? "bg-ink-900 text-white ring-ink-900" : "bg-white text-ink-800 ring-silver-300 hover:bg-silver-50"
+                      }`}
+                    >
+                      {on && <ICheck className="mr-1 inline h-3 w-3" />}
+                      {o.name}
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="hint mt-1">Jadwal mingguan mereka diganti dengan jam di atas (termasuk zona waktu).</p>
+            </div>
+          )}
           <p className="hint">
-            Di jam ini pegawai wajib masuk ruang kerja departemen dan menyalakan kamera. Terlambat lebih dari 5 menit tercatat di absensi. Pegawai mendapat
+            Di jam ini pegawai wajib masuk ruang kerja departemen dan menyalakan kamera. Absensi tercatat otomatis dari kamera; terlambat lebih dari 5 menit tercatat, dan pengingat dikirim 10 menit setelah jam mulai bila belum masuk. Pegawai mendapat
             notifikasi saat jadwalnya diubah.
           </p>
         </div>

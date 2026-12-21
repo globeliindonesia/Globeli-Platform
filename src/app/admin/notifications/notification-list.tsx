@@ -26,12 +26,14 @@ type Data = {
   start?: string;
   end?: string;
   date?: string;
+  live?: boolean;
+  self?: boolean;
 };
 type Filter = "all" | "unread" | "mentions";
 
 const MENTION_KINDS = new Set(["post_mention", "post_tag", "comment_mention", "message_mention"]);
 
-function describe(n: PortalNotification): { text: string; icon: ReactNode; tone: string } {
+function describe(n: PortalNotification): { text: string; icon: ReactNode; tone: string; actorless?: boolean } {
   const d = (n.data ?? {}) as Data;
   const emoji = <span className="text-[13px] leading-none">{d.emoji ?? "👍"}</span>;
   switch (n.kind) {
@@ -81,6 +83,13 @@ function describe(n: PortalNotification): { text: string; icon: ReactNode; tone:
       return { text: `memulai rapat “${d.title ?? "Rapat"}”. Gabung sekarang`, icon: <IVideo className="h-3 w-3" />, tone: "bg-red-500" };
     case "meeting_cancelled":
       return { text: `membatalkan rapat “${d.title ?? "Rapat"}”`, icon: <IX className="h-3 w-3" />, tone: "bg-silver-500" };
+    case "meeting_guest":
+      return {
+        text: `Tamu luar ${d.name ?? ""} meminta masuk ke rapat “${d.title ?? "Rapat"}”${d.live ? ". Izinkan dari ruang rapat" : ""}`,
+        icon: <IUserPlus className="h-3 w-3" />,
+        tone: "bg-sky-500",
+        actorless: true,
+      };
     case "meeting_action":
       return { text: `memberi Anda tugas dari rapat${d.excerpt ? `: ${d.excerpt}` : ""}`, icon: <IList className="h-3 w-3" />, tone: "bg-brand-600" };
     case "account_request":
@@ -110,7 +119,7 @@ function describe(n: PortalNotification): { text: string; icon: ReactNode; tone:
         ? { text: `menerima hasil tugas “${d.title ?? "Tugas"}”. Tugas selesai`, icon: <ICheck className="h-3 w-3" />, tone: "bg-emerald-500" }
         : { text: `meminta revisi tugas “${d.title ?? "Tugas"}”${d.note ? `: ${d.note}` : ""}`, icon: <IPen className="h-3 w-3" />, tone: "bg-orange-500" };
     case "task_due":
-      return { text: `Tugas “${d.title ?? "Tugas"}” jatuh tempo dalam 24 jam`, icon: <IClock className="h-3 w-3" />, tone: "bg-red-500" };
+      return { text: `Tugas “${d.title ?? "Tugas"}” jatuh tempo dalam 24 jam`, icon: <IClock className="h-3 w-3" />, tone: "bg-red-500", actorless: true };
     case "work_started":
       return { text: "memulai sesi kerja departemen. Masuk dan nyalakan kamera untuk mulai bekerja", icon: <IBriefcase className="h-3 w-3" />, tone: "bg-red-500" };
     case "work_invite":
@@ -127,6 +136,21 @@ function describe(n: PortalNotification): { text: string; icon: ReactNode; tone:
       return d.approved
         ? { text: `menyetujui ${LEAVE_KIND[d.kind as LeaveKind]?.toLowerCase() ?? "izin"} Anda${d.start && d.end ? ` ${dateRange(d.start, d.end)}` : ""}`, icon: <ICheck className="h-3 w-3" />, tone: "bg-emerald-500" }
         : { text: `menolak pengajuan ${LEAVE_KIND[d.kind as LeaveKind]?.toLowerCase() ?? "izin"} Anda${d.note ? `: ${d.note}` : ""}`, icon: <IShield className="h-3 w-3" />, tone: "bg-red-500" };
+    case "attendance_missing":
+      return d.self
+        ? {
+            text: `Anda belum masuk kerja (jadwal mulai ${d.start ?? "-"}). ${
+              d.live ? "Sesi kerja sudah berjalan: masuk dan nyalakan kamera." : "Sesi kerja departemen belum dimulai."
+            }`,
+            icon: <IClock className="h-3 w-3" />,
+            tone: "bg-red-500",
+            actorless: true,
+          }
+        : {
+            text: `belum masuk kerja (jadwal mulai ${d.start ?? "-"})${d.live ? "" : ". Sesi kerja departemen belum dimulai"}`,
+            icon: <IClock className="h-3 w-3" />,
+            tone: "bg-red-500",
+          };
     case "attendance_reviewed":
       return { text: `menolak absensi Anda${d.date ? ` ${dateRange(d.date, d.date)}` : ""}${d.note ? `: ${d.note}` : ""}`, icon: <IClock className="h-3 w-3" />, tone: "bg-red-500" };
     default:
@@ -141,12 +165,20 @@ function linkOf(n: PortalNotification): string {
   if (n.kind === "profile_request" || n.kind === "account_request") return "/admin/approvals";
   if (n.kind === "account_reviewed") return "/admin/departments";
   if (n.kind === "profile_reviewed" || n.kind === "access_changed") return "/admin/profile";
-  if (n.meeting_id) return n.kind === "meeting_started" ? `/admin/meet/${n.meeting_id}/room` : `/admin/meet/${n.meeting_id}`;
+  if (n.meeting_id) {
+    const live = n.kind === "meeting_started" || (n.kind === "meeting_guest" && ((n.data ?? {}) as Data).live);
+    return live ? `/admin/meet/${n.meeting_id}/room` : `/admin/meet/${n.meeting_id}`;
+  }
   if (n.task_id) return `/admin/workspace/task/${n.task_id}`;
   if (n.kind === "leave_request") return "/admin/approvals";
   const dept = n.department_id ? `/admin/workspace/${n.department_id}` : "/admin/workspace";
   if (n.kind === "work_started" || n.kind === "work_invite") return n.department_id ? `${dept}/room` : dept;
   if (n.kind === "schedule_updated" || n.kind === "leave_reviewed") return n.department_id ? `${dept}/schedule` : dept;
+  if (n.kind === "attendance_missing") {
+    const d = (n.data ?? {}) as Data;
+    if (!n.department_id) return dept;
+    return d.self ? `${dept}/room` : `${dept}/attendance${d.date ? `?tanggal=${d.date}` : ""}`;
+  }
   if (n.kind === "attendance_reviewed") {
     const date = ((n.data ?? {}) as Data).date;
     return n.department_id ? `${dept}/attendance${date ? `?tanggal=${date}` : ""}` : dept;
@@ -302,7 +334,7 @@ export function NotificationList({ initial }: { initial: PortalNotification[] })
                         </span>
                         <span className="min-w-0 flex-1 pt-0.5">
                           <span className="block text-[14px] leading-snug text-ink-800">
-                            {n.kind === "task_due" ? null : <strong className="font-semibold text-ink-900">{actor?.name ?? "Seseorang"} </strong>}
+                            {info.actorless ? null : <strong className="font-semibold text-ink-900">{actor?.name ?? "Seseorang"} </strong>}
                             {info.text}
                             {d.emoji && (n.kind.endsWith("_reaction") ? <span className="ml-1">{d.emoji}</span> : null)}
                           </span>

@@ -251,6 +251,10 @@ Migration files:
   `portal_attendance_*` RPC, pg_cron jobs, `portal_unread_counts()` counts pending leave.
 - `20261219090000_portal_work_sessions_recording_viewers.sql`: recording viewers read the sessions of their recordings.
 - `20261219091000_portal_public_meeting_owner_approval.sql`: only the Executive Lead approves Public Meeting rooms.
+- `20261221090000_portal_meeting_guests.sql`: Public Meeting guest link (`portal_meeting_guest_links`, `portal_meeting_guests`,
+  `portal_meet_guest_*` functions, five of them callable by anon and gated by token / secret), meetings with 0 other employees.
+- `20261221091000_portal_attendance_refine.sql`: status `no_session`, leader lateness from the scheduled start, automatic
+  `attendance_missing` reminder (`missing_notified_at`, `private.attendance_remind`).
 
 | Object | Details |
 |---|---|
@@ -311,6 +315,17 @@ Known advisor warning (not ours): `public.rls_auto_enable()` is a Supabase-creat
 executable by `anon`/`authenticated`. Left untouched; review in Supabase → Advisors if it matters.
 
 ## 4. What is built
+
+### v0.7 (2026-12-21): Interviews with outside guests, automatic attendance refinements
+
+- Public Meeting guest link: hosts, co-hosts and the Executive Lead create / copy / replace / turn off a link on the meeting
+  page; outside guests (e.g. job candidates) open `/meet/<token>` without an account, enter their name, agree to recording,
+  wait in the waiting room and join with camera + microphone once admitted (room panel "Tamu luar", notification
+  `meeting_guest`). A meeting may now have no other employee (Executive Lead + candidate).
+- Attendance stays automatic (camera = clock): leaders' lateness counts from their scheduled start, a member's day without any
+  department session is "Sesi tidak dimulai" (not their fault), and a reminder goes to the person and their supervisor 10
+  minutes after a scheduled start with nobody clocked in. Schedules stay manual; one weekly schedule can be applied to
+  several members at once.
 
 ### v0.6 (2026-12-19): Department workspace, attendance, Public Meeting
 - [x] Menu **Departemen** (`/admin/workspace`): each department's own space with tabs Ringkasan, Ruang kerja, Tugas &

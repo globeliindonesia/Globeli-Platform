@@ -125,7 +125,8 @@ export default async function AttendancePage({ params, searchParams }: PageProps
       absent: list.filter((x) => x.status === "absent").length,
       leave: list.filter((x) => x.status === "leave").length,
       worked: list.reduce((sum, x) => sum + (x.worked_seconds ?? 0), 0),
-      pending: list.filter((x) => x.approval === "pending" && ["present", "late", "absent"].includes(x.status)).length,
+      noSession: list.filter((x) => x.status === "no_session").length,
+      pending: list.filter((x) => x.approval === "pending" && ["present", "late", "absent", "no_session"].includes(x.status)).length,
     };
   });
 
@@ -200,7 +201,7 @@ export default async function AttendancePage({ params, searchParams }: PageProps
             {from.slice(8, 10)}/{from.slice(5, 7)} - {date.slice(8, 10)}/{date.slice(5, 7)}/{date.slice(0, 4)}
           </p>
           <div className="-mx-4 mt-3 overflow-x-auto px-4 sm:-mx-5 sm:px-5" data-lenis-prevent>
-            <table className="w-full min-w-[640px] text-sm">
+            <table className="w-full min-w-[720px] text-sm">
               <thead>
                 <tr className="text-left text-xs text-silver-500">
                   <th className="py-2 pr-3 font-semibold">Pegawai</th>
@@ -208,6 +209,7 @@ export default async function AttendancePage({ params, searchParams }: PageProps
                   <th className="px-2 py-2 font-semibold">Terlambat</th>
                   <th className="px-2 py-2 font-semibold">Tidak hadir</th>
                   <th className="px-2 py-2 font-semibold">Izin / cuti</th>
+                  <th className="px-2 py-2 font-semibold" title="Hari terjadwal tanpa sesi kerja departemen">Sesi tidak dimulai</th>
                   <th className="px-2 py-2 font-semibold">Total kerja</th>
                   <th className="px-2 py-2 font-semibold">Belum disetujui</th>
                 </tr>
@@ -225,6 +227,7 @@ export default async function AttendancePage({ params, searchParams }: PageProps
                     <td className={`px-2 py-2.5 ${r.late ? "font-semibold text-orange-600" : ""}`}>{r.late}</td>
                     <td className={`px-2 py-2.5 ${r.absent ? "font-semibold text-red-600" : ""}`}>{r.absent}</td>
                     <td className="px-2 py-2.5">{r.leave}</td>
+                    <td className={`px-2 py-2.5 ${r.noSession ? "font-semibold text-violet-600" : ""}`}>{r.noSession}</td>
                     <td className="px-2 py-2.5 font-semibold text-ink-900">{durationLabel(r.worked)}</td>
                     <td className="px-2 py-2.5">{r.pending || "-"}</td>
                   </tr>

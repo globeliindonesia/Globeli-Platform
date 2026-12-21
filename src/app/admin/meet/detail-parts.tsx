@@ -286,11 +286,11 @@ export function MembersPanel({
                   )}
                   <button
                     type="button"
-                    disabled={busy || members.length <= 2}
+                    disabled={busy || members.length <= 1}
                     onClick={() => confirm(`Hapus ${p?.name ?? "orang ini"} dari undangan?`) && act(() => setMembers(meetingId, [], [m.user_id]))}
                     className="flex h-7 w-7 items-center justify-center rounded-full text-silver-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-30"
                     aria-label="Hapus dari undangan"
-                    title={members.length <= 2 ? "Rapat minimal 2 orang" : "Hapus dari undangan"}
+                    title="Hapus dari undangan"
                   >
                     <IX className="h-4 w-4" />
                   </button>

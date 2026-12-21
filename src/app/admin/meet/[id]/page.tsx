@@ -10,6 +10,7 @@ import { displayName, formatDateTime } from "@/lib/portal/shared";
 import { getViewerTimeZone } from "@/lib/portal/viewer-time";
 import { createClient } from "@/lib/supabase/server";
 import { MeetingActions, MembersPanel, ReviewMeetingForm, type MemberRow } from "../detail-parts";
+import { GuestLinkPanel, type GuestRow } from "../guest-link";
 import { MeetingChat } from "../meeting-chat";
 import { MeetingTime, StatusChip } from "../meet-ui";
 import { Minutes } from "../minutes";
@@ -49,6 +50,13 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
   const canManage = staff.isOwner || myRole === "host" || myRole === "cohost";
   const canSetRoles = staff.isOwner || myRole === "host";
   const canCancel = staff.isOwner || myRole === "host";
+  // Guest link and outside guests: RLS shows them to hosts, co-hosts and the Executive Lead only.
+  const [{ data: guestLink }, { data: guestRows }] = canManage
+    ? await Promise.all([
+        supabase.from("portal_meeting_guest_links").select("token").eq("meeting_id", id).maybeSingle(),
+        supabase.from("portal_meeting_guests").select("id, name, email, status, created_at, joined_at").eq("meeting_id", id).order("created_at"),
+      ])
+    : [{ data: null }, { data: null }];
   const canChat =
     Boolean(mine) &&
     mine!.admission !== "removed" &&
@@ -61,9 +69,10 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
     <div className="mx-auto max-w-5xl space-y-6">
       <LiveRefresh tables={["portal_meetings"]} filter={`id=eq.${id}`} />
       <LiveRefresh tables={["portal_meeting_members", "portal_meeting_recordings"]} filter={`meeting_id=eq.${id}`} />
+      {canManage && <LiveRefresh tables={["portal_meeting_guests"]} filter={`meeting_id=eq.${id}`} />}
       <Link href="/admin/meet" className="inline-flex items-center gap-1.5 text-sm font-semibold text-silver-600 hover:text-ink-900">
         <IArrowLeft className="h-4 w-4" />
-        Meet
+        Public Meeting
       </Link>
 
       {sp.diajukan && meeting.status === "pending" && (
@@ -150,6 +159,11 @@ export default async function MeetingPage({ params, searchParams }: PageProps<"/
           </Panel>
         </div>
         <div className="space-y-6 lg:col-span-2">
+          {canManage && (
+            <Panel title="Link tamu (orang luar)" description="Untuk interview kandidat atau rapat dengan pihak luar.">
+              <GuestLinkPanel meetingId={meeting.id} token={guestLink?.token ?? null} status={meeting.status} guests={(guestRows ?? []) as GuestRow[]} />
+            </Panel>
+          )}
           <Panel title={`Peserta (${list.length})`}>
             <MembersPanel meetingId={meeting.id} members={list} canManage={canManage} canSetRoles={canSetRoles} status={meeting.status} />
           </Panel>

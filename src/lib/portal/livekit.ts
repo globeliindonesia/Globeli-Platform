@@ -67,6 +67,36 @@ export async function meetToken(input: {
   return { url: c.url, token: await at.toJwt() };
 }
 
+/** Identity of an outside guest in a Public Meeting room (never a user id). */
+export function guestIdentity(guestId: string): string {
+  return `guest-${guestId}`;
+}
+
+/**
+ * A 4-hour token for an outside guest admitted through the guest link (checked by portal_meet_guest_connect before
+ * it is minted): camera and microphone only, no screen share.
+ */
+export async function guestMeetToken(input: { meetingId: string; guestId: string; name: string }): Promise<{ url: string; token: string } | null> {
+  const c = config();
+  if (!c) return null;
+  const at = new AccessToken(c.key, c.secret, {
+    identity: guestIdentity(input.guestId),
+    name: input.name,
+    metadata: JSON.stringify({ role: "guest", code: null }),
+    ttl: "4h",
+  });
+  at.addGrant({
+    room: roomName(input.meetingId),
+    roomJoin: true,
+    canSubscribe: true,
+    canPublish: true,
+    canPublishSources: [TrackSource.MICROPHONE, TrackSource.CAMERA],
+    canPublishData: true,
+    canUpdateOwnMetadata: false,
+  });
+  return { url: c.url, token: await at.toJwt() };
+}
+
 /** Runs a room-service call; LiveKit errors (room not created yet, person not connected) are ignored. */
 async function attempt<T>(fn: (s: RoomServiceClient) => Promise<T>): Promise<T | null> {
   const c = config();

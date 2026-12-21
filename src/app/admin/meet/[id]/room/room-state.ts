@@ -333,3 +333,63 @@ export function useRecording({ meetingId, room, members, names }: { meetingId: s
     finish,
   };
 }
+
+// Outside guests (guest link) ------------------------------------------------------------------------------------------
+
+export type RoomGuest = { id: string; name: string; email: string | null; status: string; last_ping_at: string; joined_at: string | null };
+
+const GUEST_FIELDS = "id, name, email, status, last_ping_at, joined_at";
+
+/** Guests of the meeting, kept live (RLS: only hosts, co-hosts and the Executive Lead see them). */
+export function useRoomGuests(meetingId: string, enabled: boolean): RoomGuest[] {
+  const { supabase } = usePortal();
+  const [guests, setGuests] = useState<RoomGuest[]>([]);
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    void supabase
+      .from("portal_meeting_guests")
+      .select(GUEST_FIELDS)
+      .eq("meeting_id", meetingId)
+      .order("created_at")
+      .then(({ data }) => {
+        if (alive && data) setGuests(data as RoomGuest[]);
+      });
+    const channel = supabase
+      .channel(channelTopic(`meet-guests-${meetingId}`))
+      .on("postgres_changes", { event: "*", schema: "public", table: "portal_meeting_guests", filter: `meeting_id=eq.${meetingId}` }, (payload) => {
+        if (payload.eventType === "DELETE") {
+          const old = payload.old as { id?: string };
+          setGuests((list) => list.filter((g) => g.id !== old.id));
+          return;
+        }
+        const row = payload.new as RoomGuest;
+        const next: RoomGuest = {
+          id: row.id,
+          name: row.name,
+          email: row.email,
+          status: row.status,
+          last_ping_at: row.last_ping_at,
+          joined_at: row.joined_at,
+        };
+        setGuests((list) => {
+          const i = list.findIndex((g) => g.id === next.id);
+          if (i === -1) return [...list, next];
+          const copy = list.slice();
+          copy[i] = next;
+          return copy;
+        });
+      })
+      .subscribe();
+    return () => {
+      alive = false;
+      void supabase.removeChannel(channel);
+    };
+  }, [supabase, meetingId, enabled]);
+  return enabled ? guests : [];
+}
+
+/** A waiting guest whose page still pings (closed tabs drop out of the list after a minute). */
+export function guestIsWaiting(g: RoomGuest, now: number): boolean {
+  return g.status === "waiting" && now - new Date(g.last_ping_at).getTime() < 60_000;
+}

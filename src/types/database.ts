@@ -568,6 +568,7 @@ export type Database = {
           last_out: string | null
           late_minutes: number
           leave_id: string | null
+          missing_notified_at: string | null
           review_note: string | null
           reviewed_at: string | null
           reviewed_by: string | null
@@ -590,6 +591,7 @@ export type Database = {
           last_out?: string | null
           late_minutes?: number
           leave_id?: string | null
+          missing_notified_at?: string | null
           review_note?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -612,6 +614,7 @@ export type Database = {
           last_out?: string | null
           late_minutes?: number
           leave_id?: string | null
+          missing_notified_at?: string | null
           review_note?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
@@ -1095,6 +1098,111 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_meeting_guest_links: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          meeting_id: string
+          token: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          meeting_id: string
+          token: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          meeting_id?: string
+          token?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_meeting_guest_links_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_meeting_guest_links_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: true
+            referencedRelation: "portal_meetings"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      portal_meeting_guests: {
+        Row: {
+          consent_at: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          email: string | null
+          id: string
+          joined_at: string | null
+          last_ping_at: string
+          left_at: string | null
+          meeting_id: string
+          name: string
+          secret_hash: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          consent_at?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          email?: string | null
+          id?: string
+          joined_at?: string | null
+          last_ping_at?: string
+          left_at?: string | null
+          meeting_id: string
+          name: string
+          secret_hash: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          consent_at?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          email?: string | null
+          id?: string
+          joined_at?: string | null
+          last_ping_at?: string
+          left_at?: string | null
+          meeting_id?: string
+          name?: string
+          secret_hash?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "portal_meeting_guests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "portal_meeting_guests_meeting_id_fkey"
+            columns: ["meeting_id"]
+            isOneToOne: false
+            referencedRelation: "portal_meetings"
             referencedColumns: ["id"]
           },
         ]
@@ -4015,6 +4123,57 @@ export type Database = {
         Returns: string
       }
       portal_meet_end: { Args: { p_meeting: string }; Returns: undefined }
+      portal_meet_guest_admit: {
+        Args: { p_admit: boolean; p_guests: string[]; p_meeting: string }
+        Returns: undefined
+      }
+      portal_meet_guest_connect: {
+        Args: { p_guest: string; p_secret: string }
+        Returns: {
+          meeting_id: string
+          mute_on_join: boolean
+          name: string
+          title: string
+        }[]
+      }
+      portal_meet_guest_info: {
+        Args: { p_token: string }
+        Returns: {
+          ends_at: string
+          host_name: string
+          starts_at: string
+          status: string
+          title: string
+        }[]
+      }
+      portal_meet_guest_leave: {
+        Args: { p_guest: string; p_secret: string }
+        Returns: undefined
+      }
+      portal_meet_guest_link: {
+        Args: { p_action: string; p_meeting: string }
+        Returns: string
+      }
+      portal_meet_guest_remove: {
+        Args: { p_guest: string; p_meeting: string }
+        Returns: undefined
+      }
+      portal_meet_guest_request: {
+        Args: { p_consent: boolean; p_email: string; p_name: string; p_token: string }
+        Returns: {
+          guest_id: string
+          secret: string
+        }[]
+      }
+      portal_meet_guest_status: {
+        Args: { p_guest: string; p_secret: string }
+        Returns: {
+          ends_at: string
+          meeting_status: string
+          status: string
+          title: string
+        }[]
+      }
       portal_meet_join: { Args: { p_meeting: string }; Returns: string }
       portal_meet_members: {
         Args: { p_add: string[]; p_meeting: string; p_remove: string[] }

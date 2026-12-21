@@ -47,7 +47,7 @@ import { MeetingChat } from "../../meeting-chat";
 import { Minutes } from "../../minutes";
 import type { RoomMeeting } from "./meet-room";
 import { PanelButton, PeoplePanel } from "./people-panel";
-import { useRecording, usePresence, useRoomMembers } from "./room-state";
+import { guestIsWaiting, useRecording, usePresence, useRoomGuests, useRoomMembers } from "./room-state";
 import { Tile, participantName } from "./tiles";
 
 type Panel = "chat" | "people" | "notes" | "info" | null;
@@ -81,6 +81,9 @@ export function Stage({ meeting, role: roleProp, isOwner, startMuted }: { meetin
   const canLead = myRole === "host" || myRole === "cohost";
   const canManage = canLead || isOwner;
   const canSetRoles = myRole === "host" || isOwner;
+  const guests = useRoomGuests(meeting.id, canManage);
+  const guestNow = useNow(15_000);
+  const waitingGuests = guests.filter((g) => guestIsWaiting(g, guestNow));
   const allowed = (n: number) => !!perms?.canPublish && (perms.canPublishSources.length === 0 || perms.canPublishSources.includes(n));
   const canShareScreen = useState(() => typeof navigator !== "undefined" && !!navigator.mediaDevices?.getDisplayMedia)[0];
 
@@ -336,6 +339,14 @@ export function Stage({ meeting, role: roleProp, isOwner, startMuted }: { meetin
             </button>
           </Banner>
         )}
+        {canManage && waitingGuests.length > 0 && panel !== "people" && (
+          <Banner tone="brand">
+            {waitingGuests.length === 1 ? `Tamu luar ${waitingGuests[0].name} menunggu izin masuk.` : `${waitingGuests.length} tamu luar menunggu izin masuk.`}
+            <button type="button" onClick={() => openPanel("people")} className="ml-2 font-bold underline">
+              Lihat
+            </button>
+          </Banner>
+        )}
         {recording.iRecord && recording.active?.status === "consent" && (
           <Banner tone="amber">
             {recording.declined.length > 0
@@ -465,6 +476,7 @@ export function Stage({ meeting, role: roleProp, isOwner, startMuted }: { meetin
                 <PeoplePanel
                   meetingId={meeting.id}
                   members={members}
+                  guests={guests}
                   participants={participants}
                   hands={hands}
                   canManage={canManage}
@@ -560,7 +572,7 @@ export function Stage({ meeting, role: roleProp, isOwner, startMuted }: { meetin
         <Control label="Chat" active={panel === "chat"} badge={unread} onClick={() => openPanel("chat")}>
           <IChat className="h-5 w-5" />
         </Control>
-        <Control label="Peserta" active={panel === "people"} badge={canManage ? waiting.length : 0} onClick={() => openPanel("people")}>
+        <Control label="Peserta" active={panel === "people"} badge={canManage ? waiting.length + waitingGuests.length : 0} onClick={() => openPanel("people")}>
           <IUsers className="h-5 w-5" />
         </Control>
         <Control label="Notulen" active={panel === "notes"} onClick={() => openPanel("notes")} className="hidden sm:flex">

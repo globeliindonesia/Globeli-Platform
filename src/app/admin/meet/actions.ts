@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireLeader, requireStaff, type Staff } from "@/lib/auth";
-import { lkEnd, lkMute, lkMuteAll, lkRemove, lkSetRights, livekitEnabled, meetToken } from "@/lib/portal/livekit";
+import { guestIdentity, lkEnd, lkMute, lkMuteAll, lkRemove, lkSetRights, livekitEnabled, meetToken } from "@/lib/portal/livekit";
 import { MEET_ERRORS, MEET_MAX_PEOPLE, meetError, type MeetingRole } from "@/lib/portal/meet";
 import { createClient } from "@/lib/supabase/server";
 
@@ -11,6 +11,8 @@ export type FormState = { ok?: boolean; error?: string; message?: string };
 export type ActionResult = { ok?: boolean; error?: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** A LiveKit identity in a meeting room: an employee's user id or `guest-<guest id>`. */
+const IDENTITY = /^(guest-)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const text = (fd: FormData, key: string) => String(fd.get(key) ?? "").trim();
 const flag = (fd: FormData, key: string) => fd.get(key) === "on" || fd.get(key) === "true";
 
@@ -80,7 +82,6 @@ export async function createMeeting(_prev: FormState, fd: FormData): Promise<For
   const f = readFields(fd);
   if ("error" in f) return f;
   const members = ids(fd.getAll("members"));
-  if (members.length < 1) return { error: "Undang minimal satu orang." };
   if (members.length > MEET_MAX_PEOPLE - 1) return { error: `Maksimal ${MEET_MAX_PEOPLE} orang termasuk Anda.` };
   const supabase = await createClient();
   const { data: id, error } = await supabase.rpc("portal_meet_create", {
@@ -308,7 +309,7 @@ export async function readmit(meetingId: string, userId: string): Promise<Action
 
 export async function muteParticipant(meetingId: string, userId: string, kind: "mic" | "camera" | "screen"): Promise<ActionResult> {
   const staff = await requireStaff();
-  if (!UUID.test(meetingId) || !UUID.test(userId) || !["mic", "camera", "screen"].includes(kind)) return { error: "Data tidak valid." };
+  if (!UUID.test(meetingId) || !IDENTITY.test(userId) || !["mic", "camera", "screen"].includes(kind)) return { error: "Data tidak valid." };
   const supabase = await createClient();
   if (!(await canManage(supabase, meetingId, staff))) return { error: "Hanya host atau co-host." };
   await lkMute(meetingId, userId, kind);
@@ -361,6 +362,39 @@ export async function endMeeting(meetingId: string): Promise<ActionResult> {
   if (error) return { error: meetError(error) };
   await lkEnd(meetingId);
   touched(meetingId);
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Outside guests (guest link, e.g. interview candidates)
+
+/** Turns the meeting's guest link on (returns the existing one), gives it a new token, or turns it off. */
+export async function setGuestLink(meetingId: string, action: "enable" | "rotate" | "disable"): Promise<ActionResult & { token?: string | null }> {
+  await requireStaff();
+  if (!UUID.test(meetingId) || !["enable", "rotate", "disable"].includes(action)) return { error: "Data tidak valid." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("portal_meet_guest_link", { p_meeting: meetingId, p_action: action });
+  if (error) return { error: meetError(error) };
+  revalidatePath(`/admin/meet/${meetingId}`);
+  return { ok: true, token: data ?? null };
+}
+
+export async function admitGuests(meetingId: string, guestIds: string[], allow: boolean): Promise<ActionResult> {
+  await requireStaff();
+  if (!UUID.test(meetingId)) return { error: "Rapat tidak valid." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("portal_meet_guest_admit", { p_meeting: meetingId, p_guests: ids(guestIds), p_admit: allow });
+  if (error) return { error: meetError(error) };
+  return { ok: true };
+}
+
+export async function removeGuest(meetingId: string, guestId: string): Promise<ActionResult> {
+  await requireStaff();
+  if (!UUID.test(meetingId) || !UUID.test(guestId)) return { error: "Data tidak valid." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("portal_meet_guest_remove", { p_meeting: meetingId, p_guest: guestId });
+  if (error) return { error: meetError(error) };
+  await lkRemove(meetingId, guestIdentity(guestId));
   return { ok: true };
 }
 

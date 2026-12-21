@@ -6,7 +6,7 @@ import type { PortalMeeting, PortalMeetingMember } from "@/types/database";
 export type MeetingStatus = PortalMeeting["status"];
 export type MeetingRole = PortalMeetingMember["role"];
 
-export const MEET_MIN_PEOPLE = 2;
+export const MEET_MIN_PEOPLE = 1;
 export const MEET_MAX_PEOPLE = 20;
 /** Length of one recording segment (each one is a complete file, uploaded while the meeting goes on). */
 export const RECORDING_SEGMENT_MS = 3 * 60 * 1000;
@@ -46,7 +46,7 @@ export const MEET_ERRORS: Record<string, string> = {
   invalid_note: "Catatan maksimal 500 karakter.",
   already_reviewed: "Pengajuan ini sudah diproses.",
   meeting_closed: "Rapat ini sudah selesai, dibatalkan atau ditolak.",
-  not_approved: "Rapat belum disetujui Executive Lead atau kepala departemen.",
+  not_approved: "Rapat belum disetujui Executive Lead.",
   not_live: "Rapat belum dimulai atau sudah selesai.",
   not_admitted: "Anda belum diizinkan masuk oleh host.",
   invalid_role: "Peran tidak valid.",
@@ -61,6 +61,11 @@ export const MEET_ERRORS: Record<string, string> = {
   invalid_summary: "Ringkasan maksimal 20.000 karakter.",
   invalid_assignee: "Penanggung jawab harus peserta rapat.",
   invalid_attachments: "Lampiran tidak valid.",
+  invalid_link: "Link rapat tidak berlaku. Minta link baru kepada pengundang.",
+  invalid_name: "Isi nama lengkap (2-80 karakter).",
+  invalid_email: "Format email tidak valid.",
+  too_many_guests: "Terlalu banyak tamu untuk rapat ini. Hubungi pengundang.",
+  invalid_action: "Permintaan tidak valid.",
   livekit_off: "Video meeting belum diaktifkan. Hubungi Executive Lead untuk mengisi pengaturan LiveKit.",
   livekit_error: "Server video tidak bisa dihubungi. Coba lagi sebentar.",
 };
@@ -80,16 +85,36 @@ export function roomName(meetingId: string): string {
 }
 
 /** Metadata the server puts on each LiveKit participant (JSON in participant.metadata). */
-export type MeetParticipantMeta = { role: MeetingRole; code: string | null };
+export type MeetParticipantMeta = { role: MeetingRole; code: string | null; guest: boolean };
 
 export function parseMeta(value: string | undefined | null): MeetParticipantMeta {
   try {
-    const v = JSON.parse(value ?? "{}") as Partial<MeetParticipantMeta>;
-    return { role: v.role === "host" || v.role === "cohost" ? v.role : "participant", code: v.code ?? null };
+    const v = JSON.parse(value ?? "{}") as { role?: string; code?: string | null };
+    return {
+      role: v.role === "host" || v.role === "cohost" ? v.role : "participant",
+      code: v.code ?? null,
+      guest: v.role === "guest",
+    };
   } catch {
-    return { role: "participant", code: null };
+    return { role: "participant", code: null, guest: false };
   }
 }
+
+/** LiveKit identity prefix of outside guests (Public Meeting guest link); employees use their user id. */
+export const GUEST_IDENTITY_PREFIX = "guest-";
+
+export function isGuestIdentity(identity: string): boolean {
+  return identity.startsWith(GUEST_IDENTITY_PREFIX);
+}
+
+/** Guest statuses (portal_meeting_guests.status). */
+export const GUEST_STATUS_LABELS: Record<string, string> = {
+  waiting: "Menunggu izin",
+  admitted: "Diizinkan",
+  denied: "Ditolak",
+  removed: "Dikeluarkan",
+  left: "Keluar",
+};
 
 /** "1 j 05 m" / "12 m" / "45 d". */
 export function formatDuration(seconds: number): string {

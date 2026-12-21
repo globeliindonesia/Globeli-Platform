@@ -208,7 +208,13 @@ export default async function SchedulePage({ params, searchParams }: PageProps<"
                       <td className="border-t border-silver-100 py-3 pl-2">
                         {r.canEdit ? (
                           <span className="flex flex-col items-end gap-1.5">
-                            <ScheduleEditor userId={r.id} name={p?.name ?? "Pegawai"} zone={r.zone} days={r.weekly} />
+                            <ScheduleEditor
+                              userId={r.id}
+                              name={p?.name ?? "Pegawai"}
+                              zone={r.zone}
+                              days={r.weekly}
+                              others={rows.filter((x) => x.canEdit && x.id !== r.id).map((x) => ({ id: x.id, name: person(x.id)?.name ?? "Pegawai" }))}
+                            />
                             <DayChangeButton userId={r.id} name={p?.name ?? "Pegawai"} defaultDate={today} />
                           </span>
                         ) : r.leader && isLeaderViewer ? (

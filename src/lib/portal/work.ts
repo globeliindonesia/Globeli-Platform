@@ -11,7 +11,7 @@ export type ProjectColor = "orange" | "blue" | "green" | "violet" | "pink" | "te
 export type LabelColor = ProjectColor | "red";
 export type LeaveKind = "izin" | "sakit" | "cuti";
 export type LeaveStatus = "pending" | "approved" | "rejected" | "cancelled";
-export type AttendanceStatus = "scheduled" | "missing" | "working" | "present" | "late" | "absent" | "leave";
+export type AttendanceStatus = "scheduled" | "missing" | "working" | "present" | "late" | "absent" | "leave" | "no_session";
 export type AttendanceApproval = "pending" | "approved" | "rejected";
 export type SubmissionStatus = "pending" | "approved" | "revision";
 
@@ -87,6 +87,8 @@ export const ATTENDANCE: Record<AttendanceStatus, { label: string; className: st
   late: { label: "Terlambat", className: "bg-orange-50 text-orange-700 ring-orange-200", dot: "bg-orange-500" },
   absent: { label: "Tidak hadir", className: "bg-red-50 text-red-700 ring-red-200", dot: "bg-red-500" },
   leave: { label: "Izin / cuti", className: "bg-sky-50 text-sky-700 ring-sky-200", dot: "bg-sky-500" },
+  // A member's scheduled day passed without any session of their department (the leader did not start one).
+  no_session: { label: "Sesi tidak dimulai", className: "bg-violet-50 text-violet-700 ring-violet-200", dot: "bg-violet-500" },
 };
 export const APPROVAL: Record<AttendanceApproval, { label: string; className: string }> = {
   pending: { label: "Menunggu persetujuan", className: "bg-amber-50 text-amber-700 ring-amber-200" },
