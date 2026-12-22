@@ -107,8 +107,10 @@ src/
                               access) with its functions (manager, access), members, new department / function, request
                               history; a head (or function manager) = own department (function) only: members (view / reset
                               password, deactivate), "Ajukan pegawai baru" form, own requests (cancel). forms, actions
-      people/                 "Pegawai": directory by position (search name / email / ID pegawai); [id]/ = profile
-                              (employee details + their posts), MessageButton
+      people/                 "Pegawai": directory grouped per department (head + function managers on top, colour per
+                              department, filter chips with counts, `?departemen=<id>`) or per position; card / list view;
+                              instant search on name, ID pegawai (with or without dash), login email, position, department;
+                              [id]/ = profile (employee details + their posts), MessageButton
       profile/                "Profil saya": request profile / photo changes (approved by the Executive Lead or the department head), own access, change password
       approvals/              "Persetujuan" (requireLeader): leave requests (izin / sakit / cuti, LeaveReviewCard, filtered with
                               supervises()), new staff requests (Executive Lead only: approve = account created), Public Meeting

@@ -326,6 +326,9 @@ executable by `anon`/`authenticated`. Left untouched; review in Supabase → Adv
   department session is "Sesi tidak dimulai" (not their fault), and a reminder goes to the person and their supervisor 10
   minutes after a scheduled start with nobody clocked in. Schedules stay manual; one weekly schedule can be applied to
   several members at once.
+- Pegawai directory (2026-12-22): grouped per department (colour per department, head and function managers as pills,
+  online count), department filter chips, "Per departemen" / "Per jabatan" and card / list views, search on name, ID
+  pegawai (also without the dash, e.g. `bl0007`), login email, position or department with highlighted matches, copy email.
 
 ### v0.6 (2026-12-19): Department workspace, attendance, Public Meeting
 - [x] Menu **Departemen** (`/admin/workspace`): each department's own space with tabs Ringkasan, Ruang kerja, Tugas &
@@ -403,7 +406,7 @@ The CMS became the **Company Portal** for every employee (UI never says "CMS").
 - [x] Profil saya: changes to name, gender, company email, birth data, phone, bio and photo need approval by the founder
       or a co-founder (Persetujuan); change own password. Pimpinan set gender and company email directly in Akun & akses
       (the founder for everyone, a co-founder for everyone except the founder)
-- [x] Pegawai: directory grouped by jabatan, search by name / ID pegawai / email; profile page with details
+- [x] Pegawai: directory grouped by department (or jabatan), search by name / ID pegawai / login email; profile page with details
 - [x] Beranda: feed (text, photos, videos, documents, tags, mentions, pin, edit, delete), emoji reactions on posts and
       comments, comments with replies, GIF / emoji / photo / document; stories (photo, video, text) with viewers and reactions
 - [x] Chat: direct and group, reply to a message, mentions, emoji reactions, photos / videos / GIFs / documents, edit and
